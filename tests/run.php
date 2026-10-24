@@ -113,6 +113,35 @@ test('Every translated string uses the new text domain', function () {
     }
 });
 
+test('Shipped JavaScript and CSS reference no vendor hosts', function () {
+    $banned = array('richplugins', 'reviewsplugin', 'widgetpack', 'ip6.me', 'checkconn');
+    foreach (array('assets/src', 'assets/7.2') as $dir) {
+        $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . $dir));
+        foreach ($iter as $file) {
+            if (!$file->isFile() || !preg_match('/\.(js|css)$/', $file->getFilename())) {
+                continue;
+            }
+            $code = file_get_contents($file->getPathname());
+            foreach ($banned as $host) {
+                check(stripos($code, $host) === false, $dir . '/' . $file->getFilename() . " still references $host");
+            }
+        }
+    }
+});
+
+test('Removed classes and the auth code are not referenced anywhere', function () {
+    $gone = array('Admin_Rev', 'Admin_Tophead', 'Admin_Rateus_Ajax', 'Admin_Deactivate', 'grw_auth_code', 'is_playground', 'random_str');
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    foreach ($iter as $file) {
+        if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
+            $code = file_get_contents($file->getPathname());
+            foreach ($gone as $name) {
+                check(strpos($code, $name) === false, basename($file->getFilename()) . " still references $name");
+            }
+        }
+    }
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

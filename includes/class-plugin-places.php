@@ -94,7 +94,7 @@ class Plugin_Places {
                 <?php } ?>
             </p>
 
-            <table id="grw-places" class="wp-list-table widefat fixed striped grw-places" data-key="<?php echo empty($api_key) ? '0' : '1'; ?>" data-authcode="<?php echo esc_attr((string) get_option('grw_auth_code')); ?>">
+            <table id="grw-places" class="wp-list-table widefat fixed striped grw-places" data-key="<?php echo empty($api_key) ? '0' : '1'; ?>">
                 <thead>
                     <tr>
                         <th scope="col" class="column-primary grw-col-place">Place</th>

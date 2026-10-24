@@ -3,9 +3,7 @@
 namespace WP_Rplg_Google_Reviews\Includes;
 
 /*
- * Layout engine, format v1, for review cards and rating blocks: the PHP twin of the CDN js/card.js, which describes the format and
- * the kinds; both pass fixtures.json. This master lives in the shared card-engine source: plugin builds copy it, changing
- * only the namespace line.
+ * Layout engine, format v1, for review cards and rating blocks: the PHP side of the card format.
  */
 class Card_Engine {
 

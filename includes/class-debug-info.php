@@ -50,15 +50,12 @@ Settings:
     if ($opt == 'grw_google_api_key' && $val) {
         echo esc_html($opt . ': ' . 'saved' . "\n");
     } else {
-        if ($opt == 'grw_auth_code') {
-            $val = md5($val);
-        }
         echo esc_html($opt . ': ' . $val . "\n");
     }
 }
 ?>
 
-Widgets: <?php $widget = get_option('widget_grw_widget'); echo ($widget ? print_r($widget) : '')."\n"; ?>
+Widgets: <?php $widget = get_option('widget_grw_widget'); echo ($widget ? print_r($widget, true) : '')."\n"; ?>
 
 Plugins:
 <?php
@@ -96,41 +93,27 @@ $stats_error   = $wpdb->last_error; ?>
 
 <?php if (!empty($places_error)) { echo 'DB Places error: ' . $places_error; } ?>
 
-<?php echo print_r($places); ?>
+<?php echo print_r($places, true); ?>
 
 
 ------------ Reviews ------------
 
 <?php if (!empty($reviews_error)) { echo 'DB Reviews error: ' . $reviews_error; } ?>
 
-<?php echo print_r($reviews); ?>
+<?php echo print_r($reviews, true); ?>
 
 ------------ Reviews Text ------------
 
 <?php if (!empty($r_text_error)) { echo 'DB Reviews Text error: ' . $r_text_error; } ?>
 
-<?php echo print_r($r_text); ?>
+<?php echo print_r($r_text, true); ?>
 
 ------------ Stats ------------
 
 <?php if (!empty($stats_error)) { echo 'DB Stats error: ' . $stats_error; } ?>
 
-<?php echo print_r($stats);
+<?php echo print_r($stats, true);
 
-    }
-
-    private function encrypt($text, $key) {
-        $cipher = 'aes-256-cbc';
-        if (in_array($cipher, openssl_get_cipher_methods())) {
-            $ivlen = openssl_cipher_iv_length($cipher);
-            $iv = openssl_random_pseudo_bytes($ivlen);
-            $encrypted = openssl_encrypt($text, $cipher, $key, $options=OPENSSL_RAW_DATA, $iv);
-            $ciphertext = base64_encode($iv.$encrypted);
-            if (!empty($ciphertext)) {
-                $ciphertext = str_replace("+", "%2b", $ciphertext);
-            }
-            return $ciphertext;
-        }
     }
 
 }
