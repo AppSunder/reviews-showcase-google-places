@@ -23,6 +23,8 @@ class Assets {
         'grw-admin-themes-js'     => 'js/admin-themes',
         'grw-admin-apexcharts-js' => 'js/admin-apexcharts',
         'grw-public-main-js'      => 'js/public-main',
+        'grw-rpi-admin-js'        => 'vendor/rpi-admin',
+        'grw-rpi-public-js'       => 'vendor/rpi-public',
     );
 
     public function __construct($url, $version, $debug) {
@@ -118,7 +120,7 @@ class Assets {
     }
 
     public function register_scripts() {
-        $scripts = array('grw-admin-main-js', 'grw-public-main-js', 'grw-admin-apexcharts-js');
+        $scripts = array('grw-rpi-admin-js', 'grw-rpi-public-js', 'grw-admin-main-js', 'grw-public-main-js', 'grw-admin-apexcharts-js');
         if ($this->debug) {
             array_push($scripts, 'grw-admin-model-js');
             array_push($scripts, 'grw-admin-steps-js');
@@ -147,6 +149,7 @@ class Assets {
             wp_enqueue_script('grw-admin-themes-js');
         }
         wp_localize_script('grw-admin-main-js', 'GRW_VARS', array('lang' => get_locale()));
+        wp_enqueue_script('grw-rpi-admin-js');
         wp_enqueue_script('grw-admin-main-js');
 
         $this->enqueue_public_scripts();
@@ -173,6 +176,7 @@ class Assets {
     }
 
     public function enqueue_public_scripts() {
+        wp_enqueue_script('grw-rpi-public-js');
         wp_enqueue_script('grw-public-main-js');
     }
 
