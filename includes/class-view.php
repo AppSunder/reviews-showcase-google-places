@@ -85,7 +85,7 @@ class View {
             array(
                 'text_size' => $options->text_size,
                 'trans'     => array(
-                    'read more' => __('read more', 'widget-google-reviews')
+                    'read more' => __('read more', 'reviews-showcase-google-places')
                 )
             )
         );
@@ -115,7 +115,7 @@ class View {
                 $cls = 'rpi-slides grw-reviews';
                 if (!$options->slider_hide_prevnext) {
                     $cls .= ' rpi-slides-bite';
-                    ?><button class="rpi-ltgt rpi-lt grw-prev" aria-label="<?php esc_attr_e('Previous', 'widget-google-reviews'); ?>" tabindex="0"></button><?php
+                    ?><button class="rpi-ltgt rpi-lt grw-prev" aria-label="<?php esc_attr_e('Previous', 'reviews-showcase-google-places'); ?>" tabindex="0"></button><?php
                 }
                     ?><div class="<?php echo $cls; ?>" data-count="<?php echo $count; ?>" data-offset="<?php echo $count; ?>"><?php
                         foreach ($reviews as $review) {
@@ -123,7 +123,7 @@ class View {
                         }
                     ?></div><?php
                 if (!$options->slider_hide_prevnext) {
-                    ?><button class="rpi-ltgt rpi-gt grw-next" aria-label="<?php esc_attr_e('Next', 'widget-google-reviews'); ?>" tabindex="0"></button><?php
+                    ?><button class="rpi-ltgt rpi-gt grw-next" aria-label="<?php esc_attr_e('Next', 'reviews-showcase-google-places'); ?>" tabindex="0"></button><?php
                 }
                 if (!$options->slider_hide_dots) {
                     ?><div class="rpi-dots-wrap"><div class="rpi-dots"></div></div><?php
@@ -170,7 +170,7 @@ class View {
                 </div>
                 <?php if ($pagination > 0 && $hr) { ?>
                 <a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'grw', <?php echo $pagination; ?>);">
-                    <?php echo __('More reviews', 'widget-google-reviews'); ?>
+                    <?php echo __('More reviews', 'reviews-showcase-google-places'); ?>
                 </a>
                 <?php } ?>
             </div>
@@ -248,7 +248,7 @@ class View {
                         <div class="rpi-badge-head">
                             <?php echo ($compact && !$options->badge_logo_hide) ? $this->logo($provider, $stars) : $stars; ?>
                             <?php if (!$options->badge_based_hide) { ?><span class="rpi-badge-count"><?php echo $options->badge_dot ? '· ' . $count : '(' . $count . ')'; ?></span><?php } ?>
-                            <?php if ($top_rated) { ?><span class="rpi-badge-label<?php if ($options->badge_icon) echo ' rpi-badge-ico-' . esc_attr($options->badge_icon); ?>">· <i><?php echo esc_html__('Top rated', 'widget-google-reviews'); ?></i></span><?php } ?>
+                            <?php if ($top_rated) { ?><span class="rpi-badge-label<?php if ($options->badge_icon) echo ' rpi-badge-ico-' . esc_attr($options->badge_icon); ?>">· <i><?php echo esc_html__('Top rated', 'reviews-showcase-google-places'); ?></i></span><?php } ?>
                         </div>
                         <div class="rpi-badge-feed"><span><?php echo $this->badge_first($biz, $live, $options->badge_author_hide); ?></span></div>
                     </div>
@@ -306,17 +306,17 @@ class View {
         };
         return array(
             'photo' => function($d, $o) use ($place, $photo, $options, $cls, $logo) {
-                $alt = empty($options->aria_label) ? sprintf(__('%s place picture', 'widget-google-reviews'), $place->name) : '';
+                $alt = empty($options->aria_label) ? sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name) : '';
                 return $this->capture('grw_image', $photo, $alt, $options->lazy_load_img, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', '', $cls($o) . $logo($o));
             },
             'name' => function($d, $o) use ($place, $options, $cls, $logo) {
                 $inner = $options->disable_biz_link || empty($place->url)
                     ? '<span>' . esc_html($place->name) . '</span>'
-                    : $this->capture('grw_anchor', $place->url, '', $place->name, $options, sprintf(__('%s place profile', 'widget-google-reviews'), $place->name));
+                    : $this->capture('grw_anchor', $place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name));
                 return '<div class="' . $cls($o, 'wp-google-name') . $logo($o) . '">' . $inner . '</div>';
             },
             'title' => function($d, $o) use ($cls) {
-                return '<div class="' . $cls($o, 'wp-google-title') . '">' . esc_html__('Google Rating', 'widget-google-reviews') . '</div>';
+                return '<div class="' . $cls($o, 'wp-google-title') . '">' . esc_html__('Google Rating', 'reviews-showcase-google-places') . '</div>';
             },
             'scale' => function($d, $o) use ($rating, $place, $cls) {
                 return '<div class="' . $cls($o, 'wp-google-scale') . '">' . esc_html($this->scale($rating, $place->review_count)) . '</div>';
@@ -332,7 +332,7 @@ class View {
             },
             'based' => function($d, $o) use ($place, $options, $count, $cls, $attr) {
                 // The badge's '%1 reviews' is already translated into every plugin language.
-                $text = $attr($o, 'short') ? str_replace('%1', '%s', __('%1 reviews', 'widget-google-reviews')) : __('Based on %s reviews', 'widget-google-reviews');
+                $text = $attr($o, 'short') ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
                 return '<div class="' . $cls($o, 'wp-google-based') . '">' . ($attr($o, 'dot') ? '· ' : '') . $this->based($text, $count, $attr($o, 'bold')) . '</div>';
             },
             'count' => function($d, $o) use ($count, $cls, $attr) {
@@ -348,7 +348,7 @@ class View {
             'label' => function($d, $o) use ($top, $cls, $attr) {
                 if (!$top) return '';
                 $icon = $attr($o, 'icon');
-                return '<span class="' . $cls($o, 'rpi-badge-label' . (is_string($icon) && $icon !== '' ? ' rpi-badge-ico-' . esc_attr($icon) : '')) . '">' . ($attr($o, 'dot') ? '· ' : '') . '<i>' . esc_html__('Top rated', 'widget-google-reviews') . '</i></span>';
+                return '<span class="' . $cls($o, 'rpi-badge-label' . (is_string($icon) && $icon !== '' ? ' rpi-badge-ico-' . esc_attr($icon) : '')) . '">' . ($attr($o, 'dot') ? '· ' : '') . '<i>' . esc_html__('Top rated', 'reviews-showcase-google-places') . '</i></span>';
             },
             'phrase' => function($d, $o) use ($place, $phrases, $cls, $attr) {
                 return '<div class="' . $cls($o, 'rpi-badge-feed') . '"><span>' . $this->badge_first($place, $phrases(), (bool) $attr($o, 'noauthor')) . '</span></div>';
@@ -360,12 +360,12 @@ class View {
                 return '<span class="' . $cls($o, 'grw-avatars') . '">' . $html . '</span>';
             },
             'write' => function($d, $o) use ($pid, $options, $cls) {
-                return '<div class="' . $cls($o, 'wp-google-wr') . '">' . $this->capture('grw_anchor', 'https://search.google.com/local/writereview?placeid=' . $pid, '', __('review us on', 'widget-google-reviews'),
-                    $options, __('review us on Google', 'widget-google-reviews'), 'return rplg_leave_review_window.call(this)', $this->logo('google')) . '</div>';
+                return '<div class="' . $cls($o, 'wp-google-wr') . '">' . $this->capture('grw_anchor', 'https://search.google.com/local/writereview?placeid=' . $pid, '', __('review us on', 'reviews-showcase-google-places'),
+                    $options, __('review us on Google', 'reviews-showcase-google-places'), 'return rplg_leave_review_window.call(this)', $this->logo('google')) . '</div>';
             },
             'seeall' => function($d, $o) use ($place, $pid, $options, $cls) {
                 $url = $options->google_def_rev_link && !empty($place->url) ? $place->url : 'https://search.google.com/local/reviews?placeid=' . $pid;
-                return $this->capture('grw_anchor', $url, $cls($o, 'wp-google-url'), __('See All Reviews', 'widget-google-reviews'), $options, __('All reviews', 'widget-google-reviews'));
+                return $this->capture('grw_anchor', $url, $cls($o, 'wp-google-url'), __('See All Reviews', 'reviews-showcase-google-places'), $options, __('All reviews', 'reviews-showcase-google-places'));
             },
         );
     }
@@ -425,12 +425,12 @@ class View {
         $opts['data'] = array('bizs' => $bizs);
         $opts['lang'] = substr(get_locale(), 0, 2);
         $opts['trans'] = array(
-            'Top rated'                            => __('Top rated', 'widget-google-reviews'),
-            'Latest review %s'                     => __('Latest review %s', 'widget-google-reviews'),
-            '%1 of the last %2 reviews are 5 stars' => __('%1 of the last %2 reviews are 5 stars', 'widget-google-reviews'),
-            '%1 reviews on %2'                     => __('%1 reviews on %2', 'widget-google-reviews'),
-            '%1 reviews'                           => __('%1 reviews', 'widget-google-reviews'),
-            '%1 left %2 review'                    => __('%1 left %2 review', 'widget-google-reviews'),
+            'Top rated'                            => __('Top rated', 'reviews-showcase-google-places'),
+            'Latest review %s'                     => __('Latest review %s', 'reviews-showcase-google-places'),
+            '%1 of the last %2 reviews are 5 stars' => __('%1 of the last %2 reviews are 5 stars', 'reviews-showcase-google-places'),
+            '%1 reviews on %2'                     => __('%1 reviews on %2', 'reviews-showcase-google-places'),
+            '%1 reviews'                           => __('%1 reviews', 'reviews-showcase-google-places'),
+            '%1 left %2 review'                    => __('%1 left %2 review', 'reviews-showcase-google-places'),
         );
         return json_encode($opts, JSON_UNESCAPED_UNICODE);
     }
@@ -444,8 +444,8 @@ class View {
         $provider = $biz->provider === 'summary' ? '' : ucfirst($biz->provider);
         $count = '<b>' . number_format_i18n((int) $biz->review_count) . '</b>';
         return $provider
-            ? str_replace(array('%1', '%2'), array($count, esc_html($provider)), esc_html__('%1 reviews on %2', 'widget-google-reviews'))
-            : str_replace('%1', $count, esc_html__('%1 reviews', 'widget-google-reviews'));
+            ? str_replace(array('%1', '%2'), array($count, esc_html($provider)), esc_html__('%1 reviews on %2', 'reviews-showcase-google-places'))
+            : str_replace('%1', $count, esc_html__('%1 reviews', 'reviews-showcase-google-places'));
     }
 
     // The one place a header shows, as the badge draws it: the summary of several places (the rating weighted by the counts, the
@@ -468,9 +468,9 @@ class View {
                 echo $this->grw_anchor(
                     'https://search.google.com/local/writereview?placeid=' . self::place_id($place),
                     '',
-                    __('review us on', 'widget-google-reviews'),
+                    __('review us on', 'reviews-showcase-google-places'),
                     $options,
-                    __('review us on Google', 'widget-google-reviews'),
+                    __('review us on Google', 'reviews-showcase-google-places'),
                     'return rplg_leave_review_window.call(this)',
                     $this->logo('google')
                 );
@@ -479,7 +479,7 @@ class View {
         ?><div class="grw-header<?php if ($wide) echo ' rpi-flx rpi-row12-center'; ?>"<?php if ($wide && $options->slider_hide_prevnext) echo ' style="--slider-offset:0px"'; ?>>
             <div class="grw-header-inner rpi-flx rpi-row12<?php if ($wide && $options->header_center) echo ' grw-center'; ?>"<?php echo $style; ?>><?php
                 if (!$options->header_hide_photo) {
-                    $alt_val = sprintf(__('%s place picture', 'widget-google-reviews'), $place->name);
+                    $alt_val = sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name);
                     $alt = empty($options->aria_label) ? $alt_val : ($options->header_hide_name ? $alt_val : '');
                     $this->grw_image($place_img, $alt, $options->lazy_load_img);
                 }
@@ -500,7 +500,7 @@ class View {
                                 if ($options->disable_biz_link || empty($place->url)) {
                                     ?><span><?php echo esc_html($place->name); ?></span><?php
                                 } else {
-                                    echo $this->grw_anchor($place->url, '', $place->name, $options, sprintf(__('%s place profile', 'widget-google-reviews'), $place->name));
+                                    echo $this->grw_anchor($place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name));
                                 }
                                 ?></div><?php
                                 break;
@@ -510,7 +510,7 @@ class View {
                             case 'based':
                                 if (!$options->hide_based_on && isset($place->review_count)) {
                                     // The badge's '%1 reviews' is already translated into every plugin language.
-                                    $text = $options->header_short_count ? str_replace('%1', '%s', __('%1 reviews', 'widget-google-reviews')) : __('Based on %s reviews', 'widget-google-reviews');
+                                    $text = $options->header_short_count ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
                                     ?><div class="wp-google-based"><?php echo $this->based($text, number_format_i18n((int) $place->review_count), $options->header_bold_count); ?></div><?php
                                 }
                         }
@@ -564,21 +564,21 @@ class View {
 
     private function scale($rating, $review_count) {
         if ($rating >= Badge_Live::TOP_RATED_MIN_RATING && $review_count >= Badge_Live::TOP_RATED_MIN_TOTAL) {
-            return __('Top rated', 'widget-google-reviews');
+            return __('Top rated', 'reviews-showcase-google-places');
         } elseif ($rating > 4.2) {
-            return __('Excellent', 'widget-google-reviews');
+            return __('Excellent', 'reviews-showcase-google-places');
         } elseif ($rating > 3.7) {
-            return __('Great', 'widget-google-reviews');
+            return __('Great', 'reviews-showcase-google-places');
         } elseif ($rating > 2.7) {
-            return __('Good', 'widget-google-reviews');
+            return __('Good', 'reviews-showcase-google-places');
         } elseif ($rating > 1.7) {
-            return __('Fair', 'widget-google-reviews');
+            return __('Fair', 'reviews-showcase-google-places');
         }
-        return __('Poor', 'widget-google-reviews');
+        return __('Poor', 'reviews-showcase-google-places');
     }
 
     function grw_powered($logo_only = false, $cls = '') {
-        $label = $logo_only ? 'Google' : __('powered by Google', 'widget-google-reviews');
+        $label = $logo_only ? 'Google' : __('powered by Google', 'reviews-showcase-google-places');
         ?><div class="wp-google-powered<?php if ($cls) echo ' ' . $cls; ?>" role="img" aria-label="<?php echo esc_attr($label); ?>"><?php if (!$logo_only) echo 'powered by '; ?><span class="rpi-goog" aria-hidden="true"></span></div><?php
     }
 
@@ -605,11 +605,11 @@ class View {
         ?></div><?php
         if ($pagination > 0 && $hr) {
         ?><a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'wp-google', <?php echo $pagination; ?>);"><?php
-            echo __('More reviews', 'widget-google-reviews');
+            echo __('More reviews', 'reviews-showcase-google-places');
         ?></a><?php
         } else {
             $reviews_link = $options->google_def_rev_link ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
-            $this->grw_anchor($reviews_link, 'wp-google-url', __('See All Reviews', 'widget-google-reviews'), $options, __('All reviews', 'widget-google-reviews'));
+            $this->grw_anchor($reviews_link, 'wp-google-url', __('See All Reviews', 'reviews-showcase-google-places'), $options, __('All reviews', 'reviews-showcase-google-places'));
         }
     }
 
@@ -617,13 +617,13 @@ class View {
         ?><div class="wp-google-review<?php if ($hr) { echo ' wp-google-hide'; } if ($is_admin && $this->hidden_in($review, $options)) { echo ' wp-review-hidden'; } ?>"<?php if ($is_admin) echo $this->hide_attrs($review, $options); ?>><?php
             if ($is_admin) echo $this->hide_button($review, $options);
             ?><div class="rpi-flx rpi-row12"><?php
-                $author_name = empty($review->author_name) ? __('Google User', 'widget-google-reviews') : $review->author_name;
+                $author_name = empty($review->author_name) ? __('Google User', 'reviews-showcase-google-places') : $review->author_name;
                 if (!$options->hide_avatar) {
                     $this->review_photo($review, $options);
                 }
                 ?><div class="rpi-flx rpi-col4"><?php
                     if (!empty($review->author_url)) {
-                        $aria_label = sprintf(__('%s user profile', 'widget-google-reviews'), $author_name);
+                        $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
                         $this->grw_anchor($review->author_url, 'wp-google-name', $author_name, $options, $aria_label);
                     } else {
                         ?><div class="wp-google-name"><?php echo esc_html($author_name); ?></div><?php
@@ -724,7 +724,7 @@ class View {
     }
 
     private function author_name($review) {
-        return empty($review->author_name) ? __('Google User', 'widget-google-reviews') : $review->author_name;
+        return empty($review->author_name) ? __('Google User', 'reviews-showcase-google-places') : $review->author_name;
     }
 
     private function review_photo($review, $options, $cls = '') {
@@ -738,7 +738,7 @@ class View {
             $author_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $author_avatar);
             $default_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $default_avatar);
         }
-        $alt = empty($options->aria_label) ? sprintf(__('%s profile picture', 'widget-google-reviews'), $this->author_name($review)) : '';
+        $alt = empty($options->aria_label) ? sprintf(__('%s profile picture', 'reviews-showcase-google-places'), $this->author_name($review)) : '';
         $this->grw_image($author_avatar, $alt, $options->lazy_load_img, $default_avatar, '', $cls);
     }
 
@@ -757,7 +757,7 @@ class View {
         $author_name = $this->author_name($review);
         if (!empty($review->author_url) || !empty($review->url)) {
             $url = empty($review->author_url) ? $review->url : $review->author_url;
-            $aria_label = sprintf(__('%s user profile', 'widget-google-reviews'), $author_name);
+            $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
             $this->grw_anchor($url, $cls, $author_name, $options, $aria_label);
         } else {
             ?><div class="<?php echo $cls; ?>"><?php echo esc_html($author_name); ?></div><?php
@@ -774,7 +774,7 @@ class View {
         ?><div class="wp-google-img"><?php
             $images = explode(';', $review->images);
             foreach ($images as $img) {
-                $thumb_alt = __('Photo from customer review', 'widget-google-reviews');
+                $thumb_alt = __('Photo from customer review', 'reviews-showcase-google-places');
                 ?><img class="rpi-thumb" src="<?php echo preg_replace('/(=.*)s\d{2,3}/', '$1s50', esc_url($img)); ?>" alt="<?php echo esc_attr($thumb_alt); ?>" loading="lazy"><?php
             }
         ?></div><?php
@@ -785,7 +785,7 @@ class View {
         if (isset($options->reply) && $options->reply && !empty($review->reply)) {
         ?><div class="wp-google-reply grw-scroll">
             <div>
-                <span class="grw-b"><?php echo __('Response from the owner', 'widget-google-reviews'); ?></span><?php
+                <span class="grw-b"><?php echo __('Response from the owner', 'reviews-showcase-google-places'); ?></span><?php
                 $this->review_time($review, $options, true);
             ?></div><?php
             echo $this->text($review->reply);
@@ -843,12 +843,12 @@ class View {
     }
 
     function grw_anchor($url, $class, $text, $options, $aria_label = '', $onclick = '', $after_raw = '') {
-        $al = $this->grw_aria_label($options, esc_attr($aria_label) . ' - ' . __('opens in a new window', 'widget-google-reviews'));
+        $al = $this->grw_aria_label($options, esc_attr($aria_label) . ' - ' . __('opens in a new window', 'reviews-showcase-google-places'));
         echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . $class . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . $onclick . '"') . '>' . esc_html($text) . $after_raw . '</a>';
     }
 
     function grw_rating_label($options, $rating) {
-        return $this->grw_aria_label($options, sprintf(__('Rating: %s out of 5', 'widget-google-reviews'), $rating), 'img');
+        return $this->grw_aria_label($options, sprintf(__('Rating: %s out of 5', 'reviews-showcase-google-places'), $rating), 'img');
     }
 
     function grw_aria_label($options, $aria_label, $role = '') {

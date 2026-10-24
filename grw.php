@@ -1,14 +1,14 @@
 <?php
 /*
-Plugin Name: Rich Showcase for Google Reviews
-Plugin URI: https://wordpress.org/plugins/widget-google-reviews/
+Plugin Name: Reviews Showcase for Google Places
+Plugin URI: https://appsunder.com
 Description: Instantly display Google reviews on your website to increase user confidence and sales.
 Version: 7.2
 Requires at least: 6.0
 Requires PHP: 7.2
-Author: RichPlugins <support@richplugins.com>
-Author URI: https://richplugins.com
-Text Domain: widget-google-reviews
+Author: AppSunder
+Author URI: https://appsunder.com
+Text Domain: reviews-showcase-google-places
 Domain Path: /languages
 */
 
@@ -37,7 +37,7 @@ function grw_plugin_action_links($links, $file) {
     if (basename($file) == $plugin_file) {
         $settings_link = '<a href="' . admin_url('admin.php?page=grw-widget') . '">' .
                              '<span style="background-color:#fb8e28;color:#fff;font-weight:bold;padding:0px 8px 2px">' .
-                                 esc_html__('Create Widget', 'widget-google-reviews') .
+                                 esc_html__('Create Widget', 'reviews-showcase-google-places') .
                              '</span>' .
                          '</a>';
         array_unshift($links, $settings_link);
@@ -45,22 +45,6 @@ function grw_plugin_action_links($links, $file) {
     return $links;
 }
 add_filter('plugin_action_links', 'WP_Rplg_Google_Reviews\\grw_plugin_action_links', 10, 2);
-
-/*-------------------------------- Row Meta --------------------------------*/
-function grw_plugin_row_meta($input, $file) {
-    if ($file != plugin_basename( __FILE__ )) {
-        return $input;
-    }
-
-    $links = array(
-        //'<a href="' . admin_url('admin.php?page=grw-support') . '" target="_blank">' . __('View Documentation', 'widget-google-reviews') . '</a>',
-
-        '<a href="' . esc_url('https://wordpress.org/support/plugin/widget-google-reviews/reviews/#new-post') . '" target="_blank">' . __('Rate plugin', 'widget-google-reviews') . ' <span style="color:#ffb900;font-size:1.5em;position:relative;top:0.1em;">★★★★★</span></a>',
-    );
-    $input = array_merge($input, $links);
-    return $input;
-}
-add_filter('plugin_row_meta', 'WP_Rplg_Google_Reviews\\grw_plugin_row_meta', 10, 2);
 
 /*-------------------------------- Plugin init --------------------------------*/
 $grw = new Includes\Plugin();

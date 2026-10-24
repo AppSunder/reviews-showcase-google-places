@@ -36,16 +36,16 @@ class Plugin_Support {
 
                 <div class="nav-tab-wrapper">
                     <a href="#welcome" class="nav-tab<?php if ($tab == 'welcome') { ?> nav-tab-active<?php } ?>">
-                        <?php echo __('Welcome', 'widget-google-reviews'); ?>
+                        <?php echo __('Welcome', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#fig" class="nav-tab<?php if ($tab == 'fig') { ?> nav-tab-active<?php } ?>">
-                        <?php echo __('Full Installation Guide', 'widget-google-reviews'); ?>
+                        <?php echo __('Full Installation Guide', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#support" class="nav-tab<?php if ($tab == 'support') { ?> nav-tab-active<?php } ?>">
-                        <?php echo __('Support', 'widget-google-reviews'); ?>
+                        <?php echo __('Support', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#advance" class="nav-tab<?php if ($tab == 'advance') { ?> nav-tab-active<?php } ?>">
-                        <?php echo __('Advance Options', 'widget-google-reviews'); ?>
+                        <?php echo __('Advance Options', 'reviews-showcase-google-places'); ?>
                     </a>
                 </div>
 
@@ -56,24 +56,6 @@ class Plugin_Support {
                             <span>Google Reviews plugin is an easy and fast way to integrate Google business reviews right into your WordPress website. This plugin works instantly and keep all Google places and reviews in WordPress database thus it has no depend on external services.</span>
                             <p style="font-size:20px;text-align:center"><b><u>Please read '<a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig'); ?>">Full Installation Guide</a>' to completely understand how it works and set up the plugin</u></b>.</p>
                             <p>Also you can find most common answers and solutions for most common questions and issues in next tabs.</p>
-                            <div class="grw-alert grw-alert-success">
-                                <strong>Try more features in the Business version</strong>: Merge Google, Facebook and Yelp reviews, Beautiful themes (Slider, Grid, Trust Badges), Shortcode support, Rich Snippets, Rating filter, Any sorting, Include/Exclude words filter, Hide/Show any elements, Priority support and many others.
-                                <a class="button-primary button" href="https://richplugins.com/business-reviews-bundle-wordpress-plugin?code=SUMR26#pricing" target="_blank" style="margin-left:10px">Upgrade to Business</a>
-                            </div>
-                            <br>
-                            <div class="grw-socials">
-                                <script src="https://apis.google.com/js/platform.js"></script>
-                                <div class="g-ytsubscribe" data-channelid="UCfTAPWvWJkGRVhZ1AN5DtvA" data-layout="default" data-count="default"></div>
-
-                                <div id="fb-root" style="display:inline-block"></div>
-                                <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js#xfbml=1&version=v12.0&appId=276175796521349&autoLogAppEvents=1" nonce="MYsLkxjF"></script>
-                                <div class="fb-like" data-href="https://richplugins.com/" data-layout="button_count" data-action="like" data-show-faces="true" data-share="false"></div>
-
-                                <a href="https://twitter.com/richplugins?ref_src=twsrc%5Etfw" class="twitter-follow-button" data-show-count="false">Follow @richplugins</a><script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>
-                            </div>
-                        </div>
-                        <div class="grw-flex-col">
-                            <iframe width="100%" height="315" src="https://www.youtube.com/embed/rMbwqCjDc80" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                         </div>
                     </div>
                 </div>

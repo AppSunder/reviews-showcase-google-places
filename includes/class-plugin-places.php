@@ -71,7 +71,7 @@ class Plugin_Places {
             ?><div class="grw-page-title">Places</div>
             <div class="grw-places-workspace">
                 <p class="description">No business connected yet.</p>
-                <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>"><?php echo esc_html__('Create Widget', 'widget-google-reviews'); ?></a></p>
+                <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>"><?php echo esc_html__('Create Widget', 'reviews-showcase-google-places'); ?></a></p>
             </div><?php
             return;
         }

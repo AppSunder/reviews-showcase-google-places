@@ -22,7 +22,7 @@ class Google_Connect {
 
         if (current_user_can('manage_options')) {
             if (isset($_POST['grw_wpnonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'widget-google-reviews');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_wpnonce');
@@ -38,7 +38,7 @@ class Google_Connect {
 
                 if (!$review) {
                     header('Content-type: text/javascript');
-                    echo json_encode(array('error' => __('Review not found.', 'widget-google-reviews')));
+                    echo json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
                     die();
                 }
 
@@ -61,7 +61,7 @@ class Google_Connect {
             $response = null;
 
             if (isset($_POST['grw_wpnonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'widget-google-reviews');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_wpnonce');
@@ -84,28 +84,7 @@ class Google_Connect {
 
                 } else {
 
-                    $token = empty($_POST['token']) ? null : sanitize_text_field(wp_unslash($_POST['token']));
-
-                    if (!empty($token)) {
-                        $siteurl = get_option('siteurl');
-                        $authcode = get_option('grw_auth_code');
-                        $app_url = 'https://app.richplugins.com/public/connect/reviews';
-                        $args = [
-                            'input'    => $pid,
-                            'token'    => $token,
-                            'siteurl'  => $siteurl,
-                            'authcode' => $authcode
-                        ];
-                        if ($lang && strlen($lang) > 0) {
-                            $args['lang'] = $lang;
-                        }
-                        if ($this->is_playground()) {
-                            $app_url = add_query_arg($args, $app_url);
-                            $response = $this->api_old->call($app_url, null, $local_img);
-                        } else {
-                            $response = $this->api_old->post($app_url, $args, null, $local_img);
-                        }
-                    }
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
                 }
 
                 Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
@@ -121,7 +100,7 @@ class Google_Connect {
         if (current_user_can('manage_options')) {
             $result = null;
             if (isset($_POST['grw_nonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'widget-google-reviews');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
                 $result = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
@@ -137,16 +116,16 @@ class Google_Connect {
                         ),
                         GRW_GOOGLE_PLACE_API . 'autocomplete/json'
                     );
-                    $res = wp_remote_get($url);
+                    $res = wp_remote_get($url, Google_Http::args());
                     $body = wp_remote_retrieve_body($res);
                     $result = json_decode($body);
                     $status = isset($result->status) ? $result->status : '';
                     // Google projects created after March 2025 cannot enable the legacy API
                     if ($status == 'REQUEST_DENIED') {
-                        $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', array(
+                        $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', Google_Http::args(array(
                             'headers' => array('Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key),
                             'body'    => json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
-                        ));
+                        )));
                         $result = json_decode(wp_remote_retrieve_body($res));
                         $status = isset($result->error->status) ? $result->error->status : (is_object($result) ? 'OK' : '');
                         if ($status == 'OK') {
@@ -181,7 +160,7 @@ class Google_Connect {
             $response = null;
 
             if (isset($_POST['grw_nonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'widget-google-reviews');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
@@ -196,29 +175,7 @@ class Google_Connect {
 
                 } else {
 
-                    $pid = isset($_POST['pid']) ? sanitize_text_field(wp_unslash($_POST['pid'])) : '';
-                    $token = empty($_POST['token']) ? null : sanitize_text_field(wp_unslash($_POST['token']));
-
-                    if (!empty($token)) {
-                        $siteurl = get_option('siteurl');
-                        $authcode = get_option('grw_auth_code');
-                        $app_url = 'https://app.richplugins.com/connector/place/json';
-                        $args = [
-                            'pid'      => $pid,
-                            'token'    => $token,
-                            'siteurl'  => $siteurl,
-                            'authcode' => $authcode
-                        ];
-                        if ($lang && strlen($lang) > 0) {
-                            $args['lang'] = $lang;
-                        }
-                        if ($this->is_playground()) {
-                            $app_url = add_query_arg($args, $app_url);
-                            $response = $this->api_old->call($app_url, null, false, false);
-                        } else {
-                            $response = $this->api_old->post($app_url, $args, null, false, false);
-                        }
-                    }
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
                 }
             }
 
@@ -226,23 +183,5 @@ class Google_Connect {
             echo json_encode($response);
             wp_die();
         }
-    }
-
-    private function is_playground() {
-        if (isset($_SERVER['SERVER_SOFTWARE']) && stripos($_SERVER['SERVER_SOFTWARE'], 'PHP.wasm') !== false) {
-            return true;
-        }
-        if (isset($_SERVER['HTTP_HOST'])) {
-            $host = $_SERVER['HTTP_HOST'];
-            if (stripos($host, 'playground.wordpress.net') !== false
-                || stripos($host, '.wasm.wordpress.net') !== false
-                || stripos($host, 'playground.test') !== false) {
-                return true;
-            }
-        }
-        if (defined('WP_PLAYGROUND') && WP_PLAYGROUND) {
-            return true;
-        }
-        return false;
     }
 }

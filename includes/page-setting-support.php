@@ -42,7 +42,7 @@
     <div class="grw-flex-col">
         <div class="grw-support-question">
             <h3>If you still need support</h3>
-            <p>You can contact us directly by email <a href="mailto:support@richplugins.com">support@richplugins.com</a> and would be great and save us a lot of time if each request to the support will contain the following data:</p>
+            <p>You can contact us directly by email <a href="mailto:support@appsunder.com">support@appsunder.com</a> and would be great and save us a lot of time if each request to the support will contain the following data:</p>
             <ul>
                 <li><b>1.</b> Clear and understandable description of the issue;</li>
                 <li><b>2.</b> Direct links to your reviews on: Google map;</li>

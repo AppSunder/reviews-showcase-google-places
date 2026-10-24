@@ -3,12 +3,8 @@
 namespace WP_Rplg_Google_Reviews\Includes;
 
 use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Menu;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Tophead;
 use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Notice;
 use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Feed_Columns;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Rev;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Rateus_Ajax;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Deactivate;
 
 use WP_Rplg_Google_Reviews\Includes\Core\Core;
 use WP_Rplg_Google_Reviews\Includes\Core\Database;
@@ -28,7 +24,7 @@ final class Plugin {
     protected $deactivator;
 
     public function __construct() {
-        $this->name = 'widget-google-reviews';
+        $this->name = 'reviews-showcase-google-places';
         $this->version = GRW_VERSION;
     }
 
@@ -124,9 +120,6 @@ final class Plugin {
             $admin_menu = new Admin_Menu();
             $admin_menu->register();
 
-            $admin_tophead = new Admin_Tophead();
-            $admin_tophead->register();
-
             $admin_feed_columns = new Admin_Feed_Columns($feed_deserializer);
             $admin_feed_columns->register();
 
@@ -153,18 +146,11 @@ final class Plugin {
             $plugin_support = new Plugin_Support($debug_info);
             $plugin_support->register();
 
-            $admin_rev = new Admin_Rev();
-            $admin_rev->register();
-
-            $rateus_ajax = new Admin_Rateus_Ajax();
-
-            $admin_deactivate = new Admin_Deactivate();
-            $admin_deactivate->register();
         }
     }
 
     public function init_language() {
-        load_plugin_textdomain('widget-google-reviews', false, basename(dirname(GRW_PLUGIN_FILE)) . '/languages');
+        load_plugin_textdomain('reviews-showcase-google-places', false, basename(dirname(GRW_PLUGIN_FILE)) . '/languages');
     }
 
     public function activate($network_wide = false) {

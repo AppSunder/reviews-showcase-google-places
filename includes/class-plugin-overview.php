@@ -47,7 +47,7 @@ class Plugin_Overview {
         <div class="grw-overview-workspace">
 
             <?php if (!self::has_widgets()) { ?>
-            <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>"><?php echo esc_html__('Create Widget', 'widget-google-reviews'); ?></a></p>
+            <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>"><?php echo esc_html__('Create Widget', 'reviews-showcase-google-places'); ?></a></p>
             <?php } ?>
 
             <div class="grw-overview-places">

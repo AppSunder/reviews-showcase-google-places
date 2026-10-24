@@ -33,7 +33,7 @@ class Google_Api_New {
     }
 
     private function call($url, $key, $local_img = false, $db_save = true) {
-        $res = wp_remote_get($url);
+        $res = wp_remote_get($url, Google_Http::args());
         $body = wp_remote_retrieve_body($res);
         $json = json_decode($body);
 
@@ -65,7 +65,7 @@ class Google_Api_New {
             $status = 'success';
         } else {
             if (isset($json->error)) {
-                $result = array('error_message' => $json->error);
+                $result = array('error_message' => isset($json->error->message) ? $json->error->message : 'Google returned an error.');
             } else if (isset($json->id)) {
                 $result = array('error_message' => 'The place you are trying to connect to does not have a rating yet.');
             } else {

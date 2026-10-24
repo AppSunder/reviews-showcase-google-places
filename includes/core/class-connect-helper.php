@@ -5,7 +5,7 @@ class Connect_Helper {
 
     public function upload_image($url, $name) {
 
-        $res = wp_remote_get($url, array('timeout' => 8));
+        $res = wp_remote_get($url, Google_Http::args(array('timeout' => 8)));
         if (is_wp_error($res)) {
             $this->log_error('remote_get: ' . $res->get_error_message());
             return $url;

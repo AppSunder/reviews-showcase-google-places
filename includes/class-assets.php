@@ -13,16 +13,6 @@ class Assets {
     private static $css_assets = array(
         'grw-admin-main-css'      => 'css/admin-main',
         'grw-public-main-css'     => 'css/public-main',
-
-        'rpi-flex-css'            => 'https://cdn.reviewsplugin.com/assets/css/flex.css',
-        'rpi-stars-css'           => 'https://cdn.reviewsplugin.com/assets/css/stars.css',
-        'rpi-slider-css'          => 'https://cdn.reviewsplugin.com/assets/css/slider.css',
-        'rpi-common-css'          => 'https://cdn.reviewsplugin.com/assets/css/common.css',
-        'rpi-lightbox-css'        => 'https://cdn.reviewsplugin.com/assets/css/lightbox.css',
-        'rpi-icons-css'           => 'https://cdn.reviewsplugin.com/assets/css/icons.css',
-        'rpi-badge-css'           => 'https://cdn.reviewsplugin.com/assets/css/badge.css',
-        'rpi-card-css'            => 'https://cdn.reviewsplugin.com/assets/css/card.css',
-        'rpi-card-editor-css'     => 'https://cdn.reviewsplugin.com/assets/css/card-editor.css'
     );
 
     private static $js_assets = array(
@@ -33,19 +23,6 @@ class Assets {
         'grw-admin-themes-js'     => 'js/admin-themes',
         'grw-admin-apexcharts-js' => 'js/admin-apexcharts',
         'grw-public-main-js'      => 'js/public-main',
-
-        'rpi-time-js'             => 'https://cdn.reviewsplugin.com/assets/js/time.js',
-        'rpi-utils-js'            => 'https://cdn.reviewsplugin.com/assets/js/utils.js',
-        'rpi-column-js'           => 'https://cdn.reviewsplugin.com/assets/js/column.js',
-        'rpi-common-js'           => 'https://cdn.reviewsplugin.com/assets/js/common.js',
-        'rpi-lightbox-js'         => 'https://cdn.reviewsplugin.com/assets/js/lightbox.js',
-        'rpi-toast-js'            => 'https://cdn.reviewsplugin.com/assets/js/toast.js',
-        'rpi-langs-js'            => 'https://cdn.reviewsplugin.com/assets/js/langs.js',
-        'rpi-media-js'            => 'https://cdn.reviewsplugin.com/assets/js/media.js',
-        'rpi-slider-js'           => 'https://cdn.reviewsplugin.com/assets/js/slider.js',
-        'rpi-badge-js'            => 'https://cdn.reviewsplugin.com/assets/js/badge.js',
-        'rpi-card-js'             => 'https://cdn.reviewsplugin.com/assets/js/card.js',
-        'rpi-card-editor-js'      => 'https://cdn.reviewsplugin.com/assets/js/card-editor.js'
     );
 
     public function __construct($url, $version, $debug) {
@@ -136,15 +113,6 @@ class Assets {
         $styles = array(
             'grw-admin-main-css',
             'grw-public-main-css',
-            'rpi-flex-css',
-            'rpi-stars-css',
-            'rpi-slider-css',
-            'rpi-common-css',
-            'rpi-lightbox-css',
-            'rpi-icons-css',
-            'rpi-badge-css',
-            'rpi-card-css',
-            'rpi-card-editor-css'
         );
         $this->register_styles_loop($styles);
     }
@@ -156,18 +124,6 @@ class Assets {
             array_push($scripts, 'grw-admin-steps-js');
             array_push($scripts, 'grw-admin-badge-js');
             array_push($scripts, 'grw-admin-themes-js');
-            array_push($scripts, 'rpi-time-js');
-            array_push($scripts, 'rpi-utils-js');
-            array_push($scripts, 'rpi-column-js');
-            array_push($scripts, 'rpi-common-js');
-            array_push($scripts, 'rpi-lightbox-js');
-            array_push($scripts, 'rpi-toast-js');
-            array_push($scripts, 'rpi-langs-js');
-            array_push($scripts, 'rpi-media-js');
-            array_push($scripts, 'rpi-slider-js');
-            array_push($scripts, 'rpi-badge-js');
-            array_push($scripts, 'rpi-card-js');
-            array_push($scripts, 'rpi-card-editor-js');
         }
         $this->register_scripts_loop($scripts);
     }
@@ -176,9 +132,6 @@ class Assets {
         wp_enqueue_style('wp-jquery-ui-dialog');
         wp_enqueue_style('grw-admin-main-css');
         wp_style_add_data('grw-admin-main-css', 'rtl', 'replace');
-        if ($this->debug) {
-            wp_enqueue_style('rpi-card-editor-css');
-        }
         $this->enqueue_public_styles();
     }
 
@@ -188,10 +141,6 @@ class Assets {
         wp_enqueue_script('jquery-ui-dialog');
 
         if ($this->debug) {
-            wp_enqueue_script('rpi-toast-js');
-            wp_enqueue_script('rpi-langs-js');
-            wp_enqueue_script('rpi-card-js');
-            wp_enqueue_script('rpi-card-editor-js');
             wp_enqueue_script('grw-admin-model-js');
             wp_enqueue_script('grw-admin-steps-js');
             wp_enqueue_script('grw-admin-badge-js');
@@ -204,16 +153,6 @@ class Assets {
     }
 
     public function enqueue_public_styles() {
-        if ($this->debug) {
-            wp_enqueue_style('rpi-flex-css');
-            wp_enqueue_style('rpi-stars-css');
-            wp_enqueue_style('rpi-slider-css');
-            wp_enqueue_style('rpi-common-css');
-            wp_enqueue_style('rpi-lightbox-css');
-            wp_enqueue_style('rpi-icons-css');
-            wp_enqueue_style('rpi-badge-css');
-            wp_enqueue_style('rpi-card-css');
-        }
 
         $handle = 'grw-public-main-css';
         $inlinecss = get_option('grw_inlinecss');
@@ -234,16 +173,6 @@ class Assets {
     }
 
     public function enqueue_public_scripts() {
-        if ($this->debug) {
-            wp_enqueue_script('rpi-time-js');
-            wp_enqueue_script('rpi-utils-js');
-            wp_enqueue_script('rpi-column-js');
-            wp_enqueue_script('rpi-common-js');
-            wp_enqueue_script('rpi-lightbox-js');
-            wp_enqueue_script('rpi-media-js');
-            wp_enqueue_script('rpi-slider-js');
-            wp_enqueue_script('rpi-badge-js');
-        }
         wp_enqueue_script('grw-public-main-js');
     }
 
@@ -261,17 +190,12 @@ class Assets {
 
     public function get_css_asset($asset) {
         $css = self::$css_assets[$asset];
-        return strpos($css, 'https:') === 0 ? $this->cdn($css) : $this->url . ($this->debug ? 'src/' : $this->version . '/') . $css . '.css';
+        return $this->url . ($this->debug ? 'src/' : $this->version . '/') . $css . '.css';
     }
 
     public function get_js_asset($asset) {
         $js = self::$js_assets[$asset];
-        return strpos($js, 'https:') === 0 ? $this->cdn($js) : $this->url . ($this->debug ? 'src/' : $this->version . '/') . $js . '.js';
-    }
-
-    private function cdn($url) {
-        $base = apply_filters('grw_cdn_url', 'https://cdn.reviewsplugin.com');
-        return $base === 'https://cdn.reviewsplugin.com' ? $url : str_replace('https://cdn.reviewsplugin.com', rtrim($base, '/'), $url);
+        return $this->url . ($this->debug ? 'src/' : $this->version . '/') . $js . '.js';
     }
 
     public function version() {

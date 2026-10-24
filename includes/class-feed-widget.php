@@ -17,10 +17,10 @@ class Feed_Widget extends \WP_Widget {
     public function __construct() {
         parent::__construct(
             'grw_widget',
-            __('Google Reviews Widget', 'widget-google-reviews'),
+            __('Google Reviews Widget', 'reviews-showcase-google-places'),
             array(
                 'classname'   => 'google-reviews-widget',
-                'description' => __('Display Google Places Reviews on your website.', 'widget-google-reviews'),
+                'description' => __('Display Google Places Reviews on your website.', 'reviews-showcase-google-places'),
             )
         );
 
@@ -87,7 +87,7 @@ class Feed_Widget extends \WP_Widget {
         ?>
         <p>
             <label for="<?php echo esc_attr($this->get_field_id('title')); ?>">
-                <?php esc_html_e('Title:', 'widget-google-reviews'); ?>
+                <?php esc_html_e('Title:', 'reviews-showcase-google-places'); ?>
             </label>
             <input
                 type="text"
@@ -99,7 +99,7 @@ class Feed_Widget extends \WP_Widget {
         </p>
         <p>
             <label for="<?php echo esc_attr($this->get_field_id('feed_id')); ?>">
-                <?php esc_html_e('Feed:', 'widget-google-reviews'); ?>
+                <?php esc_html_e('Feed:', 'reviews-showcase-google-places'); ?>
             </label>
 
             <select
