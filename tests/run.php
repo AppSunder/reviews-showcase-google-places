@@ -75,7 +75,7 @@ test('Places (New) error from Google is reported, not swallowed', function () {
 
 test('No outgoing request goes to RichPlugins or other vendor hosts', function () {
     // Runs the whole plugin source, so a stray phone-home call in any file fails this.
-    $banned = array('app.richplugins.com', 'admin.richplugins.com', 'ip6.me', 'checkconn');
+    $banned = array('richplugins', 'reviewsplugin', 'widgetpack', 'ip6.me', 'checkconn', 'Rich Showcase');
     $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
     $files = array(GRW_PLUGIN_PATH . 'grw.php');
     foreach ($iter as $file) {
@@ -92,17 +92,29 @@ test('No outgoing request goes to RichPlugins or other vendor hosts', function (
 });
 
 test('Shipped assets are loaded from this plugin, not a vendor CDN', function () {
-    global $todos;
     $code = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-assets.php');
-    if (strpos($code, 'cdn.reviewsplugin.com') !== false) {
-        $todos[] = 'includes/class-assets.php still loads CSS and JS from cdn.reviewsplugin.com';
+    check(strpos($code, 'cdn.reviewsplugin.com') === false, 'class-assets.php still loads from the vendor CDN');
+    check(strpos($code, 'https:') === false, 'class-assets.php still has a remote asset branch');
+});
+
+test('Plugin header names this plugin, not the upstream', function () {
+    $head = file_get_contents(GRW_PLUGIN_PATH . 'grw.php');
+    check(strpos($head, 'Plugin Name: Reviews Showcase for Google Places') !== false, 'plugin name header is wrong');
+    check(strpos($head, 'Text Domain: reviews-showcase-google-places') !== false, 'text domain is wrong');
+});
+
+test('Every translated string uses the new text domain', function () {
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    foreach ($iter as $file) {
+        if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
+            $code = file_get_contents($file->getPathname());
+            check(strpos($code, "'widget-google-reviews'") === false, basename($file->getFilename()) . ' still uses the old text domain');
+        }
     }
-    check(true, '');
 });
 
 // The remaining report.
 echo "\n$passes checks passed\n";
-foreach ($todos as $t) { echo "TODO $t\n"; }
 if ($failures) {
     echo "\n" . count($failures) . " FAILED\n";
     foreach ($failures as $f) { echo " - $f\n"; }

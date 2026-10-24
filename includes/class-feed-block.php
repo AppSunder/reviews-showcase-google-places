@@ -46,7 +46,7 @@ class Feed_Block {
             $this->assets->version(),
             true
         );
-        wp_set_script_translations(self::$name, 'widget-google-reviews');
+        wp_set_script_translations(self::$name, 'reviews-showcase-google-places');
 
         wp_localize_script(
             self::$name,

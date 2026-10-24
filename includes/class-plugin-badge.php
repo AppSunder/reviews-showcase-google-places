@@ -55,7 +55,7 @@ class Plugin_Badge extends Plugin_Step_Page {
         $n = self::count();
         if ($n || self::is_list()) {
             $views[self::LIST_VIEW] = '<a href="' . esc_url(self::list_url()) . '"' . (self::is_list() ? ' class="current" aria-current="page"' : '') . '>'
-                . esc_html__('Badges', 'widget-google-reviews') . ' <span class="count">(' . number_format_i18n($n) . ')</span></a>';
+                . esc_html__('Badges', 'reviews-showcase-google-places') . ' <span class="count">(' . number_format_i18n($n) . ')</span></a>';
         }
         return $views;
     }
@@ -74,7 +74,7 @@ class Plugin_Badge extends Plugin_Step_Page {
 
     public function post_states($states, $post) {
         if ($post->post_type === Post_Types::FEED_POST_TYPE && $post->post_status !== 'trash' && (int) get_option(self::GLOBAL_OPTION) === (int) $post->ID) {
-            $states['grw_badge_global'] = __('Displayed on the site', 'widget-google-reviews');
+            $states['grw_badge_global'] = __('Displayed on the site', 'reviews-showcase-google-places');
         }
         return $states;
     }

@@ -12,7 +12,7 @@
         "block"
     ],
     "icon": "star-filled",
-    "textdomain": "widget-google-reviews",
+    "textdomain": "reviews-showcase-google-places",
     "editorScript": "grw-reviews-block",
     "attributes": {
         "id": {

@@ -11,7 +11,7 @@ class Feed_Page {
     public function render($views) {
         if (current_user_can('manage_options')) {
             $url = admin_url('admin.php?page=grw-widget' . (Plugin_Badge::is_list() ? '&kind=badge' : ''));
-            ?><div class="grw-admin-feeds"><a class="button button-primary" href="<?php echo esc_url($url); ?>"><?php echo esc_html__('Create Widget', 'widget-google-reviews'); ?></a></div><?php
+            ?><div class="grw-admin-feeds"><a class="button button-primary" href="<?php echo esc_url($url); ?>"><?php echo esc_html__('Create Widget', 'reviews-showcase-google-places'); ?></a></div><?php
         }
         return $views;
     }

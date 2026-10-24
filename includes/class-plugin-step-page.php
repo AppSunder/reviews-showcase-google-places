@@ -76,8 +76,7 @@ abstract class Plugin_Step_Page {
             'widgets'  => admin_url('edit.php?post_type=' . Post_Types::FEED_POST_TYPE),
             'home'     => home_url('/'),
             'blank'    => GRW_GOOGLE_BIZ,
-            'connect'  => apply_filters('grw_connect_url', ''),
-        ), $extra);
+                    ), $extra);
     }
 
     protected function render_page($id, $class, $vars, $first) {
@@ -92,36 +91,7 @@ abstract class Plugin_Step_Page {
             <div class="grw-badge-body"></div>
         </div>
 
-        <?php if (!get_option('grw_rate_us') && current_user_can('manage_options')) { ?>
-        <div id="grw-rate_us-wrap">
-            <div id="grw-rate_us">
-                <div class="grw-rate_us-content">
-                    <button type="button" class="grw-rate_us-close" aria-label="Close">&times;</button>
-                    <div class="grw-rate_us-head">
-                        How's RichPlugins so far?
-                    </div>
-                    <div class="grw-rate_us-body">
-                        Rate us clicking on the stars:
-                        <span class="rpi-star" data-rating="5" style="--rpi-star-size:26px;--gap:0"><i></i><i></i><i></i><i></i><i></i></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <?php } ?>
 
-        <div id="grw-rate_us-feedback" title="Thanks for your feedback!" style="display:none;">
-            <b>Please tell us how we can improve the plugin.</b>
-            <p>
-                <span class="rpi-star" data-rating="5" style="--rpi-star-size:26px;--gap:0"><i></i><i></i><i></i><i></i><i></i></span>
-            </p>
-            <p style="font-size:16px;">
-                <input type="text" value="<?php global $current_user; echo esc_attr($current_user->user_email); ?>" placeholder="Contact email"/>
-            </p>
-            <p style="font-size:16px;">
-                <textarea autofocus placeholder="Describe your experience and how we can improve that"></textarea>
-            </p>
-            <button class="grw-rate_us-cancel">Cancel</button><button  class="grw-rate_us-send">Send</button>
-        </div>
         <?php
     }
 
