@@ -214,6 +214,81 @@ test('Built stylesheets keep the right-to-left directives', function () {
     }
 });
 
+test('Minimum stars: reads clamp to 2 to 5, the admin list and the default show everything', function () {
+    $core = 'WP_Rplg_Google_Reviews\\Includes\\Core\\Core';
+    $opt = function ($v) { $o = new stdClass(); if ($v !== null) $o->min_rating = $v; return $o; };
+    check($core::min_rating($opt(null)) === 0, 'unset should mean all reviews');
+    check($core::min_rating($opt('')) === 0, 'empty should mean all reviews');
+    check($core::min_rating($opt('1')) === 0, '1 star should mean all reviews');
+    check($core::min_rating($opt('2')) === 2 && $core::min_rating($opt('3')) === 3 && $core::min_rating($opt('4')) === 4 && $core::min_rating($opt('5')) === 5, '2 to 5 should pass through');
+    check($core::min_rating($opt(5)) === 5, 'a number should work as well as a string');
+    check($core::min_rating($opt('9')) === 0 && $core::min_rating($opt('-3')) === 0 && $core::min_rating($opt('abc')) === 0, 'out of range or junk should mean all reviews');
+    check($core::min_rating($opt('5'), true) === 0, 'the admin list must show every review');
+});
+
+test('Minimum stars is applied when reviews are read, never when they are saved', function () {
+    $core = file_get_contents(GRW_PLUGIN_PATH . 'includes/core/class-core.php');
+    check(strpos($core, "AND r.rating >= %d") !== false, 'the read query has no rating filter');
+    check(strpos($core, "'min_rating'                => ''") !== false, 'min_rating has no default option');
+    foreach (array('includes/core/class-google-dao.php', 'includes/core/class-google-api-new.php', 'includes/core/class-google-api-old.php', 'includes/class-reviews-cron.php') as $file) {
+        $code = file_get_contents(GRW_PLUGIN_PATH . $file);
+        check(strpos($code, 'min_rating') === false, "$file must not filter what it stores");
+    }
+    $theme = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-plugin-theme.php');
+    check(substr_count($theme, "'min_rating'") === 2, 'min_rating must be a saved widget key and survive a design change');
+    $ui = file_get_contents(GRW_PLUGIN_PATH . 'assets/src/js/admin-themes.js');
+    check(strpos($ui, "key: 'min_rating'") !== false && strpos($ui, "'5 stars only'") !== false, 'the builder has no minimum stars dropdown');
+    $built = file_get_contents(GRW_PLUGIN_PATH . 'assets/7.2/js/admin-main.js');
+    check(strpos($built, 'min_rating') !== false, 'the built admin script does not have the minimum stars control; run npm run build');
+});
+
+test('No Google API key or other secret is shipped', function () {
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH, FilesystemIterator::SKIP_DOTS));
+    foreach ($iter as $file) {
+        $path = $file->getPathname();
+        if (!$file->isFile() || strpos($path, '/node_modules/') !== false || strpos($path, '/.git/') !== false || strpos($path, '/tests/') !== false || preg_match('/\.(png|jpg|gif|webp|mo|svg)$/', $path)) {
+            continue;
+        }
+        $code = file_get_contents($path);
+        check(preg_match('/AIza[0-9A-Za-z_-]{20,}/', $code) !== 1, substr($path, strlen(GRW_PLUGIN_PATH)) . ' contains a Google API key');
+        check(preg_match('/(BEGIN (RSA |OPENSSH )?PRIVATE KEY|xkeysib-|ghp_[0-9A-Za-z]{20,}|gho_[0-9A-Za-z]{20,})/', $code) !== 1, substr($path, strlen(GRW_PLUGIN_PATH)) . ' contains a secret');
+    }
+    check(strpos(file_get_contents(GRW_PLUGIN_PATH . 'includes/class-activator.php'), "add_option('grw_google_api_key', '')") !== false, 'the API key option must default to empty');
+});
+
+test('Minimum stars: the read query binds every placeholder in order', function () {
+    // A fake $wpdb that interpolates like prepare() does, so the SQL the plugin would run can be read.
+    $db = new class {
+        public $prefix = 'wp_';
+        public $sql = '';
+        public function prepare($sql, $params) {
+            check(substr_count($sql, '%') === count($params), 'placeholder count ' . substr_count($sql, '%') . ' != params ' . count($params));
+            $i = 0;
+            return preg_replace_callback('/%[ds]/', function ($m) use (&$i, $params) {
+                $v = $params[$i++];
+                return $m[0] === '%d' ? (string) (int) $v : "'" . $v . "'";
+            }, $sql);
+        }
+        public function get_results($sql) { $this->sql = $sql; return array(); }
+    };
+    $GLOBALS['wpdb'] = $db;
+    $core = (new ReflectionClass('WP_Rplg_Google_Reviews\\Includes\\Core\\Core'))->newInstanceWithoutConstructor();
+    $m = new ReflectionMethod($core, 'fetch_reviews');
+    $m->setAccessible(true);
+
+    $options = (object) array('min_rating' => '5', 'hidden' => '31,32');
+    $m->invoke($core, array(7), $options, 'en', 0, 0, false);
+    check(strpos($db->sql, 'r.rating >= 5') !== false, 'min_rating 5 did not reach the query: ' . $db->sql);
+    check(strpos($db->sql, 'r.id NOT IN (31,32)') !== false, 'hidden reviews lost their place in the query');
+    check(strpos($db->sql, 'IN (7)') !== false, 'the place id lost its place in the query');
+
+    $m->invoke($core, array(7), (object) array('min_rating' => '1'), 'en', 0, 0, false);
+    check(strpos($db->sql, 'r.rating >=') === false, 'min_rating 1 must not filter');
+    $m->invoke($core, array(7), (object) array('min_rating' => '4'), 'en', 0, 0, true);
+    check(strpos($db->sql, 'r.rating >=') === false, 'the admin list must not filter');
+    unset($GLOBALS['wpdb']);
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

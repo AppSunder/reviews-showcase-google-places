@@ -531,6 +531,9 @@ function grw_themes_page() {
                 tog('short_last_name', 'Shorten last name (GDPR)', 'Only the first name and the first letter of the last name.', F.reviews),
                 tog('anonym_avatar', 'Anonymize profile photos', 'The first letter of the name on a colored circle instead of the photo, which never reaches your site.', F.reviews),
                 {type: 'toggle', label: 'Show reviews without text', if: F.reviews, get: () => !opt('min_letter'), set: v => { o.min_letter = !v; }},
+                {type: 'select', key: 'min_rating', label: 'Minimum stars', if: F.reviews, hint: 'Visitors only see reviews with at least this many stars. Every review is still saved.',
+                    items: [['1', '1 star (all reviews)'], ['2', '2 stars and up'], ['3', '3 stars and up'], ['4', '4 stars and up'], ['5', '5 stars only']],
+                    get: () => String(o.min_rating || '1'), set: v => { o.min_rating = v === '1' ? '' : v; }},
                 tog('rating_popup', 'Open reviews in a popup on click', 'The rating becomes a button that opens the reviews in a popup.', F.rating)
             ]},
             {title: 'Slider', open: false, if: F.slider, rows: [

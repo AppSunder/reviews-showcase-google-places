@@ -104,6 +104,19 @@ If you have any questions or need help using the plugin, we recommend the follow
 1. Check the plugin's support page in your WordPress admin under "Google Reviews / Support".
 2. Contact the site developer for help with a specific issue.
 
+== External services ==
+
+This plugin uses the Google Places API (places.googleapis.com and maps.googleapis.com), a service of Google LLC, to fetch the name, rating, photo and reviews of the businesses you connect.
+
+* What is sent: the Place ID, the Google Places API key you saved in the plugin settings, your site's address (as the Referer header, so a key restricted to your site works), and the review language. The text you type into the business search box in the admin is sent to Google to find your business.
+* When: when you connect a place, when you click update on the Places page, and on the refresh schedule you choose in the settings. Visitors to your site cause no requests to Google.
+* Stored: the reviews and photos Google returns are saved in your WordPress database and uploads folder, so they can be shown without asking Google on each page view.
+* Terms and privacy: [Google Maps Platform Terms of Service](https://cloud.google.com/maps-platform/terms) and [Google Privacy Policy](https://policies.google.com/privacy).
+
+== Source code ==
+
+The scripts and styles in assets/7.2 are built from the readable sources in assets/src (including assets/src/vendor). The build uses Node: run npm install and npm run build in the plugin's source repository, https://github.com/AppSunder/reviews-showcase-google-places.
+
 == Installation ==
 
 1. Upload the plugin files to the '/wp-content/plugins/' directory, or install the plugin through the WordPress Plugins screen directly.
