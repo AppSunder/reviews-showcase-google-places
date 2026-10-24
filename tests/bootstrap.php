@@ -3,13 +3,14 @@
 // wp_remote_get / wp_remote_post record their calls, and tests set $GLOBALS['grw_test_response'] to fake an answer.
 
 define('ABSPATH', __DIR__ . '/');
-define('GRW_VERSION', '7.2');
-define('GRW_PLUGIN_PATH', dirname(__DIR__) . '/');
-define('GRW_PLUGIN_URL', 'https://example.org/wp-content/plugins/reviews-showcase-google-places');
-define('GRW_ASSETS_URL', GRW_PLUGIN_URL . '/assets/');
-define('GRW_GOOGLE_BIZ', GRW_ASSETS_URL . 'img/gmblogo.svg');
-define('GRW_GOOGLE_PLACE_API', 'https://maps.googleapis.com/maps/api/place/');
-define('GRW_GOOGLE_PLACE_API_NEW', 'https://places.googleapis.com/v1/places/');
+define('RSGP_VERSION', '1.0.0');
+define('RSGP_SCHEMA_VERSION', '7.2');
+define('RSGP_PLUGIN_PATH', dirname(__DIR__) . '/');
+define('RSGP_PLUGIN_URL', 'https://example.org/wp-content/plugins/reviews-showcase-google-places');
+define('RSGP_ASSETS_URL', RSGP_PLUGIN_URL . '/assets/');
+define('RSGP_GOOGLE_BIZ', RSGP_ASSETS_URL . 'img/gmblogo.svg');
+define('RSGP_GOOGLE_PLACE_API', 'https://maps.googleapis.com/maps/api/place/');
+define('RSGP_GOOGLE_PLACE_API_NEW', 'https://places.googleapis.com/v1/places/');
 
 $GLOBALS['grw_options'] = array();
 $GLOBALS['grw_http_calls'] = array();
@@ -23,6 +24,9 @@ function home_url($path = '') { return 'https://example.com' . $path; }
 function trailingslashit($s) { return rtrim($s, '/') . '/'; }
 function get_option($name, $default = false) { return array_key_exists($name, $GLOBALS['grw_options']) ? $GLOBALS['grw_options'][$name] : $default; }
 function update_option($name, $value) { $GLOBALS['grw_options'][$name] = $value; return true; }
+function add_option($name, $value = '', $deprecated = '', $autoload = 'yes') { if (array_key_exists($name, $GLOBALS['grw_options'])) { return false; } $GLOBALS['grw_options'][$name] = $value; $GLOBALS['grw_autoload_seen'][$name] = $autoload; return true; }
+function wp_next_scheduled($hook) { return $hook === 'grw_revupd_schedule' ? 1790000000 : false; }
+function wp_clear_scheduled_hook($hook) { $GLOBALS['grw_cleared'][] = $hook; return 1; }
 function delete_option($name) { unset($GLOBALS['grw_options'][$name]); return true; }
 function is_wp_error($thing) { return false; }
 function wp_remote_get($url, $args = array()) {
@@ -39,13 +43,13 @@ function wp_remote_retrieve_response_message($res) { return ''; }
 function wp_upload_dir() { return array('path' => sys_get_temp_dir(), 'url' => 'https://example.com/uploads', 'error' => false); }
 
 spl_autoload_register(function ($class) {
-    $prefix = 'WP_Rplg_Google_Reviews\\';
+    $prefix = 'RSGP\\';
     if (strpos($class, $prefix) !== 0) {
         return;
     }
     $parts = explode('\\', substr($class, strlen($prefix)));
     $name = 'class-' . str_replace('_', '-', strtolower(array_pop($parts))) . '.php';
-    $dir = GRW_PLUGIN_PATH;
+    $dir = RSGP_PLUGIN_PATH;
     foreach ($parts as $part) {
         $dir .= str_replace('_', '-', strtolower($part)) . '/';
     }

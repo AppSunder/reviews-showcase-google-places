@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 class Feed_Widget extends \WP_Widget {
 
@@ -32,7 +32,7 @@ class Feed_Widget extends \WP_Widget {
     }
 
     public function widget($args, $instance) {
-        if (get_option('grw_active') === '0') {
+        if (get_option('rsgp_active') === '0') {
             return;
         }
 
@@ -51,8 +51,8 @@ class Feed_Widget extends \WP_Widget {
             }
         }
 
-        $grw_demand_assets = get_option('grw_demand_assets');
-        if ($grw_demand_assets || $grw_demand_assets == 'true') {
+        $rsgp_demand_assets = get_option('rsgp_demand_assets');
+        if ($rsgp_demand_assets || $rsgp_demand_assets == 'true') {
             $this->assets->enqueue_public_styles();
             $this->assets->enqueue_public_scripts();
         }

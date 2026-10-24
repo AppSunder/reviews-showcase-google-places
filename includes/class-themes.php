@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 // The designs of the CDN's assets/json/themes.json: what the Create Widget page offers and copies into a widget (its layouts, its
 // variables, its options). A widget holds its own look; nothing here is read when it renders.
@@ -34,7 +34,7 @@ class Themes {
             $json = null;
             $json = null;
             if (!is_array($json)) {
-                $file = GRW_PLUGIN_PATH . 'assets/' . GRW_VERSION . '/themes.json';
+                $file = RSGP_PLUGIN_PATH . 'assets/dist/themes.json';
                 $json = is_readable($file) ? json_decode(file_get_contents($file), true) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file shipped with the plugin, not a remote address
             }
             self::$themes = array();

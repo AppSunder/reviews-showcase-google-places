@@ -1,21 +1,21 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- activate-multi is WordPress's own flag on the plugins screen
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Menu;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Notice;
-use WP_Rplg_Google_Reviews\Includes\Admin\Admin_Feed_Columns;
+use RSGP\Includes\Admin\Admin_Menu;
+use RSGP\Includes\Admin\Admin_Notice;
+use RSGP\Includes\Admin\Admin_Feed_Columns;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
-use WP_Rplg_Google_Reviews\Includes\Core\Database;
+use RSGP\Includes\Core\Core;
+use RSGP\Includes\Core\Database;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
-use WP_Rplg_Google_Reviews\Includes\Core\Connect_Helper;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Api_Old;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Api_New;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Utils;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Connect;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Connect_Helper;
+use RSGP\Includes\Core\Google_Api_Old;
+use RSGP\Includes\Core\Google_Api_New;
+use RSGP\Includes\Core\Google_Utils;
+use RSGP\Includes\Core\Google_Connect;
 
 final class Plugin {
 
@@ -26,16 +26,24 @@ final class Plugin {
 
     public function __construct() {
         $this->name = 'reviews-showcase-google-places';
-        $this->version = GRW_VERSION;
+        $this->version = RSGP_VERSION;
     }
 
     public function register() {
-        register_activation_hook(GRW_PLUGIN_FILE, array($this, 'activate'));
-        register_deactivation_hook(GRW_PLUGIN_FILE, array($this, 'deactivate'));
+        register_activation_hook(RSGP_PLUGIN_FILE, array($this, 'activate'));
+        register_deactivation_hook(RSGP_PLUGIN_FILE, array($this, 'deactivate'));
 
         add_action('init', array($this, 'init'));
         add_action('admin_init', array($this, 'admin_init'));
         add_action('plugins_loaded', array($this, 'register_services'));
+        add_action('admin_notices', array($this, 'original_plugin_notice'));
+    }
+
+    // The original plugin (its constants exist only when it is running) shares the old shortcode, block and widget names with the aliases
+    // kept here. This plugin leaves those names to it, and asks for one of the two to be switched off.
+    public function original_plugin_notice() {
+        if (!defined('GRW_VERSION') || !current_user_can('activate_plugins')) return;
+        echo '<div class="notice notice-warning"><p>' . esc_html__('Reviews Showcase for Google Places and the plugin it was built from (widget-google-reviews) are both active. Please deactivate one of them: they would show the same widgets twice.', 'reviews-showcase-google-places') . '</p></div>';
     }
 
     public function init() {
@@ -43,8 +51,8 @@ final class Plugin {
     }
 
     public function admin_init() {
-        if (wp_doing_ajax() || !get_option('grw_do_activation', false)) return;
-        delete_option('grw_do_activation');
+        if (wp_doing_ajax() || !get_option('rsgp_do_activation', false)) return;
+        delete_option('rsgp_do_activation');
         // A bulk activation lands back on its plugin list.
         if (current_user_can('manage_options') && !isset($_GET['activate-multi'])) {
             wp_safe_redirect(admin_url('admin.php?page=grw'));
@@ -53,12 +61,15 @@ final class Plugin {
     }
 
     public function register_services() {
+        // First: everything below reads options, and activation would otherwise write empty defaults over the ones to be copied.
+        Migration::maybe_run();
+
         $database = new Database();
 
         $activator = new Activator($database);
         $activator->register();
 
-        $assets = new Assets(GRW_ASSETS_URL, $this->version, get_option('grw_debug_mode') == '1');
+        $assets = new Assets(RSGP_ASSETS_URL, $this->version, get_option('rsgp_debug_mode') == '1');
         $assets->register();
 
         $post_types = new Post_Types();
@@ -89,7 +100,7 @@ final class Plugin {
         Feed_Widget::$static_assets            = $assets;
         Feed_Widget::$static_feed_old          = $feed_old;
         add_action('widgets_init', function() {
-            register_widget('WP_Rplg_Google_Reviews\Includes\Feed_Widget');
+            register_widget('RSGP\Includes\Feed_Widget');
         });
 
         $feed_block = new Feed_Block($feed_deserializer, $core, $view, $assets);
@@ -151,19 +162,19 @@ final class Plugin {
     }
 
     public function init_language() {
-        load_plugin_textdomain('reviews-showcase-google-places', false, basename(dirname(GRW_PLUGIN_FILE)) . '/languages');
+        load_plugin_textdomain('reviews-showcase-google-places', false, basename(dirname(RSGP_PLUGIN_FILE)) . '/languages');
     }
 
     public function activate($network_wide = false) {
         $now = time();
-        update_option('grw_activation_time', $now);
+        update_option('rsgp_activation_time', $now);
 
-        update_option('grw_is_multisite', $network_wide ? '1' : '0');
+        update_option('rsgp_is_multisite', $network_wide ? '1' : '0');
         if (!is_multisite()) {
-            update_option('grw_is_multisite', '0');
+            update_option('rsgp_is_multisite', '0');
         }
 
-        if (!$network_wide && !(defined('WP_CLI') && WP_CLI)) add_option('grw_do_activation', true);
+        if (!$network_wide && !(defined('WP_CLI') && WP_CLI)) add_option('rsgp_do_activation', true);
 
         $activator = new Activator(new Database());
         $activator->activate();

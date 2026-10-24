@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Google_Dao {
 
@@ -15,7 +15,7 @@ class Google_Dao {
         global $wpdb;
 
         $log = array(round(microtime(true) * 1000));
-        update_option('grw_last_error', '');
+        update_option('rsgp_last_error', '');
 
         $db_place_id = $wpdb->get_var(
             $wpdb->prepare(
@@ -107,7 +107,7 @@ class Google_Dao {
             }
         }
 
-        update_option('grw_save_log', implode('_', $log));
+        update_option('rsgp_save_log', implode('_', $log));
     }
 
     private function old_review_id($db_place_id, $review) {
@@ -516,12 +516,12 @@ class Google_Dao {
     private function log_last_error($wpdb) {
         if (!empty($wpdb->last_error)) {
             $last_error = $wpdb->last_error;
-            $opt = get_option('grw_last_error');
+            $opt = get_option('rsgp_last_error');
             if (empty($opt)) {
                 $now = floor(microtime(true) * 1000);
                 $opt = $now . ': ';
             }
-            update_option('grw_last_error', $opt . $last_error . '; ');
+            update_option('rsgp_last_error', $opt . $last_error . '; ');
         }
     }
 }

@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 class Assets {
 
@@ -11,20 +11,20 @@ class Assets {
     private $css_cache = array();
 
     private static $css_assets = array(
-        'grw-admin-main-css'      => 'css/admin-main',
-        'grw-public-main-css'     => 'css/public-main',
+        'rsgp-admin-main-css'      => 'css/admin-main',
+        'rsgp-public-main-css'     => 'css/public-main',
     );
 
     private static $js_assets = array(
-        'grw-admin-main-js'       => 'js/admin-main',
-        'grw-admin-model-js'      => 'js/admin-model',
-        'grw-admin-steps-js'      => 'js/admin-steps',
-        'grw-admin-badge-js'      => 'js/admin-badge',
-        'grw-admin-themes-js'     => 'js/admin-themes',
-        'grw-admin-apexcharts-js' => 'js/admin-apexcharts',
-        'grw-public-main-js'      => 'js/public-main',
-        'grw-rpi-admin-js'        => 'vendor/rpi-admin',
-        'grw-rpi-public-js'       => 'vendor/rpi-public',
+        'rsgp-admin-main-js'       => 'js/admin-main',
+        'rsgp-admin-model-js'      => 'js/admin-model',
+        'rsgp-admin-steps-js'      => 'js/admin-steps',
+        'rsgp-admin-badge-js'      => 'js/admin-badge',
+        'rsgp-admin-themes-js'     => 'js/admin-themes',
+        'rsgp-admin-apexcharts-js' => 'js/admin-apexcharts',
+        'rsgp-public-main-js'      => 'js/public-main',
+        'rsgp-rpi-admin-js'        => 'vendor/rpi-admin',
+        'rsgp-rpi-public-js'       => 'vendor/rpi-public',
     );
 
     public function __construct($url, $version, $debug) {
@@ -42,29 +42,29 @@ class Assets {
         } else {
             add_action('wp_enqueue_scripts', array($this, 'register_styles'));
             add_action('wp_enqueue_scripts', array($this, 'register_scripts'));
-            $grw_demand_assets = get_option('grw_demand_assets');
-            if (!$grw_demand_assets || $grw_demand_assets != 'true') {
+            $rsgp_demand_assets = get_option('rsgp_demand_assets');
+            if (!$rsgp_demand_assets || $rsgp_demand_assets != 'true') {
                 add_action('wp_enqueue_scripts', array($this, 'enqueue_public_styles'));
                 add_action('wp_enqueue_scripts', array($this, 'enqueue_public_scripts'));
             }
             add_filter('script_loader_tag', array($this, 'script_async'), 10, 2);
 
-            $async_css = get_option('grw_async_css');
+            $async_css = get_option('rsgp_async_css');
             if ($async_css === 'true') {
                 add_filter('style_loader_tag', array($this, 'style_async'), 10, 2);
             }
         }
 
-        $grw_rucss_safelist = get_option('grw_rucss_safelist');
-        if (!$grw_rucss_safelist || $grw_rucss_safelist != 'true') {
+        $rsgp_rucss_safelist = get_option('rsgp_rucss_safelist');
+        if (!$rsgp_rucss_safelist || $rsgp_rucss_safelist != 'true') {
             add_filter('get_rocket_option_remove_unused_css_safelist', array($this, 'rucss_safelist'));
         }
     }
 
     function script_async($tag, $handle) {
         $js_assets = array(
-            'grw-admin-main-js'  => 'js/admin-main',
-            'grw-public-main-js' => 'js/public-main',
+            'rsgp-admin-main-js'  => 'js/admin-main',
+            'rsgp-public-main-js' => 'js/public-main',
         );
         if (isset($handle) && array_key_exists($handle, $js_assets)) {
             return str_replace(' src', ' defer="defer" src', $tag);
@@ -73,7 +73,7 @@ class Assets {
     }
 
     function style_async($tag, $handle) {
-        $targets = array('grw-admin-main-css', 'grw-public-main-css');
+        $targets = array('rsgp-admin-main-css', 'rsgp-public-main-css');
         if (!in_array($handle, $targets, true)) return $tag;
 
         if (strpos($tag, 'rel=\'preload\'') !== false || strpos($tag, 'rel="preload"') !== false) return $tag;
@@ -104,7 +104,7 @@ class Assets {
     }
 
     private function get_public_css_url() {
-        $href = $this->get_css_asset('grw-public-main-css');
+        $href = $this->get_css_asset('rsgp-public-main-css');
         if (is_rtl()) {
             $href = preg_replace('/\.css$/', '-rtl.css', $href);
         }
@@ -113,27 +113,27 @@ class Assets {
 
     public function register_styles() {
         $styles = array(
-            'grw-admin-main-css',
-            'grw-public-main-css',
+            'rsgp-admin-main-css',
+            'rsgp-public-main-css',
         );
         $this->register_styles_loop($styles);
     }
 
     public function register_scripts() {
-        $scripts = array('grw-rpi-admin-js', 'grw-rpi-public-js', 'grw-admin-main-js', 'grw-public-main-js', 'grw-admin-apexcharts-js');
+        $scripts = array('rsgp-rpi-admin-js', 'rsgp-rpi-public-js', 'rsgp-admin-main-js', 'rsgp-public-main-js', 'rsgp-admin-apexcharts-js');
         if ($this->debug) {
-            array_push($scripts, 'grw-admin-model-js');
-            array_push($scripts, 'grw-admin-steps-js');
-            array_push($scripts, 'grw-admin-badge-js');
-            array_push($scripts, 'grw-admin-themes-js');
+            array_push($scripts, 'rsgp-admin-model-js');
+            array_push($scripts, 'rsgp-admin-steps-js');
+            array_push($scripts, 'rsgp-admin-badge-js');
+            array_push($scripts, 'rsgp-admin-themes-js');
         }
         $this->register_scripts_loop($scripts);
     }
 
     public function enqueue_admin_styles() {
         wp_enqueue_style('wp-jquery-ui-dialog');
-        wp_enqueue_style('grw-admin-main-css');
-        wp_style_add_data('grw-admin-main-css', 'rtl', 'replace');
+        wp_enqueue_style('rsgp-admin-main-css');
+        wp_style_add_data('rsgp-admin-main-css', 'rtl', 'replace');
         $this->enqueue_public_styles();
     }
 
@@ -143,22 +143,22 @@ class Assets {
         wp_enqueue_script('jquery-ui-dialog');
 
         if ($this->debug) {
-            wp_enqueue_script('grw-admin-model-js');
-            wp_enqueue_script('grw-admin-steps-js');
-            wp_enqueue_script('grw-admin-badge-js');
-            wp_enqueue_script('grw-admin-themes-js');
+            wp_enqueue_script('rsgp-admin-model-js');
+            wp_enqueue_script('rsgp-admin-steps-js');
+            wp_enqueue_script('rsgp-admin-badge-js');
+            wp_enqueue_script('rsgp-admin-themes-js');
         }
-        wp_localize_script('grw-admin-main-js', 'GRW_VARS', array('lang' => get_locale()));
-        wp_enqueue_script('grw-rpi-admin-js');
-        wp_enqueue_script('grw-admin-main-js');
+        wp_localize_script('rsgp-admin-main-js', 'RSGP_VARS', array('lang' => get_locale()));
+        wp_enqueue_script('rsgp-rpi-admin-js');
+        wp_enqueue_script('rsgp-admin-main-js');
 
         $this->enqueue_public_scripts();
     }
 
     public function enqueue_public_styles() {
 
-        $handle = 'grw-public-main-css';
-        $inlinecss = get_option('grw_inlinecss');
+        $handle = 'rsgp-public-main-css';
+        $inlinecss = get_option('rsgp_inlinecss');
         if ($inlinecss === 'true') {
             $css = $this->get_css_content('public-main');
             if (!empty($css)) {
@@ -176,30 +176,30 @@ class Assets {
     }
 
     public function enqueue_public_scripts() {
-        wp_enqueue_script('grw-rpi-public-js');
-        wp_enqueue_script('grw-public-main-js');
+        wp_enqueue_script('rsgp-rpi-public-js');
+        wp_enqueue_script('rsgp-public-main-js');
     }
 
     private function register_styles_loop($styles) {
         foreach ($styles as $style) {
-            wp_register_style($style, $this->get_css_asset($style), array(), null);
+            wp_register_style($style, $this->get_css_asset($style), array(), $this->version);
         }
     }
 
     private function register_scripts_loop($scripts) {
         foreach ($scripts as $script) {
-            wp_register_script($script, $this->get_js_asset($script), array(), null);
+            wp_register_script($script, $this->get_js_asset($script), array(), $this->version);
         }
     }
 
     public function get_css_asset($asset) {
         $css = self::$css_assets[$asset];
-        return $this->url . ($this->debug ? 'src/' : $this->version . '/') . $css . '.css';
+        return $this->url . ($this->debug ? 'src/' : 'dist/') . $css . '.css';
     }
 
     public function get_js_asset($asset) {
         $js = self::$js_assets[$asset];
-        return $this->url . ($this->debug ? 'src/' : $this->version . '/') . $js . '.js';
+        return $this->url . ($this->debug ? 'src/' : 'dist/') . $js . '.js';
     }
 
     public function version() {
@@ -213,7 +213,7 @@ class Assets {
             return $this->css_cache[$key];
         }
 
-        $file = GRW_PLUGIN_PATH . '/assets/' . ($this->debug ? 'src/' : $this->version . '/') . 'css/' . $key . '.css';
+        $file = RSGP_PLUGIN_PATH . '/assets/' . ($this->debug ? 'src/' : 'dist/') . 'css/' . $key . '.css';
         if (!file_exists($file) || !is_readable($file)) {
             return $this->css_cache[$key] = '';
         }

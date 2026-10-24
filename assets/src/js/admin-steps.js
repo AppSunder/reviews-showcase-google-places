@@ -1,6 +1,6 @@
 // The three-step Create Widget page: places on step 1, an editor on step 2, the same editor in publish mode on step 3.
 // The page brings its presets, its editor and its result column through cfg.
-function grw_steps(root, cfg) {
+function rsgp_steps(root, cfg) {
     const V = JSON.parse(root.dataset.vars);
     const body = root.querySelector('.grw-badge-body');
     const steps = [...root.querySelectorAll('.grw-badge-steps li')];
@@ -34,8 +34,8 @@ function grw_steps(root, cfg) {
         autosave: pref.get()
     };
 
-    const toast = (msg, type, action) => GRW_TOAST.show({msg, type: type || 'success', action});
-    const esc = grw_esc;
+    const toast = (msg, type, action) => RSGP_TOAST.show({msg, type: type || 'success', action});
+    const esc = rsgp_esc;
     const h = (tag, atts, html) => {
         const e = document.createElement(tag);
         for (const k in atts || {}) {
@@ -60,7 +60,7 @@ function grw_steps(root, cfg) {
             .then(r => r.json())
             .then(cb, () => cb({status: 'failed', result: {error_message: 'Request failed, please try again.'}}));
     };
-    const errorOf = grw_get_error;
+    const errorOf = rsgp_get_error;
     // One button of a group pressed, the others released.
     const press = (group, on) => [...group.children].forEach(x => { x.classList.toggle('grw-pl-on', x === on); x.setAttribute('aria-pressed', String(x === on)); });
     // The note that the preview runs on sample data, with the link to step 1; tail says what the real data would show.
@@ -615,7 +615,7 @@ function grw_steps(root, cfg) {
     function paint(host, vars) {
         const r = host.querySelector('.wp-gr');
         if (!r) return;
-        const v = typeof vars === 'string' ? GRW_MODEL.pairs(vars) : vars;
+        const v = typeof vars === 'string' ? RSGP_MODEL.pairs(vars) : vars;
         Object.keys(v).forEach(n => { if (!r.style.getPropertyPriority(n)) v[n] ? r.style.setProperty(n, v[n]) : r.style.removeProperty(n); });
     }
 

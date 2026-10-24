@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Google_Api_Old {
 
@@ -67,7 +67,7 @@ class Google_Api_Old {
                 $this->dao->save($data, $local_img);
             }
 
-            $business_photo = empty($data->business_photo) ? GRW_GOOGLE_BIZ : $data->business_photo;
+            $business_photo = empty($data->business_photo) ? RSGP_GOOGLE_BIZ : $data->business_photo;
 
             $result = array(
                 'id'                 => $data->place_id,
@@ -105,7 +105,7 @@ class Google_Api_Old {
     }
 
     private function url($pid, $lang, $key = '', $reviews_sort = '') {
-        $url = GRW_GOOGLE_PLACE_API . 'details/json?placeid=' . $pid . '&key=' . $key;
+        $url = RSGP_GOOGLE_PLACE_API . 'details/json?placeid=' . $pid . '&key=' . $key;
         if (!empty($lang)) {
             $url = $url . '&language=' . $lang;
         }

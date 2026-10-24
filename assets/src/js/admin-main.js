@@ -117,7 +117,7 @@ jQuery(document).ready(function($) {
                             '<div class="grw-overview-h">While using the plugin</div>' +
                             '<div>' +
                                 'Usage time: ' +
-                                '<span class="grw-stat-val grw-stat-up">' + grw_s2dmy(stats_result.time) + '</span>' +
+                                '<span class="grw-stat-val grw-stat-up">' + rsgp_s2dmy(stats_result.time) + '</span>' +
                             '</div>' +
                             '<div>' +
                                 'Rating up: ' +
@@ -134,7 +134,7 @@ jQuery(document).ready(function($) {
                      * Render rating
                      */
                     $rating.html(
-                        '<div class="grw-overview-h">' + grw_esc(place.name) + '</div>' +
+                        '<div class="grw-overview-h">' + rsgp_esc(place.name) + '</div>' +
                         '<span class="rpi-stars" style="--rpi-star-size:26px;--rating:' + res.rating + '">' + res.rating + '</span>' +
                         '<div class="wp-google-powered">Based on ' + Number(res.review_count).toLocaleString() + ' reviews</div>' +
 
@@ -160,7 +160,7 @@ jQuery(document).ready(function($) {
 
                     list.className = 'wp-google-reviews';
                     $.each(res.reviews, function(i, review) {
-                        list.appendChild(grw_review(review));
+                        list.appendChild(rsgp_review(review));
                     });
 
                     root.className = 'wp-gr wpac';
@@ -172,7 +172,7 @@ jQuery(document).ready(function($) {
                     common.init();
 
                     $('.wp-review-hide', $reviews).unbind('click').click(function() {
-                        grw_review_hide_global($(this));
+                        rsgp_review_hide_global($(this));
                         return false;
                     });
 
@@ -355,7 +355,7 @@ jQuery(document).ready(function($) {
             function finish(err) {
                 $row.removeClass('grw-place-busy');
                 if (err) {
-                    GRW_TOAST.show({msg: err, type: 'error'});
+                    RSGP_TOAST.show({msg: err, type: 'error'});
                     return;
                 }
                 if (last) {
@@ -373,7 +373,7 @@ jQuery(document).ready(function($) {
                     }
                 }
                 $('.grw-place-updated', $row).text('just now');
-                GRW_TOAST.show({msg: 'Reviews updated successfully.', type: 'success'});
+                RSGP_TOAST.show({msg: 'Reviews updated successfully.', type: 'success'});
             }
 
             function next() {
@@ -388,7 +388,7 @@ jQuery(document).ready(function($) {
                     last = res.result;
                     next();
                 } else {
-                    finish(grw_get_error(res) || 'Update failed, please try again later.');
+                    finish(rsgp_get_error(res) || 'Update failed, please try again later.');
                 }
             }
 
@@ -413,7 +413,7 @@ jQuery(document).ready(function($) {
                     if (!$('tbody tr', $placesTable).length) window.location.reload();
                 } else {
                     $row.removeClass('grw-place-busy');
-                    GRW_TOAST.show({msg: grw_get_error(res) || 'Delete failed', type: 'error'});
+                    RSGP_TOAST.show({msg: rsgp_get_error(res) || 'Delete failed', type: 'error'});
                 }
             }, 'json');
             return false;
@@ -422,7 +422,7 @@ jQuery(document).ready(function($) {
 
 });
 
-function grw_review(review) {
+function rsgp_review(review) {
     const slg = 'wp-google';
 
     const root = document.createElement('div');
@@ -437,7 +437,7 @@ function grw_review(review) {
     lnk.className = slg + '-name';
     lnk.target = '_blank';
     lnk.rel = 'nofollow noopener';
-    lnk.href = grw_safeUrl(review.author_url);
+    lnk.href = rsgp_safeUrl(review.author_url);
     lnk.textContent = review.author_name || '';
     right.appendChild(lnk);
 
@@ -472,7 +472,7 @@ function grw_review(review) {
     return root;
 }
 
-function grw_review_hide_global($this) {
+function rsgp_review_hide_global($this) {
     jQuery.post(ajaxurl, {
 
         id          : $this.attr('data-id'),
@@ -491,7 +491,7 @@ function grw_review_hide_global($this) {
     }, 'json');
 }
 
-function grw_safeUrl(url) {
+function rsgp_safeUrl(url) {
     if (!url) return '#';
     url = String(url).trim();
     if (/^https?:\/\//i.test(url)) {
@@ -500,11 +500,11 @@ function grw_safeUrl(url) {
     return '#';
 }
 
-function grw_esc(s) {
+function rsgp_esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 }
 
-function grw_s2dmy(s) {
+function rsgp_s2dmy(s) {
     let d = (s / (60 * 60 * 24)).toFixed(0);
     if (d > 30) {
         if (d > 365) {
@@ -515,9 +515,9 @@ function grw_s2dmy(s) {
     return d + ' days';
 }
 
-const GRW_TOAST = rpi.Toast({timeout: 25});
+const RSGP_TOAST = rpi.Toast({timeout: 25});
 
-function grw_get_error(res) {
+function rsgp_get_error(res) {
     return res?.result?.error_message?.message || res?.result?.error_message || null;
 }
 
@@ -536,7 +536,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function pick(form) {
-        if (!(window.wp && wp.media)) return GRW_TOAST.show({msg: 'The media library is not available on this page.', type: 'error'});
+        if (!(window.wp && wp.media)) return RSGP_TOAST.show({msg: 'The media library is not available on this page.', type: 'error'});
         frame = frame || wp.media({title: 'Business photo', library: {type: 'image'}, multiple: false, button: {text: 'Use this photo'}});
         frame.off('select').on('select', () => {
             const a = frame.state().get('selection').first().toJSON(), sizes = a.sizes || {};
@@ -553,13 +553,13 @@ document.addEventListener('DOMContentLoaded', function() {
         // Stored reviews keep their image links until the place is fetched again, so a change runs the row's Update.
         const refetch = field('local_img').checked !== field('local_img').defaultChecked;
         fetch(ajaxurl, {method: 'POST', credentials: 'same-origin', body}).then(r => r.json()).then(res => {
-            if (!res || res.status !== 'success') return done(grw_get_error(res) || 'Could not save the settings.');
+            if (!res || res.status !== 'success') return done(rsgp_get_error(res) || 'Could not save the settings.');
             row.querySelector('.grw-place img').src = res.result.photo;
             // What is saved becomes the form's defaults: Cancel and the next open start from them.
             form.querySelectorAll('input[type=checkbox]').forEach(i => { i.defaultChecked = i.checked; });
             field('photo').defaultValue = field('photo').value;
             done();
-            GRW_TOAST.show({msg: 'Settings saved.', type: 'success'});
+            RSGP_TOAST.show({msg: 'Settings saved.', type: 'success'});
             if (refetch) row.querySelector('.grw-place-update').click();
         }).catch(() => done('Request failed, please try again.'));
     }
@@ -596,7 +596,7 @@ document.addEventListener('DOMContentLoaded', function() {
             else if (btn.classList.contains('grw-place-photo-google')) { form.querySelector('[name=photo]').value = ''; show(form); }
             else if (btn.classList.contains('grw-place-save')) {
                 box.classList.add('grw-place-busy');
-                save(row, form, err => { box.classList.remove('grw-place-busy'); if (err) GRW_TOAST.show({msg: err, type: 'error'}); else close(); });
+                save(row, form, err => { box.classList.remove('grw-place-busy'); if (err) RSGP_TOAST.show({msg: err, type: 'error'}); else close(); });
             }
         });
         modal.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.classList.contains('grw-place-busy')) cancel(); });

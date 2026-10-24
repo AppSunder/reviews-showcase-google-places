@@ -1,9 +1,9 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Badge_Live;
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Badge_Live;
+use RSGP\Includes\Core\Core;
 
 class View {
 
@@ -169,7 +169,7 @@ class View {
                     </div>
                 </div>
                 <?php if ($pagination > 0 && $hr) { ?>
-                <a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'grw', <?php echo (int) $pagination; ?>);">
+                <a class="wp-google-url" href="#" onclick="return rsgp_next_reviews.call(this, 'grw', <?php echo (int) $pagination; ?>);">
                     <?php echo esc_html__('More reviews', 'reviews-showcase-google-places'); ?>
                 </a>
                 <?php } ?>
@@ -364,7 +364,7 @@ class View {
             },
             'write' => function($d, $o) use ($pid, $options, $cls) {
                 return '<div class="' . $cls($o, 'wp-google-wr') . '">' . $this->capture('grw_anchor', 'https://search.google.com/local/writereview?placeid=' . $pid, '', __('review us on', 'reviews-showcase-google-places'),
-                    $options, __('review us on Google', 'reviews-showcase-google-places'), 'return rplg_leave_review_window.call(this)', $this->logo('google')) . '</div>';
+                    $options, __('review us on Google', 'reviews-showcase-google-places'), 'return rsgp_leave_review_window.call(this)', $this->logo('google')) . '</div>';
             },
             'seeall' => function($d, $o) use ($place, $pid, $options, $cls) {
                 $url = $options->google_def_rev_link && !empty($place->url) ? $place->url : 'https://search.google.com/local/reviews?placeid=' . $pid;
@@ -478,7 +478,7 @@ class View {
                     __('review us on', 'reviews-showcase-google-places'),
                     $options,
                     __('review us on Google', 'reviews-showcase-google-places'),
-                    'return rplg_leave_review_window.call(this)',
+                    'return rsgp_leave_review_window.call(this)',
                     $this->logo('google')
                 );
                 // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -615,7 +615,7 @@ class View {
         }
         ?></div><?php
         if ($pagination > 0 && $hr) {
-        ?><a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'wp-google', <?php echo (int) $pagination; ?>);"><?php
+        ?><a class="wp-google-url" href="#" onclick="return rsgp_next_reviews.call(this, 'wp-google', <?php echo (int) $pagination; ?>);"><?php
             echo esc_html__('More reviews', 'reviews-showcase-google-places');
         ?></a><?php
         } else {
@@ -744,7 +744,7 @@ class View {
             $this->char_avatar($this->author_name($review), $cls);
             return;
         }
-        $default_avatar = GRW_ASSETS_URL . 'img/guest.png';
+        $default_avatar = RSGP_ASSETS_URL . 'img/guest.png';
         $author_avatar = empty($review->author_avatar) ? $default_avatar : $review->author_avatar;
         if (isset($options->reviewer_avatar_size)) {
             $author_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $author_avatar);

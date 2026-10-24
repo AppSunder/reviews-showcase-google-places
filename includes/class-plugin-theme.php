@@ -1,11 +1,11 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- every AJAX handler calls guard() first, which checks the capability and the nonce before any value is read; the GET values only choose which admin screen to show
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
-// A theme is an ordinary grw_feed widget (a slider or grid with a card layout, a list or a rating); a saved one is edited on its step 2.
+// A theme is an ordinary rsgp_feed widget (a slider or grid with a card layout, a list or a rating); a saved one is edited on its step 2.
 class Plugin_Theme extends Plugin_Step_Page {
 
     const LAYOUTS = array('slider', 'grid', 'list', 'rating');
@@ -31,7 +31,7 @@ class Plugin_Theme extends Plugin_Step_Page {
     }
 
     public function register() {
-        add_action('grw_admin_page_grw-widget', array($this, 'render'));
+        add_action('rsgp_admin_page_grw-widget', array($this, 'render'));
         add_action('admin_init', array($this, 'redirect'));
         add_action('wp_ajax_grw_theme_data', array($this, 'data'));
         add_action('wp_ajax_grw_theme_preview', array($this, 'preview'));
@@ -160,7 +160,7 @@ class Plugin_Theme extends Plugin_Step_Page {
     }
 
     private static function sample_biz() {
-        return (object) array('id' => 'sample', 'name' => 'Your business', 'url' => '', 'photo' => GRW_GOOGLE_BIZ, 'address' => '',
+        return (object) array('id' => 'sample', 'name' => 'Your business', 'url' => '', 'photo' => RSGP_GOOGLE_BIZ, 'address' => '',
                               'rating' => '4.8', 'review_count' => 1284, 'provider' => 'google');
     }
 
@@ -218,7 +218,7 @@ class Plugin_Theme extends Plugin_Step_Page {
         // The raw title: the page sends it back on the next save, and a texturized one would be stored with its entities.
         wp_send_json(array('status' => 'success', 'result' => array(
             'id'        => $post_id,
-            'shortcode' => '[grw id=' . $post_id . ']',
+            'shortcode' => '[rsgp_reviews id=' . $post_id . ']',
             'title'     => get_post_field('post_title', $post_id, 'raw'),
             'page'      => self::page_of($post_id),
         )));
@@ -239,7 +239,7 @@ class Plugin_Theme extends Plugin_Step_Page {
                 'post_type'    => 'page',
                 'post_status'  => 'draft',
                 'post_title'   => 'Reviews',
-                'post_content' => use_block_editor_for_post_type('page') ? self::block($feed->ID) : '[grw id=' . (int) $feed->ID . ']',
+                'post_content' => use_block_editor_for_post_type('page') ? self::block($feed->ID) : '[rsgp_reviews id=' . (int) $feed->ID . ']',
             ), true);
             if (is_wp_error($page_id)) {
                 wp_send_json(array('status' => 'failed', 'result' => array('error_message' => $page_id->get_error_message())));

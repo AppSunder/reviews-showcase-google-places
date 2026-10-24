@@ -1,9 +1,9 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only filters the list shown, and the POST values are WordPress's own Quick Edit request, whose nonce core has checked
 
-namespace WP_Rplg_Google_Reviews\Includes\Admin;
+namespace RSGP\Includes\Admin;
 
-use WP_Rplg_Google_Reviews\Includes\Post_Types;
+use RSGP\Includes\Post_Types;
 
 class Admin_Feed_Columns {
 
@@ -113,7 +113,7 @@ class Admin_Feed_Columns {
                 echo esc_html(isset(self::$plugin_themes[$view_mode]) ? self::$plugin_themes[$view_mode] : 'List');
                 break;
             case 'grw_shortcode':
-                echo '<input type="text" value="[grw id=' . (int) $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'reviews-showcase-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
+                echo '<input type="text" value="[rsgp_reviews id=' . (int) $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'reviews-showcase-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
                 break;
         }
     }

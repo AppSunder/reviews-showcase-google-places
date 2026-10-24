@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- save_from_post_array() checks the capability, then check_nonce() verifies the nonce of each submitted action before any value is read; the GET values only choose a tab
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 class Settings_Save {
 
@@ -36,23 +36,23 @@ class Settings_Save {
         }
 
         $notice_code = null;
-        update_option('grw_notice_type', 'success');
+        update_option('rsgp_notice_type', 'success');
 
         if (isset($_POST['active']) && isset($_GET['active'])) {
             $active = $_GET['active'] == '1' ? '1' : '0';
-            update_option('grw_active', $active);
+            update_option('rsgp_active', $active);
             $notice_code = 'settings_active_' . $active;
         }
 
         if (isset($_POST['save'])) {
             $notice_code = 'settings_save';
             $fields = array(
-                'grw_async_css',
-                'grw_demand_assets',
-                'grw_rucss_safelist',
-                'grw_inlinecss',
-                'grw_freq_revs_upd',
-                'grw_google_api_key'
+                'rsgp_async_css',
+                'rsgp_demand_assets',
+                'rsgp_rucss_safelist',
+                'rsgp_inlinecss',
+                'rsgp_freq_revs_upd',
+                'rsgp_google_api_key'
             );
             foreach ($fields as $field) {
 
@@ -61,33 +61,33 @@ class Settings_Save {
                     update_option($field, $value);
 
                     // If save Google API key automatically enable a reviews update cron
-                    if ($field == 'grw_google_api_key' && strlen($value) > 0) {
-                        update_option('grw_revupd_cron', '1');
+                    if ($field == 'rsgp_google_api_key' && strlen($value) > 0) {
+                        update_option('rsgp_revupd_cron', '1');
 
-                        delete_option('grw_google_api_error');
+                        delete_option('rsgp_google_api_error');
 
                         // Test Google API key
-                        $res = wp_remote_get(GRW_GOOGLE_PLACE_API . 'details/json?placeid=ChIJ3TH9CwFZwokRIvNO1SP0WLg&key=' . $value, \WP_Rplg_Google_Reviews\Includes\Core\Google_Http::args());
+                        $res = wp_remote_get(RSGP_GOOGLE_PLACE_API . 'details/json?placeid=ChIJ3TH9CwFZwokRIvNO1SP0WLg&key=' . $value, \RSGP\Includes\Core\Google_Http::args());
                         $body_json = json_decode(wp_remote_retrieve_body($res));
                         $legacy_error = '';
                         if (isset($body_json->status) && $body_json->status == 'REQUEST_DENIED') {
                             $legacy_error = isset($body_json->error_message) ? $body_json->error_message : $body_json->status;
-                            $res = wp_remote_get(GRW_GOOGLE_PLACE_API_NEW . 'ChIJ3TH9CwFZwokRIvNO1SP0WLg?fields=rating&key=' . $value, \WP_Rplg_Google_Reviews\Includes\Core\Google_Http::args());
+                            $res = wp_remote_get(RSGP_GOOGLE_PLACE_API_NEW . 'ChIJ3TH9CwFZwokRIvNO1SP0WLg?fields=rating&key=' . $value, \RSGP\Includes\Core\Google_Http::args());
                             $body_json = json_decode(wp_remote_retrieve_body($res));
                         }
                         if ($body_json) {
                             $error = isset($body_json->error) ? $body_json->error->message : (isset($body_json->error_message) ? $body_json->error_message : '');
                             if (!empty($error)) {
-                                update_option('grw_google_api_error', $legacy_error ? 'Places API: ' . $legacy_error . "\nPlaces API (New): " . $error : $error);
-                                update_option('grw_notice_msg', $error);
-                                update_option('grw_notice_type', 'error');
+                                update_option('rsgp_google_api_error', $legacy_error ? 'Places API: ' . $legacy_error . "\nPlaces API (New): " . $error : $error);
+                                update_option('rsgp_notice_msg', $error);
+                                update_option('rsgp_notice_type', 'error');
                                 $notice_code = 'custom_msg';
                             }
                         }
                     }
 
                     // Change reviews update cron frequency
-                    if ($field == 'grw_freq_revs_upd' && strlen($value) > 0) {
+                    if ($field == 'rsgp_freq_revs_upd' && strlen($value) > 0) {
                         $this->reviews_cron->deactivate();
                         $this->reviews_cron->activate();
                     }
@@ -121,7 +121,7 @@ class Settings_Save {
 
         if (isset($_POST['debug_mode'])) {
             $debug_mode = $_POST['debug_mode'] == 'Enable' ? '1' : '0';
-            update_option('grw_debug_mode', $debug_mode);
+            update_option('rsgp_debug_mode', $debug_mode);
             $notice_code = 'settings_debug_mode_' . $debug_mode;
         }
 
@@ -143,7 +143,7 @@ class Settings_Save {
             if ($revupd_cron == '0') {
                 $this->reviews_cron->deactivate();
             }
-            update_option('grw_revupd_cron', $revupd_cron);
+            update_option('rsgp_revupd_cron', $revupd_cron);
             $notice_code = 'settings_revupd_cron_' . $revupd_cron;
         }
 

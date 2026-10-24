@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Database {
 
@@ -147,7 +147,7 @@ class Database {
     private function log_error($last_error) {
         if (isset($last_error) && strlen($last_error) > 0) {
             $now = (int) floor(microtime(true) * 1000);
-            update_option('grw_last_error', $now . ': ' . $last_error);
+            update_option('rsgp_last_error', $now . ': ' . $last_error);
         }
     }
 }

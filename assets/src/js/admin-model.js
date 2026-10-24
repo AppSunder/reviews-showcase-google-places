@@ -3,7 +3,7 @@
  * the look of an older widget written in the current model, and the dark look. Pure functions over option objects and the
  * style_vars text; the gallery and the builder call them, the themes.json generator runs them in node.
  */
-const GRW_MODEL = (function () {
+const RSGP_MODEL = (function () {
     'use strict';
 
     // The option keys of older widgets that a layout string replaces; a save that carries the string drops them.

@@ -1,9 +1,9 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.Security.EscapeOutput.OutputNotEscaped,WordPress.PHP.DevelopmentFunctions.error_log_print_r -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder. The output is plain-text diagnostics that page-setting-advance.php escapes with esc_textarea() as a whole
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Database;
+use RSGP\Includes\Core\Database;
 
 class Debug_Info {
 
@@ -38,12 +38,12 @@ echo esc_html($theme->Name . ' ' . $theme->Version);
 <?php
 ?>
 
-Plugin Version: <?php echo esc_html(GRW_VERSION); ?>
+Plugin Version: <?php echo esc_html(RSGP_VERSION); ?>
 
 Settings:
 <?php foreach ($this->activator->options() as $opt) {
     $val = get_option($opt);
-    if ($opt == 'grw_google_api_key' && $val) {
+    if ($opt == 'rsgp_google_api_key' && $val) {
         echo esc_html($opt . ': ' . 'saved' . "\n");
     } else {
         echo esc_html($opt . ': ' . $val . "\n");

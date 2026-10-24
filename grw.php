@@ -3,7 +3,7 @@
 Plugin Name: Reviews Showcase for Google Places
 Plugin URI: https://appsunder.com
 Description: Instantly display Google reviews on your website to increase user confidence and sales.
-Version: 7.2
+Version: 1.0.0
 Requires at least: 6.0
 Requires PHP: 7.2
 Author: AppSunder
@@ -12,7 +12,7 @@ Text Domain: reviews-showcase-google-places
 Domain Path: /languages
 */
 
-namespace WP_Rplg_Google_Reviews;
+namespace RSGP;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -20,19 +20,21 @@ if (!defined('ABSPATH')) {
 
 require(ABSPATH . 'wp-includes/version.php');
 
-define('GRW_VERSION'              , '7.2');
-define('GRW_PLUGIN_FILE'          , __FILE__);
-define('GRW_PLUGIN_PATH'          , plugin_dir_path(GRW_PLUGIN_FILE));
-define('GRW_PLUGIN_URL'           , plugins_url(basename(GRW_PLUGIN_PATH), basename(__FILE__)));
-define('GRW_ASSETS_URL'           , GRW_PLUGIN_URL . '/assets/');
-define('GRW_GOOGLE_BIZ'           , GRW_ASSETS_URL . 'img/gmblogo.svg');
-define('GRW_GOOGLE_PLACE_API'     , 'https://maps.googleapis.com/maps/api/place/');
-define('GRW_GOOGLE_PLACE_API_NEW' , 'https://places.googleapis.com/v1/places/');
+define('RSGP_VERSION'              , '1.0.0');
+// The database layout the stored data is at. It is not the plugin version: upgrade steps compare against it, so it stays where the upstream left it.
+define('RSGP_SCHEMA_VERSION'       , '7.2');
+define('RSGP_PLUGIN_FILE'          , __FILE__);
+define('RSGP_PLUGIN_PATH'          , plugin_dir_path(RSGP_PLUGIN_FILE));
+define('RSGP_PLUGIN_URL'           , plugins_url(basename(RSGP_PLUGIN_PATH), basename(__FILE__)));
+define('RSGP_ASSETS_URL'           , RSGP_PLUGIN_URL . '/assets/');
+define('RSGP_GOOGLE_BIZ'           , RSGP_ASSETS_URL . 'img/gmblogo.svg');
+define('RSGP_GOOGLE_PLACE_API'     , 'https://maps.googleapis.com/maps/api/place/');
+define('RSGP_GOOGLE_PLACE_API_NEW' , 'https://places.googleapis.com/v1/places/');
 
 require_once __DIR__ . '/autoloader.php';
 
 /*-------------------------------- Links --------------------------------*/
-function grw_plugin_action_links($links, $file) {
+function rsgp_plugin_action_links($links, $file) {
     $plugin_file = basename(__FILE__);
     if (basename($file) == $plugin_file) {
         $settings_link = '<a href="' . admin_url('admin.php?page=grw-widget') . '">' .
@@ -44,10 +46,10 @@ function grw_plugin_action_links($links, $file) {
     }
     return $links;
 }
-add_filter('plugin_action_links', 'WP_Rplg_Google_Reviews\\grw_plugin_action_links', 10, 2);
+add_filter('plugin_action_links', 'RSGP\\rsgp_plugin_action_links', 10, 2);
 
 /*-------------------------------- Plugin init --------------------------------*/
-$grw = new Includes\Plugin();
-$grw->register();
+$rsgp = new Includes\Plugin();
+$rsgp->register();
 
 ?>

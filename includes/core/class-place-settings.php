@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 // The place's own setting (the Places page) first, then the widget connection's (7.1 widgets carry refresh, local_img, a photo), then the default; isset() covers NULL columns and a table the version bump has not reached.
 final class Place_Settings {
@@ -45,6 +45,6 @@ final class Place_Settings {
 
     private static function clean($photo) {
         // Photo URLs stored by 7.1 and older may carry the Google API key
-        return empty($photo) || strpos($photo, 'key=') !== false ? GRW_GOOGLE_BIZ : $photo;
+        return empty($photo) || strpos($photo, 'key=') !== false ? RSGP_GOOGLE_BIZ : $photo;
     }
 }
