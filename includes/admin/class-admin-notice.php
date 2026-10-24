@@ -57,7 +57,7 @@ class Admin_Notice {
 
         ?>
         <div class="notice notice-<?php echo esc_attr(get_option('grw_notice_type')); ?> is-dismissible">
-            <p><?php echo $this->notice_id != 'custom_msg' ? self::$plugin_notices[$this->notice_id] : esc_html(get_option('grw_notice_msg')); ?></p>
+            <p><?php echo $this->notice_id != 'custom_msg' ? wp_kses_post(self::$plugin_notices[$this->notice_id]) : esc_html(get_option('grw_notice_msg')); ?></p>
         </div>
         <?php
 

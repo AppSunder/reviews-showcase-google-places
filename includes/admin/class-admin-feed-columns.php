@@ -105,14 +105,14 @@ class Admin_Feed_Columns {
 
         switch ($column_name) {
             case 'ID':
-                echo $feed->ID;
+                echo (int) $feed->ID;
                 break;
             case 'grw_theme':
                 $view_mode = isset($connection->options->view_mode) ? $connection->options->view_mode : '';
-                echo isset(self::$plugin_themes[$view_mode]) ? self::$plugin_themes[$view_mode] : 'List';
+                echo esc_html(isset(self::$plugin_themes[$view_mode]) ? self::$plugin_themes[$view_mode] : 'List');
                 break;
             case 'grw_shortcode':
-                echo '<input type="text" value="[grw id=' . $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'reviews-showcase-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
+                echo '<input type="text" value="[grw id=' . (int) $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'reviews-showcase-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
                 break;
         }
     }

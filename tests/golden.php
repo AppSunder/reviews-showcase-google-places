@@ -80,6 +80,10 @@ foreach ($variants as $name => $set) {
     $options = (object) array_merge($base, $set);
     $admin = !empty($set['__admin']);
     unset($options->__admin);
+    mt_srand(42); // the live badge shuffles its phrases; a fixed seed keeps the output the same
+    // PHP notices carry the line number of the code, which moves with every edit: keep the message, drop the place.
+    $notes = array();
+    set_error_handler(function ($no, $msg) use (&$notes) { $notes[] = $msg; return true; });
     $view = new View();
     ob_start();
     try {
@@ -89,7 +93,8 @@ foreach ($variants as $name => $set) {
         ob_end_clean();
         $html = 'EXCEPTION ' . get_class($e) . ': ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     }
-    $html = preg_replace('/>\s+</', ">\n<", trim($html)) . "\n";
+    restore_error_handler();
+    $html = preg_replace('/>\s+</', ">\n<", trim($html)) . "\n" . ($notes ? '<!-- notices: ' . implode(' | ', array_unique($notes)) . " -->\n" : '');
     $file = "$dir/$name.html";
     if ($write) {
         file_put_contents($file, $html);
@@ -104,7 +109,12 @@ foreach ($variants as $name => $set) {
         echo "FAIL golden $name\n";
         $a = explode("\n", (string) $want); $b = explode("\n", $html);
         for ($i = 0, $n = max(count($a), count($b)), $shown = 0; $i < $n && $shown < 3; $i++) {
-            if (($a[$i] ?? null) !== ($b[$i] ?? null)) { echo "  line $i\n    want: " . substr((string) ($a[$i] ?? '(none)'), 0, 220) . "\n    got : " . substr((string) ($b[$i] ?? '(none)'), 0, 220) . "\n"; $shown++; }
+            if (($a[$i] ?? null) !== ($b[$i] ?? null)) {
+                $x = (string) ($a[$i] ?? '(none)'); $y = (string) ($b[$i] ?? '(none)');
+                for ($k = 0, $m = min(strlen($x), strlen($y)); $k < $m && $x[$k] === $y[$k]; $k++);
+                $from = max(0, $k - 60);
+                echo "  line $i, first difference at byte $k\n    want: ..." . substr($x, $from, 160) . "\n    got : ..." . substr($y, $from, 160) . "\n"; $shown++;
+            }
         }
     }
 }

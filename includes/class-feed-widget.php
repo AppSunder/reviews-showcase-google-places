@@ -59,20 +59,20 @@ class Feed_Widget extends \WP_Widget {
 
         $data = $this->core->get_reviews($feed);
 
-        echo $args['before_widget'];
+        echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's widget wrapper markup, as core widgets print it
 
         if (!empty($instance['title'])) {
-            echo $args['before_title'] . esc_html($instance['title']) . $args['after_title'];
+            echo $args['before_title'] . esc_html($instance['title']) . $args['after_title']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's widget wrapper markup, as core widgets print it
         }
 
         $businesses = $data['businesses'];
         $reviews = $data['reviews'];
         $options = $data['options'];
         if (count($businesses) > 0 || count($reviews) > 0) {
-            echo $this->view->render($feed->ID, $businesses, $reviews, $options);
+            echo $this->view->render($feed->ID, $businesses, $reviews, $options); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- View::render returns markup it has escaped
         }
 
-        echo $args['after_widget'];
+        echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the theme's widget wrapper markup, as core widgets print it
     }
 
     public function form($instance) {

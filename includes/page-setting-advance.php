@@ -73,7 +73,7 @@ $dm_disp = $grw_debug_mode ? 'flex' : 'none';
             <p id="grw_debug_msg"></p>
         </div>
     </div>
-    <div class="grw-field" style="display:<?php echo $dm_disp; ?>">
+    <div class="grw-field" style="display:<?php echo esc_attr($dm_disp); ?>">
         <div class="grw-field-label">
             <label>Debug mode is currently <b><?php echo $grw_debug_mode ? 'enabled' : 'disabled' ?></b></label>
         </div>
