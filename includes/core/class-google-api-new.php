@@ -33,7 +33,7 @@ class Google_Api_New {
     }
 
     private function call($url, $key, $local_img = false, $db_save = true) {
-        $res = wp_remote_get($url);
+        $res = wp_remote_get($url, Google_Http::args());
         $body = wp_remote_retrieve_body($res);
         $json = json_decode($body);
 

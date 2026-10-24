@@ -137,16 +137,16 @@ class Google_Connect {
                         ),
                         GRW_GOOGLE_PLACE_API . 'autocomplete/json'
                     );
-                    $res = wp_remote_get($url);
+                    $res = wp_remote_get($url, Google_Http::args());
                     $body = wp_remote_retrieve_body($res);
                     $result = json_decode($body);
                     $status = isset($result->status) ? $result->status : '';
                     // Google projects created after March 2025 cannot enable the legacy API
                     if ($status == 'REQUEST_DENIED') {
-                        $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', array(
+                        $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', Google_Http::args(array(
                             'headers' => array('Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key),
                             'body'    => json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
-                        ));
+                        )));
                         $result = json_decode(wp_remote_retrieve_body($res));
                         $status = isset($result->error->status) ? $result->error->status : (is_object($result) ? 'OK' : '');
                         if ($status == 'OK') {

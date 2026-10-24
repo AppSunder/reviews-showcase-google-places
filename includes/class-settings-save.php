@@ -66,12 +66,12 @@ class Settings_Save {
                         delete_option('grw_google_api_error');
 
                         // Test Google API key
-                        $res = wp_remote_get(GRW_GOOGLE_PLACE_API . 'details/json?placeid=ChIJ3TH9CwFZwokRIvNO1SP0WLg&key=' . $value);
+                        $res = wp_remote_get(GRW_GOOGLE_PLACE_API . 'details/json?placeid=ChIJ3TH9CwFZwokRIvNO1SP0WLg&key=' . $value, \WP_Rplg_Google_Reviews\Includes\Core\Google_Http::args());
                         $body_json = json_decode(wp_remote_retrieve_body($res));
                         $legacy_error = '';
                         if (isset($body_json->status) && $body_json->status == 'REQUEST_DENIED') {
                             $legacy_error = isset($body_json->error_message) ? $body_json->error_message : $body_json->status;
-                            $res = wp_remote_get(GRW_GOOGLE_PLACE_API_NEW . 'ChIJ3TH9CwFZwokRIvNO1SP0WLg?fields=rating&key=' . $value);
+                            $res = wp_remote_get(GRW_GOOGLE_PLACE_API_NEW . 'ChIJ3TH9CwFZwokRIvNO1SP0WLg?fields=rating&key=' . $value, \WP_Rplg_Google_Reviews\Includes\Core\Google_Http::args());
                             $body_json = json_decode(wp_remote_retrieve_body($res));
                         }
                         if ($body_json) {

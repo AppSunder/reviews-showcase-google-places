@@ -42,12 +42,12 @@ class Google_Api_Old {
     }
 
     public function post($url, $args = [], $key = null, $local_img = false, $db_save = true) {
-        $res = wp_remote_post($url, ['body' => $args]);
+        $res = wp_remote_post($url, Google_Http::args(['body' => $args]));
         return $this->save($res, $key, $local_img, $db_save);
     }
 
     public function call($url, $key = null, $local_img = false, $db_save = true) {
-        $res = wp_remote_get($url);
+        $res = wp_remote_get($url, Google_Http::args());
         return $this->save($res, $key, $local_img, $db_save);
     }
 
