@@ -26,7 +26,7 @@ PHP Version: <?php echo esc_html(phpversion()); ?>
 
 WP Version: <?php echo esc_html($wp_version); ?>
 
-WP Language: <?php echo get_locale(); ?>
+WP Language: <?php echo esc_html(get_locale()); ?>
 
 Active Theme:
 <?php

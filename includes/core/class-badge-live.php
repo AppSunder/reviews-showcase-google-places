@@ -91,7 +91,7 @@ class Badge_Live {
             $sum += ((float) $b->rating) * $t;
         }
         $rating = $total ? $sum / $total : (float) $first->rating;
-        return json_decode(json_encode(array(
+        return json_decode(wp_json_encode(array(
             'id'           => 'summary',
             'name'         => $first->name,
             'url'          => $first->url,

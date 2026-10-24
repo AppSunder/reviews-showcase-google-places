@@ -281,7 +281,7 @@ class Core {
             }
             $rating = number_format((float)$rating, 1, '.', '');
 
-            $business = json_decode(json_encode(
+            $business = json_decode(wp_json_encode(
                 array(
                     'id'                  => $biz->id,
                     'name'                => $biz->name ? $biz->name : $place->name,
@@ -298,7 +298,7 @@ class Core {
                 $text = empty($rev->lang_text) ? (empty($rev->text) ? null : $rev->text) : $rev->lang_text;
                 if (!empty($options->min_letter) && ($text === null || strlen($text) < $options->min_letter)) continue;
 
-                $review = json_decode(json_encode(
+                $review = json_decode(wp_json_encode(
                     array(
                         'id'            => $rev->id,
                         'hide'          => $rev->hide,
@@ -423,13 +423,13 @@ class Core {
             $review_count += $place->review_count;
 
             array_push($google_place_ids, $place->id);
-            array_push($google_places, json_decode(json_encode(array('id' => $place->id, 'name' => $place->name, 'updated' => $place->updated))));
+            array_push($google_places, json_decode(wp_json_encode(array('id' => $place->id, 'name' => $place->name, 'updated' => $place->updated))));
         }
 
         if ($count > 1) {
             $rating = round($rating / $count, 1);
             $rating = number_format((float)$rating, 1, '.', '');
-            array_unshift($google_places, json_decode(json_encode(array('id' => 0, 'name' => 'Summary for all places'))));
+            array_unshift($google_places, json_decode(wp_json_encode(array('id' => 0, 'name' => 'Summary for all places'))));
         }
 
         // -------------- Get Google reviews --------------
@@ -441,7 +441,7 @@ class Core {
         foreach ($reviews as $rev) {
             $text = empty($rev->lang_text) ? (empty($rev->text) ? null : $rev->text) : $rev->lang_text;
 
-            $review = json_decode(json_encode(
+            $review = json_decode(wp_json_encode(
                 array(
                     'id'            => $rev->id,
                     'hide'          => $rev->hide,

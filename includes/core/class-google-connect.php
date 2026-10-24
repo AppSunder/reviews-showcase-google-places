@@ -38,7 +38,7 @@ class Google_Connect {
 
                 if (!$review) {
                     header('Content-type: text/javascript');
-                    echo json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
+                    echo wp_json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
                     die();
                 }
 
@@ -50,7 +50,7 @@ class Google_Connect {
                 $response = array('hide' => $hide);
             }
             header('Content-type: text/javascript');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             die();
         }
     }
@@ -91,7 +91,7 @@ class Google_Connect {
             }
 
             header('Content-type: text/javascript');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             die();
         }
     }
@@ -124,7 +124,7 @@ class Google_Connect {
                     if ($status == 'REQUEST_DENIED') {
                         $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', Google_Http::args(array(
                             'headers' => array('Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key),
-                            'body'    => json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
+                            'body'    => wp_json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
                         )));
                         $result = json_decode(wp_remote_retrieve_body($res));
                         $status = isset($result->error->status) ? $result->error->status : (is_object($result) ? 'OK' : '');
@@ -149,7 +149,7 @@ class Google_Connect {
                 }
             }
             header('Content-type: text/json');
-            echo json_encode($result);
+            echo wp_json_encode($result);
             wp_die();
         }
     }
@@ -180,7 +180,7 @@ class Google_Connect {
             }
 
             header('Content-type: text/json');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             wp_die();
         }
     }

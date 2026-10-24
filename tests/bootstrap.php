@@ -16,6 +16,8 @@ $GLOBALS['grw_http_calls'] = array();
 $GLOBALS['grw_test_response'] = array('code' => 200, 'body' => '{}');
 
 function __($text) { return $text; }
+function wp_json_encode($v, $f = 0, $d = 512) { return json_encode($v, $f, $d); }
+function wp_rand($min = 0, $max = 0) { return random_int($min, $max); }
 function home_url($path = '') { return 'https://example.com' . $path; }
 function trailingslashit($s) { return rtrim($s, '/') . '/'; }
 function get_option($name, $default = false) { return array_key_exists($name, $GLOBALS['grw_options']) ? $GLOBALS['grw_options'][$name] : $default; }

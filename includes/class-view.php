@@ -81,7 +81,7 @@ class View {
     }
 
     private function options($options) {
-        return json_encode(
+        return wp_json_encode(
             array(
                 'text_size' => $options->text_size,
                 'trans'     => array(
@@ -99,7 +99,7 @@ class View {
         };
         if ($pos == '1') $header();
         ?><div class="grw-row grw-row-m" data-options='<?php
-            echo esc_attr(json_encode(
+            echo esc_attr(wp_json_encode(
                 array(
                     'speed'       => $options->slider_speed ? $options->slider_speed : 3,
                     'autoplay'    => $options->slider_autoplay,
@@ -146,7 +146,7 @@ class View {
         };
         if (!$below) $header();
         ?><div class="grw-row grw-row-m" data-options='<?php
-            echo esc_attr(json_encode(
+            echo esc_attr(wp_json_encode(
                 array(
                     'breakpoints' => $options->slider_breakpoints
                 )
@@ -170,7 +170,7 @@ class View {
                 </div>
                 <?php if ($pagination > 0 && $hr) { ?>
                 <a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'grw', <?php echo $pagination; ?>);">
-                    <?php echo __('More reviews', 'reviews-showcase-google-places'); ?>
+                    <?php echo esc_html__('More reviews', 'reviews-showcase-google-places'); ?>
                 </a>
                 <?php } ?>
             </div>
@@ -432,7 +432,7 @@ class View {
             '%1 reviews'                           => __('%1 reviews', 'reviews-showcase-google-places'),
             '%1 left %2 review'                    => __('%1 left %2 review', 'reviews-showcase-google-places'),
         );
-        return json_encode($opts, JSON_UNESCAPED_UNICODE);
+        return wp_json_encode($opts, JSON_UNESCAPED_UNICODE);
     }
 
     private function badge_first($biz, $live, $hide_author) {
@@ -785,7 +785,7 @@ class View {
         if (isset($options->reply) && $options->reply && !empty($review->reply)) {
         ?><div class="wp-google-reply grw-scroll">
             <div>
-                <span class="grw-b"><?php echo __('Response from the owner', 'reviews-showcase-google-places'); ?></span><?php
+                <span class="grw-b"><?php echo esc_html__('Response from the owner', 'reviews-showcase-google-places'); ?></span><?php
                 $this->review_time($review, $options, true);
             ?></div><?php
             echo $this->text($review->reply);

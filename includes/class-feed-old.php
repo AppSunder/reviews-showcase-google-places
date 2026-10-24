@@ -47,6 +47,6 @@ class Feed_Old {
         $feed_content['connections'] = array($conn);
         $feed_content['options'] = $opts;
 
-        return (object) array('ID' => $id, 'post_content' => json_encode($feed_content));
+        return (object) array('ID' => $id, 'post_content' => wp_json_encode($feed_content));
     }
 }

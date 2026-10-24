@@ -135,7 +135,7 @@ class Google_Api_New {
             $old_place['reviews'] = $old_reviews;
         }
 
-        return json_decode(json_encode($old_place));
+        return json_decode(wp_json_encode($old_place));
     }
 
     // Special case for long (with 9 digits after T, for instance 2018-12-16T22:06:12.830950891Z) dates, unsupported in PHP < 8

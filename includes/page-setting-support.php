@@ -2,13 +2,13 @@
     <div class="grw-flex-col">
         <div class="grw-support-question">
             <h3>I connected and displayed Google reviews, but after a while these are not updated, why?</h3>
-            <p>First of all, please check that you have created and saved in the plugin's settings your own Google API key, it's not a Place ID. If you didn't create it in Google console, your connected reviews are not updated automatically daily. Please read and done this 5 minutes instruction <a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key'); ?>">how you can create your Google API key</a> and then save created API key to the plugin's settings.</p>
+            <p>First of all, please check that you have created and saved in the plugin's settings your own Google API key, it's not a Place ID. If you didn't create it in Google console, your connected reviews are not updated automatically daily. Please read and done this 5 minutes instruction <a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key')); ?>">how you can create your Google API key</a> and then save created API key to the plugin's settings.</p>
         </div>
     </div>
     <div class="grw-flex-col">
         <div class="grw-support-question">
             <h3>I can't connect my Google Place.</h3>
-            <p>Please check that you correctly found the Place ID of your Google business. It should look like <b>ChIJ</b>3TH9CwFZwokRI... This instruction helps to find any Place ID regardless of whether it has a physical address or it is an area: <a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig#place_id'); ?>">how to find Place ID of any Google business</a></p>
+            <p>Please check that you correctly found the Place ID of your Google business. It should look like <b>ChIJ</b>3TH9CwFZwokRI... This instruction helps to find any Place ID regardless of whether it has a physical address or it is an area: <a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig#place_id')); ?>">how to find Place ID of any Google business</a></p>
         </div>
     </div>
 </div>

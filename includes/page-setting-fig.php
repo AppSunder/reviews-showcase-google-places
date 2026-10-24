@@ -17,7 +17,7 @@
         <b>1</b> Find your business in Google (you should see preview, rating and reviews like on the demo right screenshot)
     </div>
     <div class="grw-flex-col7">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_placeid_1.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_placeid_1.png'); ?>"></div>
     </div>
 </div>
 
@@ -26,7 +26,7 @@
         <b>2</b> Open page source: right-click and choose “<b>View page source</b>”
     </div>
     <div class="grw-flex-col7">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_placeid_2.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_placeid_2.png'); ?>"></div>
     </div>
 </div>
 
@@ -35,7 +35,7 @@
         <b>3</b> Find “<b>data-place-id</b>” on the page source and copy the characters within the quotes (as shown on the screenshot). You now have your Google Places ID. Paste this in the search field to connect the reviews
     </div>
     <div class="grw-flex-col7">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_placeid_3.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_placeid_3.png'); ?>"></div>
     </div>
 </div>
 
@@ -48,7 +48,7 @@
         <b>1</b> Go to your <a href="https://console.developers.google.com/apis/dashboard?pli=1" target="_blank">Google Cloud Console</a> dashboard. If you new user agree Google terms:
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_1.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_1.png'); ?>"></div>
     </div>
 </div>
 
@@ -57,8 +57,8 @@
         <b>2</b> Select your existing project or create new:
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_2.png'; ?>"></div>
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_2_1.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_2.png'); ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_2_1.png'); ?>"></div>
     </div>
 </div>
 
@@ -67,7 +67,7 @@
         <b>3</b> Wait for creation and then click '<b>ENABLE APIS AND SERVICES</b>':
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_3.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_3.png'); ?>"></div>
     </div>
 </div>
 
@@ -76,8 +76,8 @@
         <b>4</b> Type '<b>Places API</b>' in the search area, select the first result '<b>Places API</b>' and click '<b>ENABLE</b>' button:
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_4.png'; ?>"></div>
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_4_1.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_4.png'); ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_4_1.png'); ?>"></div>
     </div>
 </div>
 
@@ -86,7 +86,7 @@
         <b>5</b> After enable the Places API, click '<b>Navigation menu</b>', select '<b>APIs & Services</b>' and  '<b>Credentials</b>':
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_5.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_5.png'); ?>"></div>
     </div>
 </div>
 
@@ -95,7 +95,7 @@
         <b>6</b> On Credentials page click '<b>+ CREATE CREDENTIALS</b>' and select '<b>API key</b>':
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_6.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_6.png'); ?>"></div>
     </div>
 </div>
 
@@ -104,7 +104,7 @@
         <b>7</b> After creation of API key you need to copy & paste it to the plugin's settings (<b>please do not restrict the key</b>, the plugin can't work with a restricted API key, it's a limitation of Google):
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_7.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_7.png'); ?>"></div>
     </div>
 </div>
 
@@ -113,7 +113,7 @@
         <b>8</b> Now, you need to enable Google Billing. It's mandatory step to use the API key. <b>Don’t worry, <a href="https://developers.google.com/maps/billing-credits" target="_blank">Google is currently giving $200 free credit a month</b></a> and it should be enough to use the plugin for connecting several Google places without additional fees except this free $200 credits. Go to <a href="https://console.cloud.google.com/project/_/billing/enable" target="_blank">https://console.cloud.google.com/project/_/billing/enable</a>, select your recent created project and click '<b>CREATE BILLING ACCOUNT</b>':
     </div>
     <div class="grw-flex-col">
-        <div class="box-img"><img src="<?php echo GRW_ASSETS_URL . 'img/google_key_8.png'; ?>"></div>
+        <div class="box-img"><img src="<?php echo esc_url(GRW_ASSETS_URL . 'img/google_key_8.png'); ?>"></div>
     </div>
 </div>
 
@@ -123,4 +123,4 @@
     </div>
 </div>
 
-<p style="text-align:center"><b>Congratulation! Now you need to <a href="<?php echo admin_url('admin.php?page=grw-widget'); ?>" target="_blank">create your first widget and connect Google reviews</a>,<br>then you can show this widget in a sidebar or like a shortcode on the any page of your website.</b></p>
+<p style="text-align:center"><b>Congratulation! Now you need to <a href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>" target="_blank">create your first widget and connect Google reviews</a>,<br>then you can show this widget in a sidebar or like a shortcode on the any page of your website.</b></p>

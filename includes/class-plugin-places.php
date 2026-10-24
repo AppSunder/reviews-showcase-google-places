@@ -133,8 +133,8 @@ class Plugin_Places {
                             <?php } else { ?>&mdash;<?php } ?>
                         </td>
                         <td class="grw-col-reviews" data-colname="Reviews">
-                            <span class="grw-place-count"><?php echo number_format_i18n((int) $place->review_count); ?></span> on Google<br>
-                            <span class="description"><?php echo number_format_i18n((int) $place->db_review_count); ?> in the plugin</span>
+                            <span class="grw-place-count"><?php echo esc_html(number_format_i18n((int) $place->review_count)); ?></span> on Google<br>
+                            <span class="description"><?php echo esc_html(number_format_i18n((int) $place->db_review_count)); ?> in the plugin</span>
                         </td>
                         <td class="grw-col-updated grw-place-updated" data-colname="Last updated" title="<?php echo $updated ? esc_attr(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $updated)) : ''; ?>">
                             <?php echo $updated ? esc_html(human_time_diff($updated) . ' ago') : '&mdash;'; ?>
