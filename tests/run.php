@@ -167,6 +167,16 @@ test('Built scripts match their sources and the vendored copies', function () {
     }
 });
 
+test('The vendored library calls no module it does not contain', function () {
+    // rpi.View and rpi.Temp belong to the paid library; the free one never defined them.
+    foreach (array('rpi-admin', 'rpi-public') as $name) {
+        $code = file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.js");
+        foreach (array('rpi.View', 'rpi.Temp') as $missing) {
+            check(strpos($code, $missing) === false, "$name.js still calls $missing");
+        }
+    }
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

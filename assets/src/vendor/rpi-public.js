@@ -1786,7 +1786,7 @@ var rpi = rpi || {};
 rpi.Badge = function(root, options) {
 
     if (options.data) {
-        root.appendChild(rpi.Badge.render(options));
+        root.appendChild(rpi.Badge.Live.render(options));
     } else {
         const cnt = root.getElementsByClassName('rpi-badge-cnt')[0];
         if (cnt && cnt.dataset.opts) {
@@ -1800,103 +1800,6 @@ rpi.Badge = function(root, options) {
 };
 
 Object.assign(rpi.Badge, {
-
-    render(opts) {
-        if (opts.badge_style === 'live') return rpi.Badge.Live.render(opts);
-        return rpi.el({
-            cl: [
-                'rpi-badge-cnt',
-                'rpi-badge-' + (opts.badge_pos || 'right'),
-                opts.badge_display_block ? 'rpi-badge-block' : '',
-                opts.hide_float_badge ? 'rpi-badge-hide' : ''
-            ],
-            children: opts.data.bizs.map((biz) => this.badge(biz, opts))
-        });
-    },
-
-    badge(biz, opts) {
-        const tmpl = rpi.Temp.optTemp(opts.badge_temp);
-        return rpi.el({
-            cl: 'rpi-badge',
-            style: 'display:none',
-            data: biz.provider !== 'summary' ? {
-                id: biz.id,
-                provider: biz.provider
-            } : null,
-            children: [
-                !tmpl && !opts.badge_line_hide && rpi.el({cl: 'rpi-badge-line'}),
-                opts.badge_close && rpi.el({cl: 'rpi-x'}),
-                this.body(biz, opts, tmpl)
-            ]
-        });
-    },
-
-    body(biz, opts, tmpl) {
-        return rpi.el({
-            cl: [
-                'rpi-badge-body',
-                'rpi-flex',
-                opts.badge_click !== 'disable' && 'rpi-badge-clickable'
-            ],
-            html: tmpl && rpi.Temp.ratings(tmpl, biz, rpi.View(document.createElement('div'), opts), opts),
-            children: tmpl ? null : [
-                !opts.badge_logo_hide && this.img(biz, opts),
-                this.info(biz, opts)
-            ]
-        });
-    },
-
-    img(biz, opts) {
-        if (biz.provider === 'summary' || opts.badge_use_photo) {
-            const char = () => {
-                const el = rpi.View.charAvatar(biz.name);
-                el.classList.add('rpi-logo');
-                el.setAttribute('aria-hidden', 'true');
-                return el;
-            };
-            if (!biz.photo) return char();
-            const img = rpi.el({
-                tag: 'img',
-                cl: 'rpi-logo',
-                atts: {
-                    src: biz.photo,
-                    alt: biz.name || '',
-                    width: '44',
-                    height: '44',
-                    loading: opts.lazy_load_img ? 'lazy' : 'eager'
-                }
-            });
-            img.addEventListener('error', function() {
-                this.replaceWith(char());
-            });
-            return img;
-        } else {
-            return rpi.el({cl: 'rpi-logo rpi-logo-' + biz.provider});
-        }
-    },
-
-    info(biz, opts) {
-        return rpi.el({
-            cl: 'rpi-info',
-            children: [
-                !opts.badge_name_hide && rpi.el({
-                    cl: 'rpi-name',
-                    text: this.title(biz, opts)
-                }),
-                !opts.badge_stars_hide && rpi.View.stars(biz.rating, biz.provider, true, opts),
-                !opts.badge_based_hide && !opts.header_hide_count && rpi.el({
-                    cl: 'rpi-based',
-                    text: rpi.Utils.__('Based on %s reviews', opts.trans).replace('%s', biz.total)
-                })
-            ]
-        });
-    },
-
-    title(biz, opts) {
-        if (biz.provider === 'summary') return opts.summary_name || 'Social Rating';
-        if (opts.badge_use_name) return biz.name || '';
-        return rpi.Utils.capit(biz.provider) + ' Rating';
-    },
 
     main: function(root, options) {
 
@@ -1928,51 +1831,9 @@ Object.assign(rpi.Badge, {
 
                 const body = badgeEl.querySelector('.rpi-badge-body');
 
-                // Absent means the schema default: builders store only what differs from it.
+                // The host owns the click (the plugin opens its own popup); null means it has nothing to open.
                 const click = options.badge_click ?? 'sidebar';
-                if ('onclick' in options) {
-                    // The host owns the click (the free WordPress plugin opens its own popup); null means it has nothing to open.
-                    if (typeof options.onclick === 'function' && body && click !== 'disable') body.onclick = () => options.onclick(badgeEl);
-                } else if (click === 'sidebar') {
-                    if (body) body.onclick = () => {
-                        const { dataset } = body.parentNode;
-                        const sb = rpi.View.ajaxsb(document.body, {query: {act: 'reviews', id, bid: dataset.id, provider: dataset.provider}, options});
-                        setTimeout(sb.toggle, 5);
-                        body.onclick = sb.toggle;
-                    };
-                } else if (options.data) {
-                    // Only when client-rendered: WordPress wires these same
-                    // actions server-side (class-view.php badge_body_atts),
-                    // and a second handler there would double the popup.
-                    const target = options.open_link !== false ? '_blank' : '_self';
-                    const biz = () => {
-                        const {id: bid, provider} = badgeEl.dataset;
-                        const bizs = options.data.bizs;
-                        // The summary badge carries no dataset (render() writes
-                        // none for it) — resolve it by provider, not position.
-                        if (!bid && !provider) {
-                            return bizs.find(d => d.provider === 'summary') || bizs[0] || {};
-                        }
-                        return bizs.find(d =>
-                            (!bid || String(d.id) === bid) && (!provider || d.provider === provider)) || {};
-                    };
-                    const open = url => { if (url) window.open(url, target); };
-                    if (body) switch (click) {
-                        case 'reviews':
-                            body.onclick = () => open(rpi.View.allReviewsUrl(biz()));
-                            break;
-                        case 'writereview': {
-                            body.onclick = () => {
-                                const url = rpi.View.writeReviewUrl(biz());
-                                if (url) rpi.Utils.popup(url, 800, 600);
-                            };
-                            break;
-                        }
-                        case 'link':
-                            body.onclick = () => open(options.badge_link);
-                            break;
-                    }
-                }
+                if (typeof options.onclick === 'function' && body && click !== 'disable') body.onclick = () => options.onclick(badgeEl);
                 if (body && body.onclick) rpi.btn(body);
 
                 if (options.badge_style === 'live') rpi.Badge.Live.init(badgeEl, options);
@@ -1984,7 +1845,7 @@ Object.assign(rpi.Badge, {
 /*
  * Live style: one compact pill — logo, rating lock-up, review count — and a
  * second line that rotates review phrases and facts. Depends only on
- * rpi.el / rpi.Utils / rpi.Time (the free plugin bundles no rpi.View).
+ * rpi.el / rpi.Utils / rpi.Time.
  * Markup must stay identical to the PHP renderers that print the first frame.
  *
  * Feed data contract (client: opts.data.live, WordPress: data-opts.live):
