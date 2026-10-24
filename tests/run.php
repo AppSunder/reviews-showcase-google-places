@@ -289,6 +289,22 @@ test('Minimum stars: the read query binds every placeholder in order', function 
     unset($GLOBALS['wpdb']);
 });
 
+test('Brand images are the plugin\'s own', function () {
+    // The upstream logo carried Google's mark; the replacements are drawn by scripts/make-brand.py.
+    foreach (array('assets/img/logo.png', 'assets/img/menu_icon.png') as $gone) {
+        check(!file_exists(GRW_PLUGIN_PATH . $gone), "$gone should have been replaced");
+    }
+    foreach (array('assets/img/menu_icon.svg', 'assets/img/gmblogo.svg', 'assets/img/guest.png', '.wordpress-org/icon.svg', '.wordpress-org/icon-128x128.png', '.wordpress-org/icon-256x256.png', '.wordpress-org/banner-772x250.png', '.wordpress-org/banner-1544x500.png') as $file) {
+        check(is_file(GRW_PLUGIN_PATH . $file) && filesize(GRW_PLUGIN_PATH . $file) > 100, "$file is missing");
+    }
+    $sizes = array('icon-128x128.png' => array(128, 128), 'icon-256x256.png' => array(256, 256), 'banner-772x250.png' => array(772, 250), 'banner-1544x500.png' => array(1544, 500));
+    foreach ($sizes as $file => $want) {
+        $got = getimagesize(GRW_PLUGIN_PATH . '.wordpress-org/' . $file);
+        check($got && $got[0] === $want[0] && $got[1] === $want[1], "$file must be {$want[0]}x{$want[1]}");
+    }
+    check(strpos(file_get_contents(GRW_PLUGIN_PATH . 'includes/admin/class-admin-menu.php'), 'menu_icon.svg') !== false, 'the admin menu does not use the new icon');
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

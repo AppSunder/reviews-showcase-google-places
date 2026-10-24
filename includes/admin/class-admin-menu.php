@@ -25,7 +25,8 @@ class Admin_Menu {
             'edit_others_posts',
             'grw',
             '',
-            GRW_ASSETS_URL . 'img/menu_icon.png',
+            // A one-colour SVG as a data URI: WordPress paints it to match the admin colour scheme.
+            'data:image/svg+xml;base64,' . base64_encode((string) file_get_contents(GRW_PLUGIN_PATH . 'assets/img/menu_icon.svg')),
             25
         );
 
