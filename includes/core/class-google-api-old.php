@@ -78,12 +78,6 @@ class Google_Api_Old {
                 'business_photo'     => $business_photo,
                 'reviews'            => isset($data->reviews) ? $data->reviews : null
             );
-            if (isset($json->credits)) {
-                $result['credits'] = $json->credits;
-            }
-            if (!empty($json->cached)) {
-                $result['cached'] = true;
-            }
             if (isset($data->map_url) && strlen($data->map_url) > 0) {
                 $result['map_url'] = $data->map_url;
             }

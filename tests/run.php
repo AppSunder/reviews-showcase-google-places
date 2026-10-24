@@ -177,6 +177,26 @@ test('The vendored library calls no module it does not contain', function () {
     }
 });
 
+test('Every plugin class file loads and declares its class', function () {
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    foreach ($iter as $file) {
+        $name = $file->getFilename();
+        if (!$file->isFile() || strpos($name, 'class-') !== 0) {
+            continue;
+        }
+        $rel = substr($file->getPathname(), strlen(GRW_PLUGIN_PATH . 'includes/'));
+        $parts = explode('/', dirname($rel));
+        $ns = 'WP_Rplg_Google_Reviews\\Includes';
+        foreach ($parts as $part) {
+            if ($part !== '.') {
+                $ns .= '\\' . str_replace(' ', '_', ucwords(str_replace('-', ' ', $part)));
+            }
+        }
+        $class = str_replace(' ', '_', ucwords(str_replace('-', ' ', substr($name, 6, -4))));
+        check(class_exists($ns . '\\' . $class) || interface_exists($ns . '\\' . $class), "$rel does not declare $ns\\$class");
+    }
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

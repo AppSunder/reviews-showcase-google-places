@@ -8,89 +8,6 @@ jQuery(document).ready(function($) {
     });
 
     /**
-     * Rate us feedback
-     */
-    var $rateus = $('#grw-rate_us');
-    if ($rateus.length) {
-        var $rateus_dlg = $('#grw-rate_us-feedback'),
-            $rateus_stars = $('.rpi-star', $rateus_dlg);
-
-        if (window.location.href.indexOf('grw_feed_id=') > -1 && !window['grw_rateus']) {
-            $rateus.addClass('grw-flash-visible');
-        }
-        $('.rpi-star i', $rateus).click(function() {
-            var rate = $(this).index() + 1;
-            if (rate > 3) {
-                $.post({
-                    url      : ajaxurl,
-                    type     : 'POST',
-                    dataType : 'json',
-                    data     : {
-                        rate      : rate,
-                        action    : 'grw_rateus_ajax',
-                        grw_nonce : $('#grw_nonce').val()
-                    }
-                });
-                var askUrl = /*(Math.random() * 1).toFixed(0) > 0 ?
-                    'https://g.page/r/CZac_S7-Dh2NEBM/review' :*/
-                    'https://wordpress.org/support/plugin/widget-google-reviews/reviews/?rate=' + rate + '#new-post';
-                window.open(askUrl, '_blank');
-                grw_rateus_close();
-            } else {
-                $rateus_stars.attr('data-rating', rate);
-                $rateus_dlg.dialog({modal: true, width: '50%', maxWidth: '600px'});
-                $('.ui-widget-overlay').bind('click', function() {
-                    $rateus_dlg.dialog('close');
-                });
-            }
-        });
-
-        $('i', $rateus_stars).click(function() {
-            $rateus_stars.attr('data-rating', $(this).index() + 1);
-        });
-
-        $('.grw-rate_us-close').click(grw_rateus_close);
-
-        $('.grw-rate_us-cancel').click(function() {
-            $rateus_dlg.dialog('close');
-        });
-
-        $('.grw-rate_us-send').click(function() {
-            $.post({
-                url      : ajaxurl,
-                type     : 'POST',
-                dataType : 'json',
-                data     : {
-                    rate      : $rateus_stars.attr('data-rating'),
-                    email     : $('input', $rateus_dlg).val(),
-                    msg       : $('textarea', $rateus_dlg).val(),
-                    action    : 'grw_rateus_ajax_feedback',
-                    grw_nonce : $('#grw_nonce').val()
-                },
-                success  : function(res) {
-                    $rateus_dlg.dialog({'title': 'Feedback sent'})
-                    $rateus_dlg.html('<b style="color:#4cc74b">Thank you for your feedback!<br>' +
-                                     'We received it and will investigate your suggestions.</b>');
-
-                    grw_rateus_close();
-                    setTimeout(function() {
-                        $rateus_dlg.fadeOut(500, function() { $rateus_dlg.dialog('close'); });
-                    }, 1500);
-                }
-            });
-        });
-
-        function grw_rateus_close() {
-            setTimeout(function() {
-                $rateus.addClass('grw-flash-gout');
-                $rateus.removeClass('grw-flash-visible');
-                $rateus.removeClass('grw-flash-gout');
-                window['grw_rateus'] = 1;
-            }, 1000);
-        }
-    }
-
-    /**
      * Overview page
      */
     var $overviewRating = $('#grw-overview-rating');
@@ -405,34 +322,6 @@ jQuery(document).ready(function($) {
     }
 
     /**
-     * Deactivation survey (Plugins page)
-     */
-    var $deactivate = $('#grw-deactivate-dialog');
-    if ($deactivate.length) {
-        var deactivateUrl = '';
-
-        $('tr[data-plugin="' + $deactivate.data('plugin') + '"] .deactivate a').click(function() {
-            deactivateUrl = this.href;
-            $deactivate.prop('hidden', false).dialog({modal: true, width: 440, draggable: false, resizable: false});
-            return false;
-        });
-
-        $('.grw-deactivate-submit, .grw-deactivate-skip', $deactivate).click(function() {
-            var $btn = $(this), skip = $btn.hasClass('grw-deactivate-skip'),
-                reason = $('input[name="grw_deactivate_reason"]:checked', $deactivate).val() || '',
-                msg = $('#grw-deactivate-msg', $deactivate).val();
-
-            $('button', $deactivate).prop('disabled', true);
-            if (skip || (!reason && !msg)) {
-                window.location.href = deactivateUrl;
-                return;
-            }
-            $.post(ajaxurl, {reason: reason, msg: msg, action: 'grw_deactivate_feedback', grw_nonce: $('#grw_deactivate_nonce').val()})
-                .always(function() { window.location.href = deactivateUrl; });
-        });
-    }
-
-    /**
      * Places page
      */
     var $placesTable = $('#grw-places');
@@ -457,7 +346,7 @@ jQuery(document).ready(function($) {
 
         function updatePlace($row) {
             var conns = $row.data('conns') || [],
-                i = 0, credits = -1, last = null, cached = false;
+                i = 0, last = null;
 
             // One row at a time.
             if ($('.grw-place-busy', $placesTable).length) return;
@@ -484,12 +373,7 @@ jQuery(document).ready(function($) {
                     }
                 }
                 $('.grw-place-updated', $row).text('just now');
-                GRW_TOAST.show({
-                    msg: cached ?
-                        'Reviews are up to date: without your API key they are refreshed from Google at most once every 3 days, so no attempt was used.' :
-                        'Reviews updated successfully. ' + (credits > -1 ? '<br><b>' + credits + ' attempts remaining (without your API key).</b>' : ''),
-                    type: 'success'
-                });
+                GRW_TOAST.show({msg: 'Reviews updated successfully.', type: 'success'});
             }
 
             function next() {
@@ -502,8 +386,6 @@ jQuery(document).ready(function($) {
             function handle(res) {
                 if (res && res.status == 'success') {
                     last = res.result;
-                    if (res.result.credits > -1) credits = res.result.credits;
-                    if (res.result.cached) cached = true;
                     next();
                 } else {
                     finish(grw_get_error(res) || 'Update failed, please try again later.');
