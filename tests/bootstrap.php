@@ -50,3 +50,6 @@ spl_autoload_register(function ($class) {
         require_once $dir . $name;
     }
 });
+
+// Parent classes the plugin extends; the tests only need them to exist.
+class WP_Widget {}

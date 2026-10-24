@@ -31,7 +31,6 @@ class Plugin_Settings {
         $grw_freq_revs_upd   = get_option('grw_freq_revs_upd');
         $grw_google_api_error = get_option('grw_google_api_error');
         $grw_google_api_key  = get_option('grw_google_api_key');
-        $grw_activation_time = get_option('grw_activation_time');
         ?>
 
         <div class="grw-page-title">
@@ -144,13 +143,12 @@ class Plugin_Settings {
                                 <?php if ($grw_google_api_error) { ?>
                                 <div class="grw-warn">Google rejected the last request with this key:<br><?php echo nl2br(esc_html($grw_google_api_error)); ?></div>
                                 <?php } ?>
-                                <?php if (!$grw_google_api_key && time() - $grw_activation_time > 60 * 60 * 48) { ?>
-                                <div class="grw-warn">Your Google API key is not set for this reason, reviews are not automatically updated daily.<br>Please create your own Google API key and save here.</div><?php
-                                } elseif ($grw_google_api_key) {
-                                } ?>
-                                <p>Google API key is required to automatically update and fetch new reviews.<br>With your own API key, there's no limit to collecting reviews, you can connect more than 10 and collect them daily.</p>
-                                <p>After you created your own API key, it's required to add your bank card to confirm usage of this Key.<br>Please do not worry <b>Google gives 1000 free API requests monthly</b> and<br>it's enough for automatically updated up to 2-3 connected your Google places.</p>
-                                <p>Here is extrimy complete guide on <a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key'); ?>" target="_blank">how to create your own API key</a>.</p>
+                                <?php if (!$grw_google_api_key) { ?>
+                                <div class="grw-warn">No Google Places API key is saved, so places cannot be connected and reviews are not refreshed.<br>Create your own Google API key and save it here.</div>
+                                <?php } ?>
+                                <p>A Google Places API key is required to connect places and to refresh their reviews on the schedule above.</p>
+                                <p>Google asks for a billing account before it issues a Places API key. Requests are billed per use, with a free monthly allowance, so refreshing a few places daily normally costs little. Check your usage and the current pricing in the Google Cloud Console.</p>
+                                <p>Here is a complete guide on <a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key'); ?>" target="_blank">how to create your own API key</a>.</p>
                                 <div style="padding-top:15px">
                                     <input type="submit" value="Save" name="save" class="button" />
                                 </div>

@@ -39,7 +39,6 @@ class Activator {
             'grw_rev_notice_hide',
             'grw_last_error',
             'rplg_rev_notice_show',
-            'grw_rate_us',
             'grw_inlinecss',
             'grw_rucss_safelist',
             'grw_badge_id',

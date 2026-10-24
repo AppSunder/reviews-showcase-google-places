@@ -31,7 +31,6 @@ function grw_steps(root, cfg) {
         presetName: null,
         cards: {},
         device: 'desktop',
-        credits: -1,
         autosave: pref.get()
     };
 
@@ -380,7 +379,6 @@ function grw_steps(root, cfg) {
                 if (!state.tiles.includes(t)) return;
                 if (err) { t.lang = was; t.connected = wasOn; redrawStart(); return toast(err, 'error'); }
                 addTile({id: t.id, name: result.name, photo: result.photo, rating: result.rating, total: result.user_ratings_total, address: t.address, lang, connected: true});
-                if (result.credits > -1) state.credits = result.credits;
                 redrawStart();
             };
             if (V.hasKey) connect({id: t.id, lang}, done);
@@ -399,8 +397,7 @@ function grw_steps(root, cfg) {
                 if (!state.tiles.some(t => key(t) === k)) return;
                 if (err) { state.tiles = state.tiles.filter(t => key(t) !== k); redrawStart(); return toast(err, 'error'); }
                 addTile({id: place.id, name: result.name, photo: result.photo, rating: result.rating, total: result.user_ratings_total, address: place.address, lang: place.lang, connected: true});
-                if (result.credits > -1) state.credits = result.credits;
-                toast('<b>' + esc(result.name || place.name) + '</b> connected.' + (state.credits > -1 ? '<br>' + state.credits + ' attempts remaining (without your API key).' : ''));
+                toast('<b>' + esc(result.name || place.name) + '</b> connected.');
                 redrawStart();
             };
             if (V.hasKey) connect({id: place.id, lang: place.lang}, done);
