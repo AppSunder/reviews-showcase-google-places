@@ -157,7 +157,9 @@ test('The vendored rpi library loads as its own script, before our code', functi
 
 test('Built scripts match their sources and the vendored copies', function () {
     foreach (array('rpi-admin', 'rpi-public') as $name) {
-        check(file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.js") === file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/vendor/$name.js"), "$name vendor copy differs from its source");
+        $built = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/vendor/$name.js");
+        check(strpos($built, 'Copyright RichPlugins') !== false, "$name built vendor lost its copyright notice");
+        check(strpos($built, 'rpi.') !== false && strlen($built) > 1000, "$name built vendor looks empty");
     }
     foreach (array('admin-main', 'public-main') as $name) {
         $built = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/js/$name.js");

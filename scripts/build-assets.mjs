@@ -1,7 +1,7 @@
 // Builds the shipped scripts in assets/7.2 from the readable sources in assets/src.
-// The vendored rpi library (assets/src/vendor) is copied as-is, and loaded as its own script before ours.
+// The vendored rpi library (assets/src/vendor) is minified the same way, and loaded as its own script before ours.
 // Run: npm run build. The build fails on any syntax error.
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { transform } from 'esbuild';
 
 const targets = [
@@ -19,6 +19,8 @@ for (const t of targets) {
 
 mkdirSync('assets/7.2/vendor', { recursive: true });
 for (const name of ['rpi-admin', 'rpi-public']) {
-    copyFileSync(`assets/src/vendor/${name}.js`, `assets/7.2/vendor/${name}.js`);
-    console.log(`assets/7.2/vendor/${name}.js: copied`);
+    const src = readFileSync(`assets/src/vendor/${name}.js`, 'utf8');
+    const { code } = await transform(src, { minify: true, target: 'es2017', legalComments: 'inline' });
+    writeFileSync(`assets/7.2/vendor/${name}.js`, code + '\n');
+    console.log(`assets/7.2/vendor/${name}.js: ${code.length} bytes`);
 }
