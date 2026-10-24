@@ -289,6 +289,27 @@ test('Minimum stars: the read query binds every placeholder in order', function 
     unset($GLOBALS['wpdb']);
 });
 
+test('Settings forms: each submitted action needs the nonce its own form carries', function () {
+    $m = new ReflectionMethod('WP_Rplg_Google_Reviews\\Includes\\Settings_Save', 'check_nonce');
+    $m->setAccessible(true);
+    $obj = (new ReflectionClass('WP_Rplg_Google_Reviews\\Includes\\Settings_Save'))->newInstanceWithoutConstructor();
+    $run = function (array $post) use ($m, $obj) {
+        $_POST = $post;
+        try { return $m->invoke($obj); } catch (RuntimeException $e) { return 'rejected'; } finally { $_POST = array(); }
+    };
+    check($run(array()) === false, 'an empty post must not count as checked');
+    check($run(array('save' => '1', 'grw-form_nonce_save' => 'ok')) === true, 'save with its nonce');
+    check($run(array('revupd_cron' => 'Enable', 'grw-form_nonce_revupd_cron' => 'ok')) === true, 'the reviews schedule button must work with its own nonce');
+    check($run(array('install' => '1', 'grw-form_nonce_create_db' => 'ok')) === true, 'install uses the create_db nonce');
+    check($run(array('reset_all' => '1', 'grw-form_nonce_save' => 'ok')) === 'rejected', 'a valid nonce for one form must not authorize another form\'s action');
+    check($run(array('reset_all' => '1')) === 'rejected', 'an action without any nonce must be rejected');
+    // Every action the handler accepts has a form that sends its nonce.
+    $forms = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-plugin-settings.php') . file_get_contents(GRW_PLUGIN_PATH . 'includes/page-setting-advance.php');
+    foreach (array('active', 'save', 'create_db', 'reset_all', 'debug_mode', 'update_db', 'del_dup_revs', 'revupd_cron') as $name) {
+        check(strpos($forms, "'grw-form_nonce_$name'") !== false, "no form sends the $name nonce");
+    }
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {

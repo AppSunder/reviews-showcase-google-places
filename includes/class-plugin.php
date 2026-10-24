@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- activate-multi is WordPress's own flag on the plugins screen
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -172,3 +173,5 @@ final class Plugin {
         $this->deactivator->deactivate();
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

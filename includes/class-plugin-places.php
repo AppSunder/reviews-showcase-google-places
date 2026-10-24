@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- save_settings() and delete_place() call check_admin_referer() before reading any value
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -175,7 +176,7 @@ class Plugin_Places {
             $this->fail('Place not found.');
         }
 
-        $raw_photo = isset($_POST['photo']) ? trim((string) wp_unslash($_POST['photo'])) : '';
+        $raw_photo = isset($_POST['photo']) ? trim((string) wp_unslash($_POST['photo'])) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized with esc_url_raw() on the next line, and rejected unless it is an http(s) link
         $photo = esc_url_raw($raw_photo, array('http', 'https'));
         if ($raw_photo !== '' && ($photo === '' || strlen($photo) > 255 || !preg_match('#^https?://#i', $raw_photo))) {
             $this->fail('The photo must be an http(s) link of up to 255 characters.');
@@ -218,3 +219,5 @@ class Plugin_Places {
         wp_send_json(array('status' => $deleted ? 'success' : 'failed', 'result' => array('id' => $id)));
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

@@ -16,6 +16,7 @@ $GLOBALS['grw_http_calls'] = array();
 $GLOBALS['grw_test_response'] = array('code' => 200, 'body' => '{}');
 
 function __($text) { return $text; }
+function check_admin_referer($action, $field = '_wpnonce') { if (!isset($_POST[$field]) || $_POST[$field] !== 'ok') { throw new RuntimeException("bad nonce $field"); } return 1; }
 function wp_json_encode($v, $f = 0, $d = 512) { return json_encode($v, $f, $d); }
 function wp_rand($min = 0, $max = 0) { return random_int($min, $max); }
 function home_url($path = '') { return 'https://example.com' . $path; }

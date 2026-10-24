@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- every AJAX handler calls guard() first, which checks the capability and the nonce before any value is read; the GET values only choose which admin screen to show
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -45,6 +46,7 @@ class Plugin_Badge extends Plugin_Step_Page {
 
     private static function count() {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a count of this plugin's own widgets in the posts table, shown in the admin only
         return (int) $wpdb->get_var($wpdb->prepare(
             "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('trash', 'auto-draft') AND post_content LIKE %s",
             Post_Types::FEED_POST_TYPE, '%' . $wpdb->esc_like(self::CONTENT_MARK) . '%'
@@ -219,3 +221,5 @@ class Plugin_Badge extends Plugin_Step_Page {
         )));
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

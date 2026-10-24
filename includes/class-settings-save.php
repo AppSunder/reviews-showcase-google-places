@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- save_from_post_array() checks the capability, then check_nonce() verifies the nonce of each submitted action before any value is read; the GET values only choose a tab
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -169,17 +170,22 @@ class Settings_Save {
         exit;
     }
 
+    // Each submitted action must come with the nonce its own form carries: a valid nonce for one form does not authorize another's action.
     private function check_nonce() {
-        $nonce_actions = array('active', 'save', 'create_db', 'reset_all', 'debug_mode', 'update_db', 'del_dup_revs');
-        $nonce_form_prefix = 'grw-form_nonce_';
-        $nonce_action_prefix = 'grw-wpnonce_';
-        foreach ($nonce_actions as $key => $value) {
-            if (isset($_POST[$nonce_form_prefix.$value])) {
-                check_admin_referer($nonce_action_prefix.$value, $nonce_form_prefix.$value);
-                return true;
+        $nonce_actions = array(
+            'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
+            'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron'
+        );
+        $checked = false;
+        foreach ($nonce_actions as $field => $nonce) {
+            if (isset($_POST[$field])) {
+                check_admin_referer('grw-wpnonce_' . $nonce, 'grw-form_nonce_' . $nonce);
+                $checked = true;
             }
         }
-        return false;
+        return $checked;
     }
 
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

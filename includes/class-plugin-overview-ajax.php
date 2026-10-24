@@ -21,7 +21,7 @@ class Plugin_Overview_Ajax {
 
         check_admin_referer('grw_wpnonce', 'grw_nonce');
         
-        $overview = $this->core->get_overview(isset($_POST['place_id']) ? $_POST['place_id'] : 0);
+        $overview = $this->core->get_overview(isset($_POST['place_id']) ? absint(wp_unslash($_POST['place_id'])) : 0);
         echo wp_json_encode($overview);
 
         die();

@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only chooses which tab of the support screen to show
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -21,7 +22,8 @@ class Plugin_Support {
 
     public function render() {
 
-        $tab = isset($_GET['grw_tab']) && strlen($_GET['grw_tab']) > 0 ? sanitize_text_field(wp_unslash($_GET['grw_tab'])) : 'welcome';
+        $tab = isset($_GET['grw_tab']) ? sanitize_text_field(wp_unslash($_GET['grw_tab'])) : '';
+        if ($tab === '') $tab = 'welcome';
 
         $grw_google_api_key = get_option('grw_google_api_key');
 
@@ -94,3 +96,5 @@ class Plugin_Support {
         <?php
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

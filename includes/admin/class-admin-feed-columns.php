@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only filters the list shown, and the POST values are WordPress's own Quick Edit request, whose nonce core has checked
 
 namespace WP_Rplg_Google_Reviews\Includes\Admin;
 
@@ -131,3 +132,5 @@ class Admin_Feed_Columns {
         return $post->post_type !== Post_Types::FEED_POST_TYPE ? $excerpt : '';
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

@@ -306,12 +306,14 @@ class View {
         };
         return array(
             'photo' => function($d, $o) use ($place, $photo, $options, $cls, $logo) {
+                /* translators: %s: the business name */
                 $alt = empty($options->aria_label) ? sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name) : '';
                 return $this->capture('grw_image', $photo, $alt, $options->lazy_load_img, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', '', $cls($o) . $logo($o));
             },
             'name' => function($d, $o) use ($place, $options, $cls, $logo) {
                 $inner = $options->disable_biz_link || empty($place->url)
                     ? '<span>' . esc_html($place->name) . '</span>'
+                    /* translators: %s: the business name */
                     : $this->capture('grw_anchor', $place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name));
                 return '<div class="' . $cls($o, 'wp-google-name') . $logo($o) . '">' . $inner . '</div>';
             },
@@ -332,6 +334,7 @@ class View {
             },
             'based' => function($d, $o) use ($place, $options, $count, $cls, $attr) {
                 // The badge's '%1 reviews' is already translated into every plugin language.
+                /* translators: %1: the number of reviews. %s in the second string is the same number */
                 $text = $attr($o, 'short') ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
                 return '<div class="' . $cls($o, 'wp-google-based') . '">' . ($attr($o, 'dot') ? '· ' : '') . $this->based($text, $count, $attr($o, 'bold')) . '</div>';
             },
@@ -426,9 +429,11 @@ class View {
         $opts['lang'] = substr(get_locale(), 0, 2);
         $opts['trans'] = array(
             'Top rated'                            => __('Top rated', 'reviews-showcase-google-places'),
+            /* translators: %s: how long ago the latest review was written */
             'Latest review %s'                     => __('Latest review %s', 'reviews-showcase-google-places'),
             '%1 of the last %2 reviews are 5 stars' => __('%1 of the last %2 reviews are 5 stars', 'reviews-showcase-google-places'),
             '%1 reviews on %2'                     => __('%1 reviews on %2', 'reviews-showcase-google-places'),
+            /* translators: %1: the number of reviews. %s in the second string is the same number */
             '%1 reviews'                           => __('%1 reviews', 'reviews-showcase-google-places'),
             '%1 left %2 review'                    => __('%1 left %2 review', 'reviews-showcase-google-places'),
         );
@@ -445,6 +450,7 @@ class View {
         $count = '<b>' . number_format_i18n((int) $biz->review_count) . '</b>';
         return $provider
             ? str_replace(array('%1', '%2'), array($count, esc_html($provider)), esc_html__('%1 reviews on %2', 'reviews-showcase-google-places'))
+            /* translators: %1: the number of reviews. %s in the second string is the same number */
             : str_replace('%1', $count, esc_html__('%1 reviews', 'reviews-showcase-google-places'));
     }
 
@@ -481,6 +487,7 @@ class View {
         ?><div class="grw-header<?php if ($wide) echo ' rpi-flx rpi-row12-center'; ?>"<?php if ($wide && $options->slider_hide_prevnext) echo ' style="--slider-offset:0px"'; ?>>
             <div class="grw-header-inner rpi-flx rpi-row12<?php if ($wide && $options->header_center) echo ' grw-center'; ?>"<?php echo $style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a style attribute built from fixed strings ?>><?php
                 if (!$options->header_hide_photo) {
+                    /* translators: %s: the business name */
                     $alt_val = sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name);
                     $alt = empty($options->aria_label) ? $alt_val : ($options->header_hide_name ? $alt_val : '');
                     $this->grw_image($place_img, $alt, $options->lazy_load_img);
@@ -502,6 +509,7 @@ class View {
                                 if ($options->disable_biz_link || empty($place->url)) {
                                     ?><span><?php echo esc_html($place->name); ?></span><?php
                                 } else {
+                                    /* translators: %s: the business name */
                                     echo $this->grw_anchor($place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
                                 }
                                 ?></div><?php
@@ -512,6 +520,7 @@ class View {
                             case 'based':
                                 if (!$options->hide_based_on && isset($place->review_count)) {
                                     // The badge's '%1 reviews' is already translated into every plugin language.
+                                    /* translators: %1: the number of reviews. %s in the second string is the same number */
                                     $text = $options->header_short_count ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
                                     ?><div class="wp-google-based"><?php echo $this->based($text, number_format_i18n((int) $place->review_count), $options->header_bold_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></div><?php
                                 }
@@ -625,6 +634,7 @@ class View {
                 }
                 ?><div class="rpi-flx rpi-col4"><?php
                     if (!empty($review->author_url)) {
+                        /* translators: %s: the reviewer's name */
                         $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
                         $this->grw_anchor($review->author_url, 'wp-google-name', $author_name, $options, $aria_label);
                     } else {
@@ -740,6 +750,7 @@ class View {
             $author_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $author_avatar);
             $default_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $default_avatar);
         }
+        /* translators: %s: the reviewer's name */
         $alt = empty($options->aria_label) ? sprintf(__('%s profile picture', 'reviews-showcase-google-places'), $this->author_name($review)) : '';
         $this->grw_image($author_avatar, $alt, $options->lazy_load_img, $default_avatar, '', $cls);
     }
@@ -759,6 +770,7 @@ class View {
         $author_name = $this->author_name($review);
         if (!empty($review->author_url) || !empty($review->url)) {
             $url = empty($review->author_url) ? $review->url : $review->author_url;
+            /* translators: %s: the reviewer's name */
             $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
             $this->grw_anchor($url, $cls, $author_name, $options, $aria_label);
         } else {
@@ -830,6 +842,7 @@ class View {
         $time = $time_int > 9999999999 ? (int)($time_int / 1000) : $time_int;
 
         if (empty($time_format)) {
+            // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch,WordPress.WP.I18n.MissingTranslatorsComment -- WordPress's own "%s ago" string, which core already translates
             return sprintf(__('%s ago', 'default'), human_time_diff($time));
         }
         return function_exists('wp_date') ? wp_date($time_format, $time) : date_i18n($time_format, $time);
@@ -850,6 +863,7 @@ class View {
     }
 
     function grw_rating_label($options, $rating) {
+        /* translators: %s: the star rating, a number from 1 to 5 */
         return $this->grw_aria_label($options, sprintf(__('Rating: %s out of 5', 'reviews-showcase-google-places'), $rating), 'img');
     }
 

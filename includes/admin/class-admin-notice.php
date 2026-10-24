@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only picks a fixed notice text to display
 
 namespace WP_Rplg_Google_Reviews\Includes\Admin;
 
@@ -84,3 +85,5 @@ class Admin_Notice {
     }
 
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

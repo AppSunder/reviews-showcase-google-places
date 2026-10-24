@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder; the review query builds its lists of %d and %s placeholders from counts
 
 namespace WP_Rplg_Google_Reviews\Includes\Core;
 
@@ -127,7 +128,7 @@ class Core {
 
         $data                  = get_transient($data_cache_key);
         $cached_connection     = get_transient($connection_cache_key);
-        $serialized_connection = serialize($connection);
+        $serialized_connection = serialize($connection); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize -- only compared with the copy cached beside the reviews, never unserialized
 
         if ($data === false || $serialized_connection !== $cached_connection || !$cache_time) {
             $expiration = $cache_time;
@@ -557,3 +558,5 @@ class Core {
     }
 
 }
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery

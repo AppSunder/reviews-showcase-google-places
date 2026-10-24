@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
 namespace WP_Rplg_Google_Reviews\Includes\Core;
 
@@ -45,7 +46,7 @@ class Google_Connect {
                 $hide = $review->hide == '' ? 'y' : '';
                 $wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id));
 
-                Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
+                Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
 
                 $response = array('hide' => $hide);
             }
@@ -87,7 +88,7 @@ class Google_Connect {
                     $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
                 }
 
-                Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
+                Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
             }
 
             header('Content-type: text/javascript');
@@ -185,3 +186,5 @@ class Google_Connect {
         }
     }
 }
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery
