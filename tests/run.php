@@ -127,6 +127,8 @@ test('Shipped JavaScript and CSS reference no vendor hosts', function () {
                 continue;
             }
             $code = file_get_contents($file->getPathname());
+            // A built file may carry the vendored library's /*! copyright */ notice, which names the upstream.
+            $code = preg_replace('~/\*!.*?\*/~s', '', $code);
             foreach ($banned as $host) {
                 check(stripos($code, $host) === false, $dir . '/' . $file->getFilename() . " still references $host");
             }
@@ -194,6 +196,21 @@ test('Every plugin class file loads and declares its class', function () {
         }
         $class = str_replace(' ', '_', ucwords(str_replace('-', ' ', substr($name, 6, -4))));
         check(class_exists($ns . '\\' . $class) || interface_exists($ns . '\\' . $class), "$rel does not declare $ns\\$class");
+    }
+});
+
+test('Built stylesheets keep the right-to-left directives', function () {
+    // The bubble tail is marked rtl:ignore upstream: its border sides must not flip in the RTL file.
+    $rule = '/\.rpi-bubble:not\(:last-child\):after\{[^}]*border-right:/';
+    foreach (array('public-main', 'public-main-rtl') as $name) {
+        $css = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/css/$name.css");
+        check(preg_match($rule, $css) === 1, "$name.css: the bubble tail border changed side");
+    }
+    foreach (array('rpi-admin', 'rpi-public') as $name) {
+        check(strpos(file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.css"), 'Copyright RichPlugins') !== false, "$name.css lost its copyright notice");
+    }
+    foreach (array('admin-main', 'public-main') as $name) {
+        check(filesize(GRW_PLUGIN_PATH . "assets/7.2/css/$name.css") > 1000 && filesize(GRW_PLUGIN_PATH . "assets/7.2/css/$name-rtl.css") > 1000, "$name css or rtl file is missing or empty");
     }
 });
 

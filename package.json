@@ -6,6 +6,7 @@
     "build": "node scripts/build-assets.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.25.0",
+    "rtlcss": "^4.3.0"
   }
 }
