@@ -65,7 +65,7 @@ class Google_Api_New {
             $status = 'success';
         } else {
             if (isset($json->error)) {
-                $result = array('error_message' => $json->error);
+                $result = array('error_message' => isset($json->error->message) ? $json->error->message : 'Google returned an error.');
             } else if (isset($json->id)) {
                 $result = array('error_message' => 'The place you are trying to connect to does not have a rating yet.');
             } else {

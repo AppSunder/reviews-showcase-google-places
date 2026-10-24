@@ -32,10 +32,7 @@ class Themes {
     public static function all() {
         if (self::$themes === null) {
             $json = null;
-            if (get_option('grw_debug_mode') == '1') {
-                $res = wp_remote_get(apply_filters('grw_cdn_url', 'https://cdn.reviewsplugin.com') . '/assets/json/themes.json', array('timeout' => 3));
-                if (wp_remote_retrieve_response_code($res) === 200) $json = json_decode(wp_remote_retrieve_body($res), true);
-            }
+            $json = null;
             if (!is_array($json)) {
                 $file = GRW_PLUGIN_PATH . 'assets/' . GRW_VERSION . '/themes.json';
                 $json = is_readable($file) ? json_decode(file_get_contents($file), true) : null;

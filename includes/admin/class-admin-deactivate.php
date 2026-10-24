@@ -47,17 +47,6 @@ class Admin_Deactivate {
             wp_send_json(array('status' => 'skipped'));
         }
 
-        wp_remote_post('https://admin.richplugins.com/plugins/feedback', array(
-            'timeout'  => 5,
-            'blocking' => false,
-            'body'    => array(
-                'plugin'  => 'grw',
-                'version' => GRW_VERSION,
-                'event'   => 'deactivate',
-                'reason'  => $reason,
-                'msg'     => $msg,
-            ),
-        ));
         wp_send_json(array('status' => 'success'));
     }
 }

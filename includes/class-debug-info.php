@@ -39,16 +39,7 @@ if (!function_exists('wp_get_theme')) {
 }
 ?>
 
-Outgoing HTTPS requests: <?php
-$res = wp_remote_get('https://app.richplugins.com/checkconn?key=' . md5(get_option('grw_auth_code')));
-$body = wp_remote_retrieve_body($res);
-if (strpos($body, 'success:') !== false) {
-    $body_split = explode(':', $body);
-    $rand_key = $body_split[1];
-    echo 'Outgoing HTTPS requests are open';
-} else {
-    echo 'Outgoing HTTPS requests are closed';
-}
+<?php
 ?>
 
 Plugin Version: <?php echo esc_html(GRW_VERSION); ?>
@@ -57,7 +48,7 @@ Settings:
 <?php foreach ($this->activator->options() as $opt) {
     $val = get_option($opt);
     if ($opt == 'grw_google_api_key' && $val) {
-        echo esc_html($opt . ': ' . (isset($rand_key) ? 'encrypted(' . $this->encrypt($val, $rand_key) . ')' : 'saved') . "\n");
+        echo esc_html($opt . ': ' . 'saved' . "\n");
     } else {
         if ($opt == 'grw_auth_code') {
             $val = md5($val);

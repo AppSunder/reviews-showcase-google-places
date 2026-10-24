@@ -76,7 +76,7 @@ abstract class Plugin_Step_Page {
             'widgets'  => admin_url('edit.php?post_type=' . Post_Types::FEED_POST_TYPE),
             'home'     => home_url('/'),
             'blank'    => GRW_GOOGLE_BIZ,
-            'connect'  => apply_filters('grw_connect_url', 'https://app.richplugins.com/public/connect'),
+            'connect'  => apply_filters('grw_connect_url', ''),
         ), $extra);
     }
 

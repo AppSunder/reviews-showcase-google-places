@@ -84,28 +84,7 @@ class Google_Connect {
 
                 } else {
 
-                    $token = empty($_POST['token']) ? null : sanitize_text_field(wp_unslash($_POST['token']));
-
-                    if (!empty($token)) {
-                        $siteurl = get_option('siteurl');
-                        $authcode = get_option('grw_auth_code');
-                        $app_url = 'https://app.richplugins.com/public/connect/reviews';
-                        $args = [
-                            'input'    => $pid,
-                            'token'    => $token,
-                            'siteurl'  => $siteurl,
-                            'authcode' => $authcode
-                        ];
-                        if ($lang && strlen($lang) > 0) {
-                            $args['lang'] = $lang;
-                        }
-                        if ($this->is_playground()) {
-                            $app_url = add_query_arg($args, $app_url);
-                            $response = $this->api_old->call($app_url, null, $local_img);
-                        } else {
-                            $response = $this->api_old->post($app_url, $args, null, $local_img);
-                        }
-                    }
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'widget-google-reviews'));
                 }
 
                 Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
@@ -196,29 +175,7 @@ class Google_Connect {
 
                 } else {
 
-                    $pid = isset($_POST['pid']) ? sanitize_text_field(wp_unslash($_POST['pid'])) : '';
-                    $token = empty($_POST['token']) ? null : sanitize_text_field(wp_unslash($_POST['token']));
-
-                    if (!empty($token)) {
-                        $siteurl = get_option('siteurl');
-                        $authcode = get_option('grw_auth_code');
-                        $app_url = 'https://app.richplugins.com/connector/place/json';
-                        $args = [
-                            'pid'      => $pid,
-                            'token'    => $token,
-                            'siteurl'  => $siteurl,
-                            'authcode' => $authcode
-                        ];
-                        if ($lang && strlen($lang) > 0) {
-                            $args['lang'] = $lang;
-                        }
-                        if ($this->is_playground()) {
-                            $app_url = add_query_arg($args, $app_url);
-                            $response = $this->api_old->call($app_url, null, false, false);
-                        } else {
-                            $response = $this->api_old->post($app_url, $args, null, false, false);
-                        }
-                    }
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'widget-google-reviews'));
                 }
             }
 
@@ -226,23 +183,5 @@ class Google_Connect {
             echo json_encode($response);
             wp_die();
         }
-    }
-
-    private function is_playground() {
-        if (isset($_SERVER['SERVER_SOFTWARE']) && stripos($_SERVER['SERVER_SOFTWARE'], 'PHP.wasm') !== false) {
-            return true;
-        }
-        if (isset($_SERVER['HTTP_HOST'])) {
-            $host = $_SERVER['HTTP_HOST'];
-            if (stripos($host, 'playground.wordpress.net') !== false
-                || stripos($host, '.wasm.wordpress.net') !== false
-                || stripos($host, 'playground.test') !== false) {
-                return true;
-            }
-        }
-        if (defined('WP_PLAYGROUND') && WP_PLAYGROUND) {
-            return true;
-        }
-        return false;
     }
 }
