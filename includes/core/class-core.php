@@ -199,9 +199,6 @@ class Core {
         if (isset($connection->connections) && is_array($connection->connections)) {
             foreach ($connection->connections as $conn) {
                 switch ($conn->platform) {
-                    case 'facebook':
-                        // TODO
-                        // break;
                     default:
                         $result = $this->get_db_reviews($conn, $options, $is_admin);
                         // Null when the connected place is not in the database yet.

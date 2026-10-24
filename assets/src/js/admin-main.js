@@ -438,62 +438,7 @@ jQuery(document).ready(function($) {
     var $placesTable = $('#grw-places');
     if ($placesTable.length) {
 
-        var hasKey = $placesTable.data('key') == 1,
-            nonce = $('#grw_nonce').val(),
-            iframe = null,
-            iframeReady = false,
-            iframeQueue = [],
-            iframeCb = null,
-            iframeTimer = null;
-
-        if (!hasKey) {
-            var lang = GRW_VARS.lang ? GRW_VARS.lang.toLowerCase().split(/[_-]/)[0] : '';
-            iframe = document.createElement('iframe');
-            iframe.id = 'gpidc';
-            iframe.src = 'https://app.richplugins.com/public/connect?authcode=' + encodeURIComponent($placesTable.data('authcode')) + '&lang=' + encodeURIComponent(lang);
-            iframe.style.display = 'none';
-            iframe.onload = function() {
-                iframeReady = true;
-                while (iframeQueue.length) iframe.contentWindow.postMessage(iframeQueue.shift(), '*');
-            };
-            document.body.appendChild(iframe);
-
-            window.onmessage = function(e) {
-                if (e.origin !== 'https://app.richplugins.com' || !e.data) return;
-                var gdata = e.data;
-                if (gdata.action === 'get_place') {
-                    $.post(ajaxurl, {pid: gdata.pid, lang: gdata.lang, token: gdata.token, action: 'grw_get_place', grw_nonce: nonce}, function(res) {
-                        if (res.status == 'success') {
-                            res.result.place_id = gdata.pid;
-                            iframe.contentWindow.postMessage({data: res, action: 'set_place'}, '*');
-                        } else {
-                            iframeDone({status: 'failed', result: res.result});
-                        }
-                    });
-                } else if (gdata.action === 'connect') {
-                    connect(gdata, function(res) {
-                        iframe.contentWindow.postMessage({action: 'connect_done'}, '*');
-                        iframeDone(res);
-                    });
-                }
-            };
-        }
-
-        function iframeSend(msg, cb) {
-            iframeCb = cb;
-            clearTimeout(iframeTimer);
-            iframeTimer = setTimeout(function() {
-                iframeDone({status: 'failed', result: {error_message: 'No response from the connection service, please try again later.'}});
-            }, 60000);
-            if (iframeReady) iframe.contentWindow.postMessage(msg, '*'); else iframeQueue.push(msg);
-        }
-
-        function iframeDone(res) {
-            clearTimeout(iframeTimer);
-            var cb = iframeCb;
-            iframeCb = null;
-            cb && cb(res);
-        }
+        var nonce = $('#grw_nonce').val();
 
         function connect(params, cb) {
             $.post(ajaxurl, {
@@ -514,7 +459,7 @@ jQuery(document).ready(function($) {
             var conns = $row.data('conns') || [],
                 i = 0, credits = -1, last = null, cached = false;
 
-            // The iframe answers one request at a time, so only one row may be in flight.
+            // One row at a time.
             if ($('.grw-place-busy', $placesTable).length) return;
             $row.addClass('grw-place-busy');
 
@@ -551,11 +496,7 @@ jQuery(document).ready(function($) {
                 if (i >= conns.length) return finish();
                 var c = conns[i++],
                     params = {id: $row.data('pid'), url: $row.data('url'), lang: c.lang, local_img: c.local_img, event: 'refresh'};
-                if (hasKey) {
-                    connect(params, handle);
-                } else {
-                    iframeSend({params: params, action: 'connect'}, handle);
-                }
+                connect(params, handle);
             }
 
             function handle(res) {

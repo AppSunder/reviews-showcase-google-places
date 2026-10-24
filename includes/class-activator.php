@@ -24,7 +24,6 @@ class Activator {
             'grw_google_api_error',
             'grw_language',
             'grw_activation_time',
-            'grw_auth_code',
             'grw_debug_mode',
             'grw_feed_ids',
             'grw_do_activation',
@@ -96,7 +95,6 @@ class Activator {
         if (empty($last_active_version)) {
             $this->first_install();
             update_option('grw_version', $current_version);
-            update_option('grw_auth_code', $this->random_str(127));
             update_option('grw_revupd_cron', '1');
         } elseif ($last_active_version !== $current_version) {
             $this->exist_install($last_active_version);
@@ -138,13 +136,6 @@ class Activator {
             'url'        => 'VARCHAR(255)',
             'provider'   => 'VARCHAR(32)'
         ));
-
-        if (version_compare($last_active_version, '2.0.1', '<')) {
-            $grw_auth_code = get_option('grw_auth_code');
-            if (empty($grw_auth_code)) {
-                update_option('grw_auth_code', $this->random_str(127));
-            }
-        }
 
         if (version_compare($last_active_version, '2.1.5', '<')) {
             if (!function_exists('drop_index') || !function_exists('dbDelta')) {
@@ -449,16 +440,6 @@ class Activator {
     private function is_multisite_flag() {
         if (!is_multisite()) return false;
         return get_option('grw_is_multisite') == '1';
-    }
-
-    private function random_str($len) {
-        $chars = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-        $charlen = strlen($chars);
-        $randstr = '';
-        for ($i = 0; $i < $len; $i++) {
-            $randstr .= $chars[rand(0, $charlen - 1)];
-        }
-        return $randstr;
     }
 
 }

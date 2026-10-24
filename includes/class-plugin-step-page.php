@@ -70,7 +70,6 @@ abstract class Plugin_Step_Page {
             // What the Publish step offers: the block way where the block editor edits pages or posts, the Site Editor on a block theme, else a widget area.
             'editor'   => array('block' => use_block_editor_for_post_type('page') || use_block_editor_for_post_type('post'), 'blockTheme' => wp_is_block_theme(), 'widgets' => current_theme_supports('widgets')),
             'hasKey'   => !empty(get_option('grw_google_api_key')),
-            'authcode' => (string) get_option('grw_auth_code'),
             'lang'     => strtolower(explode('_', get_locale())[0]),
             'nonce'    => wp_create_nonce('grw_wpnonce'),
             'widgets'  => admin_url('edit.php?post_type=' . Post_Types::FEED_POST_TYPE),

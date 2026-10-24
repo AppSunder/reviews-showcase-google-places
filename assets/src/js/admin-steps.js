@@ -4,8 +4,6 @@ function grw_steps(root, cfg) {
     const V = JSON.parse(root.dataset.vars);
     const body = root.querySelector('.grw-badge-body');
     const steps = [...root.querySelectorAll('.grw-badge-steps li')];
-    const CONNECT_URL = V.connect || 'https://app.richplugins.com/public/connect';
-    const CONNECT_ORIGIN = new URL(CONNECT_URL).origin;
     // A field of cfg may be a function: in the gallery it depends on what was picked.
     const val = k => typeof cfg[k] === 'function' ? cfg[k]() : cfg[k];
     // On a touch screen a focused field keeps the keyboard open over the list or the presets.
@@ -386,7 +384,7 @@ function grw_steps(root, cfg) {
                 redrawStart();
             };
             if (V.hasKey) connect({id: t.id, lang}, done);
-            else frameConnect({id: t.id, lang, local_img: true}, done);
+            else done('Enter your Google Places API key first.');
         };
 
         // A pick answered after step 1 was drawn again belongs on the step as it is now.
@@ -406,10 +404,9 @@ function grw_steps(root, cfg) {
                 redrawStart();
             };
             if (V.hasKey) connect({id: place.id, lang: place.lang}, done);
-            else frameConnect({id: place.id, lang: place.lang, local_img: true}, done);
+            else done('Enter your Google Places API key first.');
         };
-        if (V.hasKey) localSearch(search, onPick, state.toSearch);
-        else frameSearch(search, onPick, () => { drawTiles(); drawGrid(); }, state.toSearch);
+        localSearch(search, onPick, state.toSearch);
     }
 
     // A pending tile without a language waits for the choice; one with a language is connecting.
@@ -509,67 +506,11 @@ function grw_steps(root, cfg) {
         });
     }
 
-    /* Without an API key the search runs on app.richplugins.com (reCAPTCHA lives there), framed
-       inline. Messages: place (a suggestion was picked), connect (a signed connect request),
-       resize (content height). The parent asks for a signature with {action:'connect', params}. */
-    let frame = null, frameCb = null, frameTimer = null, frameOn = null, listening = false;
-    function frameSearch(host, onPick, redraw, focus) {
-        // The frame being replaced can no longer sign what it was asked to.
-        if (frameCb) {
-            const cb = frameCb;
-            frameCb = null;
-            clearTimeout(frameTimer);
-            cb('The connection was interrupted, please pick the place again.');
-        }
-        const f = frame = h('iframe', {class: 'grw-badge-frame', src: CONNECT_URL + '?inline=1&authcode=' + encodeURIComponent(V.authcode) + '&lang=' + encodeURIComponent(V.lang), title: 'Find your business'});
-        host.append(frame);
-        // The field alone: the frame keeps its list open inside, its 68px box would show the top of it; the next keystroke resizes the frame again.
-        foldSearch = () => { if (frame.offsetHeight > host.offsetHeight) frame.style.height = '40px'; };
-        if (focus) frame.addEventListener('load', () => frame.focus());
-        // Its page posts its height as soon as it runs; a blocked frame stays silent, while its load event fires on the error page too.
-        const silent = setTimeout(() => {
-            if (f.isConnected) searchNote(host, 'The business search did not load. Allow app.richplugins.com in your blocker and reload the page.');
-        }, 10000);
-        // Step 1 is rebuilt on every visit: one listener for the page, dispatching to the current handlers.
-        frameOn = {pick: onPick, redraw, heard: () => { clearTimeout(silent); searchNote(host, ''); }};
-        if (listening) return;
-        listening = true;
-        window.addEventListener('message', function onMsg(e) {
-            if (e.origin !== CONNECT_ORIGIN || !e.data || !frame || !frame.isConnected || e.source !== frame.contentWindow) return;
-            frameOn.heard();
-            const d = e.data;
-            if (d.action === 'resize' && d.height) frame.style.height = Math.min(600, Math.max(40, d.height)) + 'px';
-            if (d.action === 'place' && d.place) frameOn.pick(d.place);
-            if (d.action === 'connect') {
-                // Either the answer to our signature request or, on the non-inline page, its own Connect button.
-                const cb = frameCb;
-                frameCb = null;
-                clearTimeout(frameTimer);
-                connect(d, (err, result) => {
-                    // The reply may land after step 1 was left and the iframe is gone.
-                    if (frame && frame.contentWindow) frame.contentWindow.postMessage({action: 'connect_done'}, '*');
-                    if (cb) return cb(err, result);
-                    if (err) return toast(err, 'error');
-                    addTile({id: d.id, name: result.name, photo: result.photo, rating: result.rating, total: result.user_ratings_total, lang: d.lang, connected: true});
-                    if (result.credits > -1) state.credits = result.credits;
-                    toast('<b>' + esc(result.name) + '</b> connected.');
-                    frameOn.redraw();
-                });
-            }
-        });
-    }
     // What keeps the search from working, on a line under it until it works.
     function searchNote(host, text) {
         const card = host.parentNode, old = card.querySelector('.grw-badge-search-note');
         if (old) old.remove();
         if (text) card.querySelector('.grw-badge-tiles').before(h('div', {class: 'notice notice-error inline grw-badge-search-note', role: 'alert'}, '<p>' + esc(text) + '</p>'));
-    }
-
-    function frameConnect(params, cb) {
-        frameCb = cb;
-        clearTimeout(frameTimer);
-        frameTimer = setTimeout(() => { frameCb = null; cb('No response from the connection service, please try again later.'); }, 60000);
-        frame.contentWindow.postMessage({action: 'connect', params}, '*');
     }
 
     function localSearch(host, onPick, focus) {
