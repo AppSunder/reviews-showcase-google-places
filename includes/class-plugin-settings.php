@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only chooses which tab of the settings screen to show
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -21,7 +22,8 @@ class Plugin_Settings {
 
     public function render() {
 
-        $tab = isset($_GET['grw_tab']) && strlen($_GET['grw_tab']) > 0 ? sanitize_text_field(wp_unslash($_GET['grw_tab'])) : 'active';
+        $tab = isset($_GET['grw_tab']) ? sanitize_text_field(wp_unslash($_GET['grw_tab'])) : '';
+        if ($tab === '') $tab = 'active';
 
         $grw_enabled         = get_option('grw_active') == '1';
         $async_css           = get_option('grw_async_css');
@@ -148,7 +150,7 @@ class Plugin_Settings {
                                 <?php } ?>
                                 <p>A Google Places API key is required to connect places and to refresh their reviews on the schedule above.</p>
                                 <p>Google asks for a billing account before it issues a Places API key. Requests are billed per use, with a free monthly allowance, so refreshing a few places daily normally costs little. Check your usage and the current pricing in the Google Cloud Console.</p>
-                                <p>Here is a complete guide on <a href="<?php echo admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key'); ?>" target="_blank">how to create your own API key</a>.</p>
+                                <p>Here is a complete guide on <a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key')); ?>" target="_blank">how to create your own API key</a>.</p>
                                 <div style="padding-top:15px">
                                     <input type="submit" value="Save" name="save" class="button" />
                                 </div>
@@ -169,3 +171,5 @@ class Plugin_Settings {
     }
 
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

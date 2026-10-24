@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.Security.EscapeOutput.OutputNotEscaped,WordPress.PHP.DevelopmentFunctions.error_log_print_r -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder. The output is plain-text diagnostics that page-setting-advance.php escapes with esc_textarea() as a whole
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -26,17 +27,12 @@ PHP Version: <?php echo esc_html(phpversion()); ?>
 
 WP Version: <?php echo esc_html($wp_version); ?>
 
-WP Language: <?php echo get_locale(); ?>
+WP Language: <?php echo esc_html(get_locale()); ?>
 
 Active Theme:
 <?php
-if (!function_exists('wp_get_theme')) {
-    $theme = get_theme(get_current_theme());
-    echo esc_html($theme['Name'] . ' ' . $theme['Version']);
-} else {
-    $theme = wp_get_theme();
-    echo esc_html($theme->Name . ' ' . $theme->Version);
-}
+$theme = wp_get_theme();
+echo esc_html($theme->Name . ' ' . $theme->Version);
 ?>
 
 <?php
@@ -117,3 +113,5 @@ $stats_error   = $wpdb->last_error; ?>
     }
 
 }
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.Security.EscapeOutput.OutputNotEscaped,WordPress.PHP.DevelopmentFunctions.error_log_print_r

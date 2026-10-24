@@ -55,6 +55,6 @@ class Badge_Global {
             $this->assets->enqueue_public_scripts();
         }
 
-        echo $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']);
+        echo $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- View::render returns markup it has escaped
     }
 }

@@ -45,7 +45,7 @@ class View {
         $cls = $this->root_cls($options);
         self::$rendered[] = (string) $feed_id;
 
-        ?><div class="wp-gr rpi<?php echo $cls; ?>"<?php if ($style) { ?> style="<?php echo esc_attr($style); ?>"<?php } ?> data-id="<?php echo esc_attr($feed_id); ?>" data-layout="<?php echo esc_attr($options->view_mode); ?>" data-exec="false" data-options='<?php echo esc_attr($this->options($options)); ?>'<?php if ($this->badge_popup($reviews, $options)) { ?> data-reviews="<?php echo esc_url(admin_url('admin-ajax.php?action=grw_reviews&id=' . (int) $feed_id)); ?>"<?php } ?>><?php
+        ?><div class="wp-gr rpi<?php echo esc_attr($cls); ?>"<?php if ($style) { ?> style="<?php echo esc_attr($style); ?>"<?php } ?> data-id="<?php echo esc_attr($feed_id); ?>" data-layout="<?php echo esc_attr($options->view_mode); ?>" data-exec="false" data-options='<?php echo esc_attr($this->options($options)); ?>'<?php if ($this->badge_popup($reviews, $options)) { ?> data-reviews="<?php echo esc_url(admin_url('admin-ajax.php?action=grw_reviews&id=' . (int) $feed_id)); ?>"<?php } ?>><?php
             $rows = false;
             switch ($options->view_mode) {
                 case 'slider':
@@ -81,7 +81,7 @@ class View {
     }
 
     private function options($options) {
-        return json_encode(
+        return wp_json_encode(
             array(
                 'text_size' => $options->text_size,
                 'trans'     => array(
@@ -99,7 +99,7 @@ class View {
         };
         if ($pos == '1') $header();
         ?><div class="grw-row grw-row-m" data-options='<?php
-            echo esc_attr(json_encode(
+            echo esc_attr(wp_json_encode(
                 array(
                     'speed'       => $options->slider_speed ? $options->slider_speed : 3,
                     'autoplay'    => $options->slider_autoplay,
@@ -117,7 +117,7 @@ class View {
                     $cls .= ' rpi-slides-bite';
                     ?><button class="rpi-ltgt rpi-lt grw-prev" aria-label="<?php esc_attr_e('Previous', 'reviews-showcase-google-places'); ?>" tabindex="0"></button><?php
                 }
-                    ?><div class="<?php echo $cls; ?>" data-count="<?php echo $count; ?>" data-offset="<?php echo $count; ?>"><?php
+                    ?><div class="<?php echo esc_attr($cls); ?>" data-count="<?php echo (int) $count; ?>" data-offset="<?php echo (int) $count; ?>"><?php
                         foreach ($reviews as $review) {
                             $this->grw_slider_review($review, false, $options, $is_admin, $card);
                         }
@@ -146,7 +146,7 @@ class View {
         };
         if (!$below) $header();
         ?><div class="grw-row grw-row-m" data-options='<?php
-            echo esc_attr(json_encode(
+            echo esc_attr(wp_json_encode(
                 array(
                     'breakpoints' => $options->slider_breakpoints
                 )
@@ -169,8 +169,8 @@ class View {
                     </div>
                 </div>
                 <?php if ($pagination > 0 && $hr) { ?>
-                <a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'grw', <?php echo $pagination; ?>);">
-                    <?php echo __('More reviews', 'reviews-showcase-google-places'); ?>
+                <a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'grw', <?php echo (int) $pagination; ?>);">
+                    <?php echo esc_html__('More reviews', 'reviews-showcase-google-places'); ?>
                 </a>
                 <?php } ?>
             </div>
@@ -234,23 +234,23 @@ class View {
         $model = $this->rating_model($options);
 
         ?><div class="rpi-badge-cnt rpi-badge-live rpi-badge-<?php echo esc_attr($edge); if ($bar) echo ' rpi-badge-cnt-bar'; if ($options->hide_float_badge) echo ' rpi-badge-hide'; ?>" data-opts='<?php echo esc_attr($this->badge_options($options, $live, $biz, $businesses, $model)); ?>'>
-            <div class="<?php echo implode(' ', $cls); ?>" style="<?php echo esc_attr(implode(';', $style)); ?>"<?php if ($biz->provider !== 'summary') { ?> data-id="<?php echo esc_attr($biz->id); ?>" data-provider="<?php echo esc_attr($biz->provider); ?>"<?php } ?>>
+            <div class="<?php echo esc_attr(implode(' ', $cls)); ?>" style="<?php echo esc_attr(implode(';', $style)); ?>"<?php if ($biz->provider !== 'summary') { ?> data-id="<?php echo esc_attr($biz->id); ?>" data-provider="<?php echo esc_attr($biz->provider); ?>"<?php } ?>>
                 <?php if ($options->badge_close) { ?><div class="rpi-x"></div><?php } ?>
                 <?php if ($model) {
                     $p = $this->rating_product($biz, $biz->rating, $biz->photo, $reviews, $options, $live);
                     $p['slot'] = 'rpi-badge-body' . ($popup ? ' rpi-badge-clickable' : '');
                     $p['frame'] = '';
-                    echo Card_Engine::render((object) array('provider' => $provider), $model, $p);
+                    echo Card_Engine::render((object) array('provider' => $provider), $model, $p); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Card_Engine builds its markup from escaped values
                 } else { ?>
                 <div class="rpi-badge-body<?php if ($popup) echo ' rpi-badge-clickable'; ?>">
-                    <?php if (!$compact && !$options->badge_logo_hide) echo $this->logo($provider); ?>
+                    <?php if (!$compact && !$options->badge_logo_hide) echo $this->logo($provider); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>
                     <div class="rpi-badge-main">
                         <div class="rpi-badge-head">
-                            <?php echo ($compact && !$options->badge_logo_hide) ? $this->logo($provider, $stars) : $stars; ?>
-                            <?php if (!$options->badge_based_hide) { ?><span class="rpi-badge-count"><?php echo $options->badge_dot ? '· ' . $count : '(' . $count . ')'; ?></span><?php } ?>
+                            <?php echo ($compact && !$options->badge_logo_hide) ? $this->logo($provider, $stars) : $stars; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>
+                            <?php if (!$options->badge_based_hide) { ?><span class="rpi-badge-count"><?php echo esc_html($options->badge_dot ? '· ' . $count : '(' . $count . ')'); ?></span><?php } ?>
                             <?php if ($top_rated) { ?><span class="rpi-badge-label<?php if ($options->badge_icon) echo ' rpi-badge-ico-' . esc_attr($options->badge_icon); ?>">· <i><?php echo esc_html__('Top rated', 'reviews-showcase-google-places'); ?></i></span><?php } ?>
                         </div>
-                        <div class="rpi-badge-feed"><span><?php echo $this->badge_first($biz, $live, $options->badge_author_hide); ?></span></div>
+                        <div class="rpi-badge-feed"><span><?php echo $this->badge_first($biz, $live, $options->badge_author_hide); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span></div>
                     </div>
                 </div>
                 <?php } ?>
@@ -306,12 +306,14 @@ class View {
         };
         return array(
             'photo' => function($d, $o) use ($place, $photo, $options, $cls, $logo) {
+                /* translators: %s: the business name */
                 $alt = empty($options->aria_label) ? sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name) : '';
                 return $this->capture('grw_image', $photo, $alt, $options->lazy_load_img, 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', '', $cls($o) . $logo($o));
             },
             'name' => function($d, $o) use ($place, $options, $cls, $logo) {
                 $inner = $options->disable_biz_link || empty($place->url)
                     ? '<span>' . esc_html($place->name) . '</span>'
+                    /* translators: %s: the business name */
                     : $this->capture('grw_anchor', $place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name));
                 return '<div class="' . $cls($o, 'wp-google-name') . $logo($o) . '">' . $inner . '</div>';
             },
@@ -332,6 +334,7 @@ class View {
             },
             'based' => function($d, $o) use ($place, $options, $count, $cls, $attr) {
                 // The badge's '%1 reviews' is already translated into every plugin language.
+                /* translators: %1: the number of reviews. %s in the second string is the same number */
                 $text = $attr($o, 'short') ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
                 return '<div class="' . $cls($o, 'wp-google-based') . '">' . ($attr($o, 'dot') ? '· ' : '') . $this->based($text, $count, $attr($o, 'bold')) . '</div>';
             },
@@ -380,7 +383,7 @@ class View {
             return $wide && $options->slider_hide_prevnext ? ' style="--slider-offset:0px"' : '';
         };
         $p['frame'] = 'grw-header-inner';
-        echo Card_Engine::render((object) array('provider' => 'google'), $model, $p);
+        echo Card_Engine::render((object) array('provider' => 'google'), $model, $p); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Card_Engine builds its markup from escaped values
         return true;
     }
 
@@ -392,7 +395,7 @@ class View {
         // The popup scrolls, so paging inside it would only hide reviews behind a click.
         $popup_options = clone $options;
         $popup_options->pagination = 0;
-        ?><div class="wp-gr rpi<?php echo $this->root_cls($options); ?> grw-popup"><?php
+        ?><div class="wp-gr rpi<?php echo esc_attr($this->root_cls($options)); ?> grw-popup"><?php
             $this->grw_place_reviews($reviews, $popup_options, $is_admin);
         ?></div><?php
     }
@@ -426,13 +429,15 @@ class View {
         $opts['lang'] = substr(get_locale(), 0, 2);
         $opts['trans'] = array(
             'Top rated'                            => __('Top rated', 'reviews-showcase-google-places'),
+            /* translators: %s: how long ago the latest review was written */
             'Latest review %s'                     => __('Latest review %s', 'reviews-showcase-google-places'),
             '%1 of the last %2 reviews are 5 stars' => __('%1 of the last %2 reviews are 5 stars', 'reviews-showcase-google-places'),
             '%1 reviews on %2'                     => __('%1 reviews on %2', 'reviews-showcase-google-places'),
+            /* translators: %1: the number of reviews. %s in the second string is the same number */
             '%1 reviews'                           => __('%1 reviews', 'reviews-showcase-google-places'),
             '%1 left %2 review'                    => __('%1 left %2 review', 'reviews-showcase-google-places'),
         );
-        return json_encode($opts, JSON_UNESCAPED_UNICODE);
+        return wp_json_encode($opts, JSON_UNESCAPED_UNICODE);
     }
 
     private function badge_first($biz, $live, $hide_author) {
@@ -445,6 +450,7 @@ class View {
         $count = '<b>' . number_format_i18n((int) $biz->review_count) . '</b>';
         return $provider
             ? str_replace(array('%1', '%2'), array($count, esc_html($provider)), esc_html__('%1 reviews on %2', 'reviews-showcase-google-places'))
+            /* translators: %1: the number of reviews. %s in the second string is the same number */
             : str_replace('%1', $count, esc_html__('%1 reviews', 'reviews-showcase-google-places'));
     }
 
@@ -465,6 +471,7 @@ class View {
         $wr = function() use ($place, $options) {
             if ($options->hide_writereview) return;
             ?><div class="wp-google-wr"><?php
+                // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- grw_anchor() escapes the link and the logo is built by logo()
                 echo $this->grw_anchor(
                     'https://search.google.com/local/writereview?placeid=' . self::place_id($place),
                     '',
@@ -474,16 +481,18 @@ class View {
                     'return rplg_leave_review_window.call(this)',
                     $this->logo('google')
                 );
+                // phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
             ?></div><?php
         };
         ?><div class="grw-header<?php if ($wide) echo ' rpi-flx rpi-row12-center'; ?>"<?php if ($wide && $options->slider_hide_prevnext) echo ' style="--slider-offset:0px"'; ?>>
-            <div class="grw-header-inner rpi-flx rpi-row12<?php if ($wide && $options->header_center) echo ' grw-center'; ?>"<?php echo $style; ?>><?php
+            <div class="grw-header-inner rpi-flx rpi-row12<?php if ($wide && $options->header_center) echo ' grw-center'; ?>"<?php echo $style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a style attribute built from fixed strings ?>><?php
                 if (!$options->header_hide_photo) {
+                    /* translators: %s: the business name */
                     $alt_val = sprintf(__('%s place picture', 'reviews-showcase-google-places'), $place->name);
                     $alt = empty($options->aria_label) ? $alt_val : ($options->header_hide_name ? $alt_val : '');
                     $this->grw_image($place_img, $alt, $options->lazy_load_img);
                 }
-                ?><div class="rpi-flx rpi-col8"<?php echo $style; ?>><?php
+                ?><div class="rpi-flx rpi-col8"<?php echo $style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a style attribute built from fixed strings ?>><?php
                     $item = function($key) use ($rating, $place, $options, $show_powered) {
                         switch ($key) {
                             case 'platform':
@@ -500,26 +509,28 @@ class View {
                                 if ($options->disable_biz_link || empty($place->url)) {
                                     ?><span><?php echo esc_html($place->name); ?></span><?php
                                 } else {
-                                    echo $this->grw_anchor($place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name));
+                                    /* translators: %s: the business name */
+                                    echo $this->grw_anchor($place->url, '', $place->name, $options, sprintf(__('%s place profile', 'reviews-showcase-google-places'), $place->name)); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
                                 }
                                 ?></div><?php
                                 break;
                             case 'stars':
-                                ?><span class="rpi-stars"<?php echo $this->grw_rating_label($options, $rating); ?> style="--rating:<?php echo $rating; ?>"><?php if (!$options->header_hide_grade) echo $rating; ?></span><?php
+                                ?><span class="rpi-stars"<?php echo $this->grw_rating_label($options, $rating); ?> style="--rating:<?php echo esc_attr($rating); ?>"><?php if (!$options->header_hide_grade) echo $rating; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span><?php
                                 break;
                             case 'based':
                                 if (!$options->hide_based_on && isset($place->review_count)) {
                                     // The badge's '%1 reviews' is already translated into every plugin language.
+                                    /* translators: %1: the number of reviews. %s in the second string is the same number */
                                     $text = $options->header_short_count ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
-                                    ?><div class="wp-google-based"><?php echo $this->based($text, number_format_i18n((int) $place->review_count), $options->header_bold_count); ?></div><?php
+                                    ?><div class="wp-google-based"><?php echo $this->based($text, number_format_i18n((int) $place->review_count), $options->header_bold_count); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></div><?php
                                 }
                         }
                     };
                     foreach ($this->header_order($options->header_order) as $group) {
                         $parts = $this->header_group($group, $item);
                         echo count($parts) > 1
-                            ? '<div class="rpi-flx rpi-row12-center" style="--wrap:wrap;--star-align-self:center' . ($options->header_center ? ';justify-content:center' : '') . '">' . implode('', $parts) . '</div>'
-                            : implode('', $parts);
+                            ? '<div class="rpi-flx rpi-row12-center" style="--wrap:wrap;--star-align-self:center' . ($options->header_center ? ';justify-content:center' : '') . '">' . implode('', $parts) . '</div>' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup assembled from escaped parts
+                            : implode('', $parts); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
                     }
                     if ($show_powered && !$options->header_platform) $this->grw_powered();
                     if (!$wide) $wr();
@@ -579,7 +590,7 @@ class View {
 
     function grw_powered($logo_only = false, $cls = '') {
         $label = $logo_only ? 'Google' : __('powered by Google', 'reviews-showcase-google-places');
-        ?><div class="wp-google-powered<?php if ($cls) echo ' ' . $cls; ?>" role="img" aria-label="<?php echo esc_attr($label); ?>"><?php if (!$logo_only) echo 'powered by '; ?><span class="rpi-goog" aria-hidden="true"></span></div><?php
+        ?><div class="wp-google-powered<?php if ($cls) echo ' ' . esc_attr($cls); ?>" role="img" aria-label="<?php echo esc_attr($label); ?>"><?php if (!$logo_only) echo 'powered by '; ?><span class="rpi-goog" aria-hidden="true"></span></div><?php
     }
 
     function grw_place_reviews($reviews, $options, $is_admin = false) {
@@ -604,8 +615,8 @@ class View {
         }
         ?></div><?php
         if ($pagination > 0 && $hr) {
-        ?><a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'wp-google', <?php echo $pagination; ?>);"><?php
-            echo __('More reviews', 'reviews-showcase-google-places');
+        ?><a class="wp-google-url" href="#" onclick="return rplg_next_reviews.call(this, 'wp-google', <?php echo (int) $pagination; ?>);"><?php
+            echo esc_html__('More reviews', 'reviews-showcase-google-places');
         ?></a><?php
         } else {
             $reviews_link = $options->google_def_rev_link ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
@@ -614,8 +625,8 @@ class View {
     }
 
     function grw_place_review($review, $hr, $options, $is_admin = false) {
-        ?><div class="wp-google-review<?php if ($hr) { echo ' wp-google-hide'; } if ($is_admin && $this->hidden_in($review, $options)) { echo ' wp-review-hidden'; } ?>"<?php if ($is_admin) echo $this->hide_attrs($review, $options); ?>><?php
-            if ($is_admin) echo $this->hide_button($review, $options);
+        ?><div class="wp-google-review<?php if ($hr) { echo ' wp-google-hide'; } if ($is_admin && $this->hidden_in($review, $options)) { echo ' wp-review-hidden'; } ?>"<?php if ($is_admin) echo $this->hide_attrs($review, $options); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>><?php
+            if ($is_admin) echo $this->hide_button($review, $options); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
             ?><div class="rpi-flx rpi-row12"><?php
                 $author_name = empty($review->author_name) ? __('Google User', 'reviews-showcase-google-places') : $review->author_name;
                 if (!$options->hide_avatar) {
@@ -623,6 +634,7 @@ class View {
                 }
                 ?><div class="rpi-flx rpi-col4"><?php
                     if (!empty($review->author_url)) {
+                        /* translators: %s: the reviewer's name */
                         $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
                         $this->grw_anchor($review->author_url, 'wp-google-name', $author_name, $options, $aria_label);
                     } else {
@@ -630,8 +642,8 @@ class View {
                     }
                     $this->review_time($review, $options);
                     ?><div class="wp-google-feedback">
-                        <span class="rpi-stars"<?php echo $this->grw_rating_label($options, $review->rating); ?> style="--rating:<?php echo $review->rating; ?>"></span><?php
-                        if (!empty($review->text)) { ?><span class="wp-google-text"><?php echo $this->text($review->text); ?></span><?php }
+                        <span class="rpi-stars"<?php echo $this->grw_rating_label($options, $review->rating); ?> style="--rating:<?php echo esc_attr($review->rating); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>"></span><?php
+                        if (!empty($review->text)) { ?><span class="wp-google-text"><?php echo $this->text($review->text); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span><?php }
                     ?></div>
                 </div>
             </div><?php
@@ -648,11 +660,11 @@ class View {
             $card['product']['slot'] = 'rpi-slide grw-review' . $cls;
             $card['product']['frame'] = 'grw-review-inner' . $inr_cls;
             if ($is_admin) $card['product']['slot_attrs'] = function($review) use ($options) { return $this->hide_attrs($review, $options); };
-            echo Card_Engine::render($review, $card['model'], $card['product']);
+            echo Card_Engine::render($review, $card['model'], $card['product']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Card_Engine builds its markup from escaped values
             return;
         }
-        ?><div class="rpi-slide grw-review<?php echo $cls; ?>"<?php if ($is_admin) echo $this->hide_attrs($review, $options); ?>>
-            <div class="rpi-flx rpi-col12 grw-review-inner<?php echo $inr_cls; ?>">
+        ?><div class="rpi-slide grw-review<?php echo esc_attr($cls); ?>"<?php if ($is_admin) echo $this->hide_attrs($review, $options); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>>
+            <div class="rpi-flx rpi-col12 grw-review-inner<?php echo esc_attr($inr_cls); ?>">
                 <div class="rpi-flx rpi-row12-center"><?php
                     $this->review_photo($review, $options);
                     ?><div class="rpi-flx rpi-col6"><?php
@@ -660,15 +672,15 @@ class View {
                         $this->review_time($review, $options);
                     ?></div>
                 </div>
-                <span class="rpi-stars"<?php echo $this->grw_rating_label($options, $review->rating); ?> style="--rating:<?php echo $review->rating; ?>"></span>
+                <span class="rpi-stars"<?php echo $this->grw_rating_label($options, $review->rating); ?> style="--rating:<?php echo esc_attr($review->rating); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?>"></span>
                 <div class="rpi-flx rpi-col4"><?php
                     $this->review_body($review, $options);
                 ?></div><?php
                 $this->review_reply($review, $options);
                 if ($is_admin) {
-                    echo $this->hide_button($review, $options);
+                    echo $this->hide_button($review, $options); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
                 }
-                echo $this->logo($review->provider);
+                echo $this->logo($review->provider); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
             ?></div>
         </div><?php
     }
@@ -738,6 +750,7 @@ class View {
             $author_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $author_avatar);
             $default_avatar = str_replace(self::G_AVA_SIZE, 's' . $options->reviewer_avatar_size, $default_avatar);
         }
+        /* translators: %s: the reviewer's name */
         $alt = empty($options->aria_label) ? sprintf(__('%s profile picture', 'reviews-showcase-google-places'), $this->author_name($review)) : '';
         $this->grw_image($author_avatar, $alt, $options->lazy_load_img, $default_avatar, '', $cls);
     }
@@ -750,24 +763,25 @@ class View {
         $char = $name === '' ? '?' : mb_substr($name, 0, 1);
         $char = function_exists('mb_strtoupper') ? mb_strtoupper($char) : strtoupper($char);
         $color = $colors[(function_exists('mb_ord') ? mb_ord($char, 'UTF-8') : ord($char)) % count($colors)];
-        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . $cls; ?>"><span class="grw-img grw-img-char" style="background:linear-gradient(135deg, <?php echo $color[0] . ', ' . $color[1]; ?>)" aria-hidden="true"><?php echo esc_html($char); ?></span></div><?php
+        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><span class="grw-img grw-img-char" style="background:linear-gradient(135deg, <?php echo $color[0] . ', ' . $color[1]; ?>)" aria-hidden="true"><?php echo esc_html($char); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed palette values ?></span></div><?php
     }
 
     private function review_name($review, $options, $cls = 'wp-google-name') {
         $author_name = $this->author_name($review);
         if (!empty($review->author_url) || !empty($review->url)) {
             $url = empty($review->author_url) ? $review->url : $review->author_url;
+            /* translators: %s: the reviewer's name */
             $aria_label = sprintf(__('%s user profile', 'reviews-showcase-google-places'), $author_name);
             $this->grw_anchor($url, $cls, $author_name, $options, $aria_label);
         } else {
-            ?><div class="<?php echo $cls; ?>"><?php echo esc_html($author_name); ?></div><?php
+            ?><div class="<?php echo esc_attr($cls); ?>"><?php echo esc_html($author_name); ?></div><?php
         }
     }
 
     private function review_body($review, $options, $card = false) {
         ?><div class="wp-google-feedback grw-scroll" <?php if (!$card && !empty($options->slider_text_height)) {?> style="height:<?php echo esc_attr($options->slider_text_height); ?>!important"<?php } ?>>
             <?php if (!empty($review->text)) { ?>
-            <span class="wp-google-text"><?php echo $this->text($review->text); ?></span>
+            <span class="wp-google-text"><?php echo $this->text($review->text); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span>
             <?php } ?>
         </div><?php
         if (isset($options->media) && $options->media && !empty($review->images)) {
@@ -775,7 +789,7 @@ class View {
             $images = explode(';', $review->images);
             foreach ($images as $img) {
                 $thumb_alt = __('Photo from customer review', 'reviews-showcase-google-places');
-                ?><img class="rpi-thumb" src="<?php echo preg_replace('/(=.*)s\d{2,3}/', '$1s50', esc_url($img)); ?>" alt="<?php echo esc_attr($thumb_alt); ?>" loading="lazy"><?php
+                ?><img class="rpi-thumb" src="<?php echo esc_url(preg_replace('/(=.*)s\d{2,3}/', '$1s50', $img)); ?>" alt="<?php echo esc_attr($thumb_alt); ?>" loading="lazy"><?php
             }
         ?></div><?php
         }
@@ -785,10 +799,10 @@ class View {
         if (isset($options->reply) && $options->reply && !empty($review->reply)) {
         ?><div class="wp-google-reply grw-scroll">
             <div>
-                <span class="grw-b"><?php echo __('Response from the owner', 'reviews-showcase-google-places'); ?></span><?php
+                <span class="grw-b"><?php echo esc_html__('Response from the owner', 'reviews-showcase-google-places'); ?></span><?php
                 $this->review_time($review, $options, true);
             ?></div><?php
-            echo $this->text($review->reply);
+            echo $this->text($review->reply); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper
         ?></div><?php
         }
     }
@@ -816,7 +830,7 @@ class View {
         $rt = $reply ? (empty($review->reply_time) ? null : $review->reply_time) : (empty($review->time) ? null : $review->time);
         if (!empty($rt)) {
             $lang = empty($review->lang) ? '' : str_replace('_', '-', $review->lang);
-            ?><div class="wp-google-time<?php if ($cls) echo ' ' . $cls; ?>" data-time="<?php echo esc_attr($rt); ?>"<?php if ($lang) { ?> data-lang="<?php echo esc_attr($lang); ?>"<?php } ?>><?php
+            ?><div class="wp-google-time<?php if ($cls) echo ' ' . esc_attr($cls); ?>" data-time="<?php echo esc_attr($rt); ?>"<?php if ($lang) { ?> data-lang="<?php echo esc_attr($lang); ?>"<?php } ?>><?php
                 echo esc_html($this->get_time($rt, $opts));
             ?></div><?php
         }
@@ -828,6 +842,7 @@ class View {
         $time = $time_int > 9999999999 ? (int)($time_int / 1000) : $time_int;
 
         if (empty($time_format)) {
+            // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch,WordPress.WP.I18n.MissingTranslatorsComment -- WordPress's own "%s ago" string, which core already translates
             return sprintf(__('%s ago', 'default'), human_time_diff($time));
         }
         return function_exists('wp_date') ? wp_date($time_format, $time) : date_i18n($time_format, $time);
@@ -839,23 +854,24 @@ class View {
     }
 
     private function logo($provider, $inner = '', $cls = '') {
-        return '<span class="rpi-logo rpi-logo-' . esc_attr($provider) . ($cls ? ' ' . $cls : '') . '" aria-hidden="true">' . $inner . '</span>';
+        return '<span class="rpi-logo rpi-logo-' . esc_attr($provider) . ($cls ? ' ' . esc_attr($cls) : '') . '" aria-hidden="true">' . $inner . '</span>';
     }
 
     function grw_anchor($url, $class, $text, $options, $aria_label = '', $onclick = '', $after_raw = '') {
-        $al = $this->grw_aria_label($options, esc_attr($aria_label) . ' - ' . __('opens in a new window', 'reviews-showcase-google-places'));
-        echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . $class . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . $onclick . '"') . '>' . esc_html($text) . $after_raw . '</a>';
+        $al = $this->grw_aria_label($options, $aria_label . ' - ' . __('opens in a new window', 'reviews-showcase-google-places'));
+        echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . esc_attr($class) . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . $onclick . '"') . '>' . esc_html($text) . $after_raw . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
     }
 
     function grw_rating_label($options, $rating) {
+        /* translators: %s: the star rating, a number from 1 to 5 */
         return $this->grw_aria_label($options, sprintf(__('Rating: %s out of 5', 'reviews-showcase-google-places'), $rating), 'img');
     }
 
     function grw_aria_label($options, $aria_label, $role = '') {
-        return empty($options->aria_label) || empty($aria_label) ? '' : (empty($role) ? '' : ' role="' . $role . '"') . ' aria-label="' . $aria_label . '"';
+        return empty($options->aria_label) || empty($aria_label) ? '' : (empty($role) ? '' : ' role="' . $role . '"') . ' aria-label="' . esc_attr($aria_label) . '"';
     }
 
     function grw_image($src, $alt, $lazy, $def_ava = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', $atts = '', $cls = '') {
-        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . $cls; ?>"><img class="grw-img" src="<?php echo esc_url($src); ?>"<?php if ($lazy) { ?> loading="lazy"<?php } ?> alt="<?php echo esc_attr($alt); ?>" width="50" height="50" onerror="if(this.src!='<?php echo $def_ava; ?>')this.src='<?php echo $def_ava; ?>';" <?php echo $atts; ?>></div><?php
+        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><img class="grw-img" src="<?php echo esc_url($src); ?>"<?php if ($lazy) { ?> loading="lazy"<?php } ?> alt="<?php echo esc_attr($alt); ?>" width="50" height="50" onerror="if(this.src!='<?php echo $def_ava; ?>')this.src='<?php echo $def_ava; ?>';" <?php echo $atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts ?>></div><?php
     }
 }

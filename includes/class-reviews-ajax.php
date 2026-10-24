@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- a public, read-only request for a published widget's reviews
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -39,3 +40,5 @@ class Reviews_Ajax {
         wp_die();
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

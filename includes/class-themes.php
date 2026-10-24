@@ -35,7 +35,7 @@ class Themes {
             $json = null;
             if (!is_array($json)) {
                 $file = GRW_PLUGIN_PATH . 'assets/' . GRW_VERSION . '/themes.json';
-                $json = is_readable($file) ? json_decode(file_get_contents($file), true) : null;
+                $json = is_readable($file) ? json_decode(file_get_contents($file), true) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file shipped with the plugin, not a remote address
             }
             self::$themes = array();
             foreach (is_array($json) && isset($json['themes']) && is_array($json['themes']) ? $json['themes'] : array() as $theme) {

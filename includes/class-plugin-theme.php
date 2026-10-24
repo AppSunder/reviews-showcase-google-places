@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- every AJAX handler calls guard() first, which checks the capability and the nonce before any value is read; the GET values only choose which admin screen to show
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -105,7 +106,7 @@ class Plugin_Theme extends Plugin_Step_Page {
     // Step 2: the widget being set up.
     public function preview() {
         $this->guard();
-        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : null;
+        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: options() keeps only known keys and sanitizes each value
         $html = $this->renders(array(self::options(is_array($raw) ? $raw : array())), false, $sample, $hidden);
         wp_send_json(array('status' => 'success', 'result' => array('html' => $html[0], 'sample' => $sample, 'hidden' => $hidden)));
     }
@@ -196,7 +197,7 @@ class Plugin_Theme extends Plugin_Step_Page {
 
         $post_id = isset($_POST['post_id']) ? (int) $_POST['post_id'] : 0;
         $title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : '';
-        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array();
+        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: options() keeps only known keys and sanitizes each value
         $options = self::options(is_array($raw) ? $raw : array());
         if (!in_array($options['view_mode'], self::LAYOUTS, true)) {
             wp_send_json(array('status' => 'failed', 'result' => array('error_message' => 'A badge is saved by its own page.')));
@@ -248,3 +249,5 @@ class Plugin_Theme extends Plugin_Step_Page {
         wp_send_json(array('status' => 'success', 'result' => $page));
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

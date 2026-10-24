@@ -29,7 +29,7 @@ class Reviews_Cron {
         $next_cron_run = wp_next_scheduled('grw_revupd_schedule');
 
         if ($revupd_cron !== '0' && !$next_cron_run) {
-            $start_at = rand(0, 60 * 60 * 12);
+            $start_at = wp_rand(0, 60 * 60 * 12);
             $freq = get_option('grw_freq_revs_upd', 'daily');
             wp_schedule_event(time(), $freq, 'grw_revupd_schedule');
         }

@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
 namespace WP_Rplg_Google_Reviews\Includes\Core;
 
@@ -38,19 +39,19 @@ class Google_Connect {
 
                 if (!$review) {
                     header('Content-type: text/javascript');
-                    echo json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
+                    echo wp_json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
                     die();
                 }
 
                 $hide = $review->hide == '' ? 'y' : '';
                 $wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id));
 
-                Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
+                Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
 
                 $response = array('hide' => $hide);
             }
             header('Content-type: text/javascript');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             die();
         }
     }
@@ -87,11 +88,11 @@ class Google_Connect {
                     $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
                 }
 
-                Core::clear_feed_cache(isset($_POST['feed_id']) ? $_POST['feed_id'] : null);
+                Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
             }
 
             header('Content-type: text/javascript');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             die();
         }
     }
@@ -124,7 +125,7 @@ class Google_Connect {
                     if ($status == 'REQUEST_DENIED') {
                         $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', Google_Http::args(array(
                             'headers' => array('Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key),
-                            'body'    => json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
+                            'body'    => wp_json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
                         )));
                         $result = json_decode(wp_remote_retrieve_body($res));
                         $status = isset($result->error->status) ? $result->error->status : (is_object($result) ? 'OK' : '');
@@ -149,7 +150,7 @@ class Google_Connect {
                 }
             }
             header('Content-type: text/json');
-            echo json_encode($result);
+            echo wp_json_encode($result);
             wp_die();
         }
     }
@@ -180,8 +181,10 @@ class Google_Connect {
             }
 
             header('Content-type: text/json');
-            echo json_encode($response);
+            echo wp_json_encode($response);
             wp_die();
         }
     }
 }
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery

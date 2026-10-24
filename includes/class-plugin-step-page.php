@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the input readers are only called from handlers that call guard() first; the GET values only choose which admin screen to show
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -106,6 +107,7 @@ abstract class Plugin_Step_Page {
     // The block is matched up to its id: the editor appends its own attributes (className, lock, metadata) after it.
     protected static function page_of($feed_id) {
         global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finds the page holding a widget's block or shortcode, admin only and rare
         $page = $wpdb->get_row($wpdb->prepare(
             "SELECT ID, post_status, post_title FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC LIMIT 1",
             '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[grw id=' . (int) $feed_id . ']') . '%'
@@ -131,14 +133,14 @@ abstract class Plugin_Step_Page {
 
     // The language of each posted pid, in the same order.
     protected function langs() {
-        $raw = isset($_POST['langs']) ? json_decode(wp_unslash($_POST['langs']), true) : null;
+        $raw = isset($_POST['langs']) ? json_decode(wp_unslash($_POST['langs']), true) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: each value is sanitized with sanitize_text_field() below
         return array_map(function($lang) { return is_string($lang) ? sanitize_text_field($lang) : ''; }, is_array($raw) ? array_values($raw) : array());
     }
 
     // The posted options limited to $keys; empty and false values are left to the defaults, except an empty choice
     // over a default that is not empty (a badge's label icon "None"), which the default would otherwise replace.
     protected function posted_options($keys) {
-        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array();
+        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: pick() keeps only known keys
         return self::pick(is_array($raw) ? $raw : array(), $keys);
     }
 
@@ -207,3 +209,5 @@ abstract class Plugin_Step_Page {
         check_admin_referer('grw_wpnonce', 'grw_nonce');
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

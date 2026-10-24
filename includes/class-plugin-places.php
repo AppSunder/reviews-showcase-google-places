@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- save_settings() and delete_place() call check_admin_referer() before reading any value
 
 namespace WP_Rplg_Google_Reviews\Includes;
 
@@ -133,8 +134,8 @@ class Plugin_Places {
                             <?php } else { ?>&mdash;<?php } ?>
                         </td>
                         <td class="grw-col-reviews" data-colname="Reviews">
-                            <span class="grw-place-count"><?php echo number_format_i18n((int) $place->review_count); ?></span> on Google<br>
-                            <span class="description"><?php echo number_format_i18n((int) $place->db_review_count); ?> in the plugin</span>
+                            <span class="grw-place-count"><?php echo esc_html(number_format_i18n((int) $place->review_count)); ?></span> on Google<br>
+                            <span class="description"><?php echo esc_html(number_format_i18n((int) $place->db_review_count)); ?> in the plugin</span>
                         </td>
                         <td class="grw-col-updated grw-place-updated" data-colname="Last updated" title="<?php echo $updated ? esc_attr(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $updated)) : ''; ?>">
                             <?php echo $updated ? esc_html(human_time_diff($updated) . ' ago') : '&mdash;'; ?>
@@ -175,7 +176,7 @@ class Plugin_Places {
             $this->fail('Place not found.');
         }
 
-        $raw_photo = isset($_POST['photo']) ? trim((string) wp_unslash($_POST['photo'])) : '';
+        $raw_photo = isset($_POST['photo']) ? trim((string) wp_unslash($_POST['photo'])) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized with esc_url_raw() on the next line, and rejected unless it is an http(s) link
         $photo = esc_url_raw($raw_photo, array('http', 'https'));
         if ($raw_photo !== '' && ($photo === '' || strlen($photo) > 255 || !preg_match('#^https?://#i', $raw_photo))) {
             $this->fail('The photo must be an http(s) link of up to 255 characters.');
@@ -218,3 +219,5 @@ class Plugin_Places {
         wp_send_json(array('status' => $deleted ? 'success' : 'failed', 'result' => array('id' => $id)));
     }
 }
+
+// phpcs:enable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended

@@ -80,7 +80,8 @@ class Card_Engine {
 
     // $this->i counts bytes; messages count characters, as card.js does.
     private function fail($msg) {
-        throw new \InvalidArgumentException($msg . ' (position ' . (preg_match_all('/./su', (string) substr($this->s, 0, $this->i)) + 1) . ')');
+        // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- caught by the callers and never printed
+            throw new \InvalidArgumentException($msg . ' (position ' . (preg_match_all('/./su', (string) substr($this->s, 0, $this->i)) + 1) . ')');
     }
 
     private function unexpected() {
