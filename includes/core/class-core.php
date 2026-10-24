@@ -11,6 +11,7 @@ class Core {
             'pagination'                => '10',
             'text_size'                 => '',
             'min_letter'                => '',
+            'min_rating'                => '',
             'hide_based_on'             => false,
             'hide_writereview'          => false,
             'hide_reviews'              => false,
@@ -324,6 +325,14 @@ class Core {
         return array('business' => $business, 'reviews' => $google_reviews);
     }
 
+    // The fewest stars a visitor sees, 0 for all. Applied when reviews are read, never when they are saved: the database keeps every review.
+    // The admin list shows all of them, hidden ones included, so they can be managed.
+    public static function min_rating($options, $is_admin = false) {
+        if ($is_admin || !isset($options->min_rating)) return 0;
+        $stars = (int) $options->min_rating;
+        return $stars >= 2 && $stars <= 5 ? $stars : 0;
+    }
+
     private function fetch_reviews($place_ids, $options, $lang, $all_langs, $limit, $is_admin) {
         global $wpdb;
 
@@ -336,6 +345,11 @@ class Core {
                 $hidden_phs = implode(',', array_fill(0, count($hidden_ids), '%d'));
                 $where_r   .= ' AND r.id NOT IN (' . $hidden_phs . ')';
             }
+        }
+
+        $min_rating = self::min_rating($options, $is_admin);
+        if ($min_rating) {
+            $where_r .= ' AND r.rating >= %d';
         }
 
         if (!is_array($place_ids)) {
@@ -369,6 +383,7 @@ class Core {
             $lang_aliases,
             $place_ids,
             $hidden_ids,
+            $min_rating ? [$min_rating] : [],
             [$all_langs],
             $lang_aliases
         );
