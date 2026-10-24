@@ -121,6 +121,11 @@ test('Shipped JavaScript and CSS reference no vendor hosts', function () {
             if (!$file->isFile() || !preg_match('/\.(js|css)$/', $file->getFilename())) {
                 continue;
             }
+            // The vendored rpi library keeps its upstream copyright notice, which names the upstream.
+            if (strpos($file->getPathname(), '/vendor/') !== false) {
+                check(strpos(file_get_contents($file->getPathname()), 'Copyright RichPlugins') !== false, $file->getFilename() . ' lost its copyright notice');
+                continue;
+            }
             $code = file_get_contents($file->getPathname());
             foreach ($banned as $host) {
                 check(stripos($code, $host) === false, $dir . '/' . $file->getFilename() . " still references $host");
@@ -139,6 +144,24 @@ test('Removed classes and the auth code are not referenced anywhere', function (
                 check(strpos($code, $name) === false, basename($file->getFilename()) . " still references $name");
             }
         }
+    }
+});
+
+test('The vendored rpi library loads as its own script, before our code', function () {
+    $assets = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-assets.php');
+    check(strpos($assets, "'grw-rpi-admin-js'") !== false, 'admin vendor script is not registered');
+    check(strpos($assets, "'grw-rpi-public-js'") !== false, 'public vendor script is not registered');
+    check(strpos($assets, "wp_enqueue_script('grw-rpi-admin-js');\n        wp_enqueue_script('grw-admin-main-js');") !== false, 'admin vendor is not enqueued before admin code');
+    check(strpos($assets, "wp_enqueue_script('grw-rpi-public-js');\n        wp_enqueue_script('grw-public-main-js');") !== false, 'public vendor is not enqueued before public code');
+});
+
+test('Built scripts match their sources and the vendored copies', function () {
+    foreach (array('rpi-admin', 'rpi-public') as $name) {
+        check(file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.js") === file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/vendor/$name.js"), "$name vendor copy differs from its source");
+    }
+    foreach (array('admin-main', 'public-main') as $name) {
+        $built = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/js/$name.js");
+        check(strpos($built, 'rpi.Toast=') === false && strpos($built, 'rpi.Slider=') === false, "$name.js still embeds the vendor library");
     }
 });
 
