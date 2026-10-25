@@ -23,8 +23,9 @@ class Migration {
     const NEW_POST_TYPE = 'rsgp_feed';
     const OLD_CRON      = 'grw_revupd_schedule';
 
-    // One-shot flags that mean "do this on the next admin load" rather than a setting; copying one would repeat the action.
-    const NOT_COPIED = array('grw_do_activation');
+    // One-shot flags that mean "do this on the next admin load" rather than a setting, which copying would repeat, and the
+    // account code of a connection service this plugin no longer has.
+    const NOT_COPIED = array('grw_do_activation', 'grw_auth_code');
 
     private static $missing = '__rsgp_option_missing__';
 

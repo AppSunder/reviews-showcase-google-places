@@ -133,5 +133,6 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Changed: a Google Places API key is required. The hosted key-free connection has been removed.
 * Fixed: Places API requests send the site address as the Referer, so keys with HTTP referrer restrictions work.
 * Removed: upgrade prompts, rating prompts, the deactivation survey, and calls to third-party services.
+* Changed: the plugin uses its own names (rsgp_ prefix, its own shortcode [rsgp_reviews] and block). Pages saved with [grw id=1] or the old block keep working, and the first load after an update copies the settings over without removing the old ones.
 * Changed: the admin and public scripts are built from readable source with npm run build; the bundled rpi library is readable source too.
 * Fixed: the settings page no longer describes the removed key-free mode, and PHP 7.2 can parse every file.

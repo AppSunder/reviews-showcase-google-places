@@ -140,7 +140,8 @@ test('Removed classes and the auth code are not referenced anywhere', function (
     $gone = array('Admin_Rev', 'Admin_Tophead', 'Admin_Rateus_Ajax', 'Admin_Deactivate', 'grw_auth_code', 'is_playground', 'random_str');
     $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
     foreach ($iter as $file) {
-        if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
+        // The migration names the old option it deliberately does not copy.
+        if ($file->isFile() && substr($file->getFilename(), -4) === '.php' && $file->getFilename() !== 'class-migration.php') {
             $code = file_get_contents($file->getPathname());
             foreach ($gone as $name) {
                 check(strpos($code, $name) === false, basename($file->getFilename()) . " still references $name");
@@ -403,6 +404,15 @@ test('Names: the new prefix is used, and the old tags and block stay registered'
             check(in_array($rest, $kept, true), "$name has grw_$rest, which looks like a stored name that was not renamed");
         }
     }
+});
+
+test('Old widget list bookmarks are redirected, and the migration runs before anything reads an option', function () {
+    $plugin = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin.php');
+    check(strpos($plugin, 'Migration::OLD_POST_TYPE') !== false && strpos($plugin, "add_query_arg('post_type', Migration::NEW_POST_TYPE)") !== false, 'the old widget list URL is not redirected');
+    $services = substr($plugin, strpos($plugin, 'public function register_services()'));
+    check(strpos($services, 'Migration::maybe_run();') !== false && strpos($services, 'Migration::maybe_run();') < strpos($services, 'new Database()'), 'the migration must run first in register_services()');
+    $activator = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-activator.php');
+    check(strpos($activator, 'Migration::maybe_run();') < strpos($activator, "add_option('rsgp_active', '1')"), 'activation would write defaults before the old settings are copied');
 });
 
 // The remaining report.

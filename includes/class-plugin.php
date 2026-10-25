@@ -51,6 +51,12 @@ final class Plugin {
     }
 
     public function admin_init() {
+        // A bookmark to the widget list from before the rename: the same list, under the new post type.
+        if (isset($_GET['post_type']) && $_GET['post_type'] === Migration::OLD_POST_TYPE && !post_type_exists(Migration::OLD_POST_TYPE)) {
+            wp_safe_redirect(add_query_arg('post_type', Migration::NEW_POST_TYPE));
+            exit;
+        }
+
         if (wp_doing_ajax() || !get_option('rsgp_do_activation', false)) return;
         delete_option('rsgp_do_activation');
         // A bulk activation lands back on its plugin list.
