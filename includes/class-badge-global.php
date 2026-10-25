@@ -1,8 +1,8 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
 class Badge_Global {
 
@@ -24,7 +24,7 @@ class Badge_Global {
     }
 
     public function render() {
-        if (get_option('grw_active') === '0' || is_admin() || is_feed() || is_embed()) {
+        if (get_option('rsgp_active') === '0' || is_admin() || is_feed() || is_embed()) {
             return;
         }
         $id = (int) get_option(Plugin_Badge::GLOBAL_OPTION);
@@ -49,8 +49,8 @@ class Badge_Global {
             return;
         }
 
-        $grw_demand_assets = get_option('grw_demand_assets');
-        if ($grw_demand_assets || $grw_demand_assets == 'true') {
+        $rsgp_demand_assets = get_option('rsgp_demand_assets');
+        if ($rsgp_demand_assets || $rsgp_demand_assets == 'true') {
             $this->assets->enqueue_public_styles();
             $this->assets->enqueue_public_scripts();
         }

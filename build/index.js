@@ -6,13 +6,13 @@
         __            = i18n.__;
 
     // The widgets as the page loaded them, re-read when a select is focused or the tab comes back: a widget made in another tab is offered.
-    var feeds = grwBlockData.feeds, listeners = [], loading = null;
+    var feeds = rsgpBlockData.feeds, listeners = [], loading = null;
     function reload() {
         if (loading || !listeners.length) return;
         var fd = new FormData();
         fd.append('action', 'grw_feeds');
-        fd.append('grw_nonce', grwBlockData.nonce);
-        loading = fetch(grwBlockData.ajax, {method: 'POST', credentials: 'same-origin', body: fd})
+        fd.append('grw_nonce', rsgpBlockData.nonce);
+        loading = fetch(rsgpBlockData.ajax, {method: 'POST', credentials: 'same-origin', body: fd})
             .then(function(r) { return r.json(); })
             .then(function(res) {
                 if (res && res.status === 'success') {
@@ -25,9 +25,9 @@
     }
     document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible') reload(); });
 
-    blocks.registerBlockType('widget-google-reviews/reviews', {
+    var settings = {
         apiVersion: 3,
-        title: __('Google Reviews Block', 'widget-google-reviews'),
+        title: __('Google Reviews Block', 'reviews-showcase-google-places'),
         icon: 'star-filled',
         category: 'widgets',
         keywords: ['google', 'reviews', 'google reviews', 'block'],
@@ -43,7 +43,7 @@
                 return function() { var i = listeners.indexOf(setList); if (i >= 0) listeners.splice(i, 1); };
             }, []);
 
-            var options = [{label: __('Select reviews widget', 'widget-google-reviews'), value: ''}];
+            var options = [{label: __('Select reviews widget', 'reviews-showcase-google-places'), value: ''}];
             for (var i = 0; i < list.length; i++) {
                 options.push({label: list[i].name, value: String(list[i].id)});
             }
@@ -55,7 +55,7 @@
                 el(
                     SelectControl,
                     {
-                        label: __('Reviews widget', 'widget-google-reviews'),
+                        label: __('Reviews widget', 'reviews-showcase-google-places'),
                         name: 'id',
                         value: attributes.id || '',
                         options: options,
@@ -65,20 +65,20 @@
                         onFocus: reload
                     }
                 ),
-                grwBlockData.manage && el(
+                rsgpBlockData.manage && el(
                     Button,
                     {
-                        text: __('Edit reviews widget', 'widget-google-reviews'),
-                        href: grwBlockData.createUrl + '&grw_feed_id=' + attributes.id,
+                        text: __('Edit reviews widget', 'reviews-showcase-google-places'),
+                        href: rsgpBlockData.createUrl + '&grw_feed_id=' + attributes.id,
                         disabled: !chosen,
                         target: '_blank'
                     }
                 ),
-                grwBlockData.manage && el(
+                rsgpBlockData.manage && el(
                     Button,
                     {
-                        text: __('Create new reviews widget', 'widget-google-reviews'),
-                        href: grwBlockData.createUrl,
+                        text: __('Create new reviews widget', 'reviews-showcase-google-places'),
+                        href: rsgpBlockData.createUrl,
                         target: '_blank'
                     }
                 )
@@ -88,7 +88,13 @@
         save: function() {
             return null;
         }
-    });
+    };
+
+    blocks.registerBlockType('reviews-showcase-google-places/reviews', settings);
+    // Pages saved before the rename hold the old block name. It keeps showing and editing, and is left out of the inserter.
+    if (rsgpBlockData.legacy) {
+        blocks.registerBlockType('widget-google-reviews/reviews', Object.assign({}, settings, {supports: {inserter: false}}));
+    }
 }(
     window.wp.blocks,
     window.wp.blockEditor,

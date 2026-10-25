@@ -1,10 +1,10 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 class Post_Types {
 
-    const FEED_POST_TYPE = 'grw_feed';
+    const FEED_POST_TYPE = 'rsgp_feed';
 
     public function register() {
         add_action('init', array($this, 'register_post_types'));
@@ -99,22 +99,22 @@ class Post_Types {
     }
 
     public function trash($ID) {
-        $feed_ids = get_option('grw_feed_ids');
+        $feed_ids = get_option('rsgp_feed_ids');
         if (!empty($feed_ids)) {
             $ids = explode(",", $feed_ids);
             if (in_array($ID, $ids)) {
                 $ids = array_diff($ids, [$ID]);
-                update_option('grw_feed_ids', implode(",", $ids));
+                update_option('rsgp_feed_ids', implode(",", $ids));
             }
         }
     }
 
     public function publish($ID) {
-        $feed_ids = get_option('grw_feed_ids');
+        $feed_ids = get_option('rsgp_feed_ids');
         $ids = empty($feed_ids) ? array($ID) : explode(",", $feed_ids);
         if (!in_array($ID, $ids)) {
             array_push($ids, $ID);
         }
-        update_option('grw_feed_ids', implode(",", $ids));
+        update_option('rsgp_feed_ids', implode(",", $ids));
     }
 }

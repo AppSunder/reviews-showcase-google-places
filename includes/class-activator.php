@@ -1,10 +1,10 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Database;
-use WP_Rplg_Google_Reviews\Includes\Core\Place_Settings;
+use RSGP\Includes\Core\Database;
+use RSGP\Includes\Core\Place_Settings;
 
 class Activator {
 
@@ -16,33 +16,32 @@ class Activator {
 
     public function options() {
         return array(
-            'grw_version',
-            'grw_active',
-            'grw_async_css',
-            'grw_freq_revs_upd',
-            'grw_google_api_key',
-            'grw_gpa_old',
-            'grw_google_api_error',
-            'grw_language',
-            'grw_activation_time',
-            'grw_debug_mode',
-            'grw_feed_ids',
-            'grw_do_activation',
-            'grw_demand_assets',
-            'grw_revupd_cron',
-            'grw_revupd_cron_timeout',
-            'grw_revupd_cron_log',
-            'grw_revupd_cron_last',
-            'grw_save_log',
-            'grw_debug_refresh',
-            'grw_notice_msg',
-            'grw_notice_type',
-            'grw_rev_notice_hide',
-            'grw_last_error',
-            'rplg_rev_notice_show',
-            'grw_inlinecss',
-            'grw_rucss_safelist',
-            'grw_badge_id',
+            'rsgp_version',
+            'rsgp_active',
+            'rsgp_async_css',
+            'rsgp_freq_revs_upd',
+            'rsgp_google_api_key',
+            'rsgp_gpa_old',
+            'rsgp_google_api_error',
+            'rsgp_language',
+            'rsgp_activation_time',
+            'rsgp_debug_mode',
+            'rsgp_feed_ids',
+            'rsgp_do_activation',
+            'rsgp_demand_assets',
+            'rsgp_revupd_cron',
+            'rsgp_revupd_cron_timeout',
+            'rsgp_revupd_cron_log',
+            'rsgp_revupd_cron_last',
+            'rsgp_save_log',
+            'rsgp_debug_refresh',
+            'rsgp_notice_msg',
+            'rsgp_notice_type',
+            'rsgp_rev_notice_hide',
+            'rsgp_last_error',
+            'rsgp_inlinecss',
+            'rsgp_rucss_safelist',
+            'rsgp_badge_id',
         );
     }
 
@@ -57,7 +56,7 @@ class Activator {
     }
 
     public function check_version() {
-        if (version_compare(get_option('grw_version'), GRW_VERSION, '<')) {
+        if (version_compare(get_option('rsgp_version'), RSGP_SCHEMA_VERSION, '<')) {
             $this->activate();
         }
     }
@@ -89,25 +88,28 @@ class Activator {
     }
 
     private function activate_single_site() {
-        $current_version     = GRW_VERSION;
-        $last_active_version = get_option('grw_version');
+        // An update that is activated rather than loaded must carry the old settings over before the defaults below are written.
+        Migration::maybe_run();
+
+        $current_version     = RSGP_SCHEMA_VERSION;
+        $last_active_version = get_option('rsgp_version');
 
         if (empty($last_active_version)) {
             $this->first_install();
-            update_option('grw_version', $current_version);
-            update_option('grw_revupd_cron', '1');
+            update_option('rsgp_version', $current_version);
+            update_option('rsgp_revupd_cron', '1');
         } elseif ($last_active_version !== $current_version) {
             $this->exist_install($last_active_version);
-            update_option('grw_version', $current_version);
-            add_option('grw_revupd_cron', '1');
+            update_option('rsgp_version', $current_version);
+            add_option('rsgp_revupd_cron', '1');
         }
     }
 
     private function first_install() {
         $this->database->create();
 
-        add_option('grw_active', '1');
-        add_option('grw_google_api_key', '');
+        add_option('rsgp_active', '1');
+        add_option('rsgp_google_api_key', '');
     }
 
     private function exist_install($last_active_version) {
@@ -180,11 +182,11 @@ class Activator {
         }
 
         if (version_compare($last_active_version, '6.9.4.1', '<')) {
-            update_option('grw_debug_mode', '0');
+            update_option('rsgp_debug_mode', '0');
         }
 
         if (version_compare($last_active_version, '6.9.5', '<')) {
-            delete_option('grw_inlinecss_off');
+            delete_option('rsgp_inlinecss_off');
         }
 
         if (version_compare($last_active_version, '6.9.7', '<')) {
@@ -244,7 +246,7 @@ class Activator {
         }
 
         if (!empty($wpdb->last_error)) {
-            update_option('grw_last_error', time() . ': ' . $wpdb->last_error);
+            update_option('rsgp_last_error', time() . ': ' . $wpdb->last_error);
         }
     }
 
@@ -433,13 +435,13 @@ class Activator {
         }
 
         if (count($last_error) > 0) {
-            update_option('grw_last_error', time() . ': ' . implode("; ", $last_error));
+            update_option('rsgp_last_error', time() . ': ' . implode("; ", $last_error));
         }
     }
 
     private function is_multisite_flag() {
         if (!is_multisite()) return false;
-        return get_option('grw_is_multisite') == '1';
+        return get_option('rsgp_is_multisite') == '1';
     }
 
 }

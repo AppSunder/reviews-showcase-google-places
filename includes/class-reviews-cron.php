@@ -1,11 +1,11 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Utils;
-use WP_Rplg_Google_Reviews\Includes\Core\Place_Settings;
+use RSGP\Includes\Core\Core;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Google_Utils;
+use RSGP\Includes\Core\Place_Settings;
 
 class Reviews_Cron {
 
@@ -19,19 +19,19 @@ class Reviews_Cron {
 
     public function register() {
         add_filter('cron_schedules', array($this, 'add_schedules'));
-        add_action('grw_revupd_schedule', array($this, 'update_schedule'));
+        add_action('rsgp_revupd_schedule', array($this, 'update_schedule'));
 
         $this->activate();
     }
 
     public function activate() {
-        $revupd_cron = get_option('grw_revupd_cron');
-        $next_cron_run = wp_next_scheduled('grw_revupd_schedule');
+        $revupd_cron = get_option('rsgp_revupd_cron');
+        $next_cron_run = wp_next_scheduled('rsgp_revupd_schedule');
 
         if ($revupd_cron !== '0' && !$next_cron_run) {
             $start_at = wp_rand(0, 60 * 60 * 12);
-            $freq = get_option('grw_freq_revs_upd', 'daily');
-            wp_schedule_event(time(), $freq, 'grw_revupd_schedule');
+            $freq = get_option('rsgp_freq_revs_upd', 'daily');
+            wp_schedule_event(time(), $freq, 'rsgp_revupd_schedule');
         }
     }
 
@@ -62,7 +62,7 @@ class Reviews_Cron {
         $widgets = Core::place_connections();
 
         // The places in id order, starting after the one the last run ended on; a denied answer stops the run before that place is marked, so it goes first next time.
-        foreach ($this->dao->places_from((int) get_option('grw_revupd_cron_last')) as $place) {
+        foreach ($this->dao->places_from((int) get_option('rsgp_revupd_cron_last')) as $place) {
             $own = isset($widgets[$place->place_id]) ? $widgets[$place->place_id] : array('feeds' => array(), 'conns' => array());
 
             if (Place_Settings::refresh($place, $own['conns'])) {
@@ -83,14 +83,14 @@ class Reviews_Cron {
                     $res = $this->google_utils->refresh($place, $lang, $local_img);
                     if ($res === null) break 2;
                     if (!empty($res['result']['denied'])) {
-                        $denied = get_option('grw_google_api_error');
+                        $denied = get_option('rsgp_google_api_error');
                         break 2;
                     }
                 }
                 if ($res !== null) {
                     array_push($place_ids, $place->id);
                     foreach ($own['feeds'] as $id) {
-                        delete_transient('grw_feed_' . GRW_VERSION . '_' . $id . '_reviews');
+                        delete_transient('rsgp_feed_' . RSGP_VERSION . '_' . $id . '_reviews');
                     }
                 }
             }
@@ -103,22 +103,22 @@ class Reviews_Cron {
             }
         }
 
-        if ($last) update_option('grw_revupd_cron_last', $last);
+        if ($last) update_option('rsgp_revupd_cron_last', $last);
 
         // Log information
         $now = floor(microtime(true) * 1000);
         if ($denied) {
-            $last_error = get_option('grw_last_error', '');
-            update_option('grw_last_error', ($last_error ? $last_error : $now . ': ') . 'Reviews cron stopped, Google ' . str_replace("\n", ', ', $denied) . '; ');
+            $last_error = get_option('rsgp_last_error', '');
+            update_option('rsgp_last_error', ($last_error ? $last_error : $now . ': ') . 'Reviews cron stopped, Google ' . str_replace("\n", ', ', $denied) . '; ');
         }
-        update_option('grw_revupd_cron_log', 'Executed at ' . $now . ' in ' . $end_time . 'ms for places: ' . implode(", ", $place_ids));
+        update_option('rsgp_revupd_cron_log', 'Executed at ' . $now . ' in ' . $end_time . 'ms for places: ' . implode(", ", $place_ids));
     }
 
     public function deactivate() {
-        $next_scheduled = wp_next_scheduled('grw_revupd_schedule');
+        $next_scheduled = wp_next_scheduled('rsgp_revupd_schedule');
         if ($next_scheduled) {
-            wp_unschedule_event($next_scheduled, 'grw_revupd_schedule');
-            update_option('grw_revupd_cron_timeout', '');
+            wp_unschedule_event($next_scheduled, 'rsgp_revupd_schedule');
+            update_option('rsgp_revupd_cron_timeout', '');
         }
     }
 }

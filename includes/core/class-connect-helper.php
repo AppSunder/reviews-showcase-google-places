@@ -1,5 +1,5 @@
 <?php
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Connect_Helper {
 
@@ -62,10 +62,10 @@ class Connect_Helper {
     }
 
     private function log_error($message) {
-        $opt = get_option('grw_last_error', '');
+        $opt = get_option('rsgp_last_error', '');
         if (empty($opt)) {
             $opt = floor(microtime(true) * 1000) . ': ';
         }
-        update_option('grw_last_error', $opt . $message . '; ');
+        update_option('rsgp_last_error', $opt . $message . '; ');
     }
 }

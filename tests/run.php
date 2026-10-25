@@ -4,10 +4,10 @@
 
 require __DIR__ . '/bootstrap.php';
 
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Api_New;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Http;
-use WP_Rplg_Google_Reviews\Includes\Core\Connect_Helper;
+use RSGP\Includes\Core\Google_Api_New;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Google_Http;
+use RSGP\Includes\Core\Connect_Helper;
 
 $failures = array();
 $todos = array();
@@ -76,8 +76,8 @@ test('Places (New) error from Google is reported, not swallowed', function () {
 test('No outgoing request goes to RichPlugins or other vendor hosts', function () {
     // Runs the whole plugin source, so a stray phone-home call in any file fails this.
     $banned = array('richplugins', 'reviewsplugin', 'widgetpack', 'ip6.me', 'checkconn', 'Rich Showcase');
-    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
-    $files = array(GRW_PLUGIN_PATH . 'grw.php');
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
+    $files = array(RSGP_PLUGIN_PATH . 'grw.php');
     foreach ($iter as $file) {
         if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
             $files[] = $file->getPathname();
@@ -92,19 +92,19 @@ test('No outgoing request goes to RichPlugins or other vendor hosts', function (
 });
 
 test('Shipped assets are loaded from this plugin, not a vendor CDN', function () {
-    $code = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-assets.php');
+    $code = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-assets.php');
     check(strpos($code, 'cdn.reviewsplugin.com') === false, 'class-assets.php still loads from the vendor CDN');
     check(strpos($code, 'https:') === false, 'class-assets.php still has a remote asset branch');
 });
 
 test('Plugin header names this plugin, not the upstream', function () {
-    $head = file_get_contents(GRW_PLUGIN_PATH . 'grw.php');
+    $head = file_get_contents(RSGP_PLUGIN_PATH . 'grw.php');
     check(strpos($head, 'Plugin Name: Reviews Showcase for Google Places') !== false, 'plugin name header is wrong');
     check(strpos($head, 'Text Domain: reviews-showcase-google-places') !== false, 'text domain is wrong');
 });
 
 test('Every translated string uses the new text domain', function () {
-    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
     foreach ($iter as $file) {
         if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
             $code = file_get_contents($file->getPathname());
@@ -115,8 +115,8 @@ test('Every translated string uses the new text domain', function () {
 
 test('Shipped JavaScript and CSS reference no vendor hosts', function () {
     $banned = array('richplugins', 'reviewsplugin', 'widgetpack', 'ip6.me', 'checkconn');
-    foreach (array('assets/src', 'assets/7.2') as $dir) {
-        $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . $dir));
+    foreach (array('assets/src', 'assets/dist') as $dir) {
+        $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . $dir));
         foreach ($iter as $file) {
             if (!$file->isFile() || !preg_match('/\.(js|css)$/', $file->getFilename())) {
                 continue;
@@ -138,9 +138,10 @@ test('Shipped JavaScript and CSS reference no vendor hosts', function () {
 
 test('Removed classes and the auth code are not referenced anywhere', function () {
     $gone = array('Admin_Rev', 'Admin_Tophead', 'Admin_Rateus_Ajax', 'Admin_Deactivate', 'grw_auth_code', 'is_playground', 'random_str');
-    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
     foreach ($iter as $file) {
-        if ($file->isFile() && substr($file->getFilename(), -4) === '.php') {
+        // The migration names the old option it deliberately does not copy.
+        if ($file->isFile() && substr($file->getFilename(), -4) === '.php' && $file->getFilename() !== 'class-migration.php') {
             $code = file_get_contents($file->getPathname());
             foreach ($gone as $name) {
                 check(strpos($code, $name) === false, basename($file->getFilename()) . " still references $name");
@@ -150,21 +151,21 @@ test('Removed classes and the auth code are not referenced anywhere', function (
 });
 
 test('The vendored rpi library loads as its own script, before our code', function () {
-    $assets = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-assets.php');
-    check(strpos($assets, "'grw-rpi-admin-js'") !== false, 'admin vendor script is not registered');
-    check(strpos($assets, "'grw-rpi-public-js'") !== false, 'public vendor script is not registered');
-    check(strpos($assets, "wp_enqueue_script('grw-rpi-admin-js');\n        wp_enqueue_script('grw-admin-main-js');") !== false, 'admin vendor is not enqueued before admin code');
-    check(strpos($assets, "wp_enqueue_script('grw-rpi-public-js');\n        wp_enqueue_script('grw-public-main-js');") !== false, 'public vendor is not enqueued before public code');
+    $assets = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-assets.php');
+    check(strpos($assets, "'rsgp-rpi-admin-js'") !== false, 'admin vendor script is not registered');
+    check(strpos($assets, "'rsgp-rpi-public-js'") !== false, 'public vendor script is not registered');
+    check(strpos($assets, "wp_enqueue_script('rsgp-rpi-admin-js');\n        wp_enqueue_script('rsgp-admin-main-js');") !== false, 'admin vendor is not enqueued before admin code');
+    check(strpos($assets, "wp_enqueue_script('rsgp-rpi-public-js');\n        wp_enqueue_script('rsgp-public-main-js');") !== false, 'public vendor is not enqueued before public code');
 });
 
 test('Built scripts match their sources and the vendored copies', function () {
     foreach (array('rpi-admin', 'rpi-public') as $name) {
-        $built = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/vendor/$name.js");
+        $built = file_get_contents(RSGP_PLUGIN_PATH . "assets/dist/vendor/$name.js");
         check(strpos($built, 'Copyright RichPlugins') !== false, "$name built vendor lost its copyright notice");
         check(strpos($built, 'rpi.') !== false && strlen($built) > 1000, "$name built vendor looks empty");
     }
     foreach (array('admin-main', 'public-main') as $name) {
-        $built = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/js/$name.js");
+        $built = file_get_contents(RSGP_PLUGIN_PATH . "assets/dist/js/$name.js");
         check(strpos($built, 'rpi.Toast=') === false && strpos($built, 'rpi.Slider=') === false, "$name.js still embeds the vendor library");
     }
 });
@@ -172,7 +173,7 @@ test('Built scripts match their sources and the vendored copies', function () {
 test('The vendored library calls no module it does not contain', function () {
     // rpi.View and rpi.Temp belong to the paid library; the free one never defined them.
     foreach (array('rpi-admin', 'rpi-public') as $name) {
-        $code = file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.js");
+        $code = file_get_contents(RSGP_PLUGIN_PATH . "assets/src/vendor/$name.js");
         foreach (array('rpi.View', 'rpi.Temp') as $missing) {
             check(strpos($code, $missing) === false, "$name.js still calls $missing");
         }
@@ -180,15 +181,15 @@ test('The vendored library calls no module it does not contain', function () {
 });
 
 test('Every plugin class file loads and declares its class', function () {
-    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH . 'includes'));
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
     foreach ($iter as $file) {
         $name = $file->getFilename();
         if (!$file->isFile() || strpos($name, 'class-') !== 0) {
             continue;
         }
-        $rel = substr($file->getPathname(), strlen(GRW_PLUGIN_PATH . 'includes/'));
+        $rel = substr($file->getPathname(), strlen(RSGP_PLUGIN_PATH . 'includes/'));
         $parts = explode('/', dirname($rel));
-        $ns = 'WP_Rplg_Google_Reviews\\Includes';
+        $ns = 'RSGP\\Includes';
         foreach ($parts as $part) {
             if ($part !== '.') {
                 $ns .= '\\' . str_replace(' ', '_', ucwords(str_replace('-', ' ', $part)));
@@ -203,19 +204,19 @@ test('Built stylesheets keep the right-to-left directives', function () {
     // The bubble tail is marked rtl:ignore upstream: its border sides must not flip in the RTL file.
     $rule = '/\.rpi-bubble:not\(:last-child\):after\{[^}]*border-right:/';
     foreach (array('public-main', 'public-main-rtl') as $name) {
-        $css = file_get_contents(GRW_PLUGIN_PATH . "assets/7.2/css/$name.css");
+        $css = file_get_contents(RSGP_PLUGIN_PATH . "assets/dist/css/$name.css");
         check(preg_match($rule, $css) === 1, "$name.css: the bubble tail border changed side");
     }
     foreach (array('rpi-admin', 'rpi-public') as $name) {
-        check(strpos(file_get_contents(GRW_PLUGIN_PATH . "assets/src/vendor/$name.css"), 'Copyright RichPlugins') !== false, "$name.css lost its copyright notice");
+        check(strpos(file_get_contents(RSGP_PLUGIN_PATH . "assets/src/vendor/$name.css"), 'Copyright RichPlugins') !== false, "$name.css lost its copyright notice");
     }
     foreach (array('admin-main', 'public-main') as $name) {
-        check(filesize(GRW_PLUGIN_PATH . "assets/7.2/css/$name.css") > 1000 && filesize(GRW_PLUGIN_PATH . "assets/7.2/css/$name-rtl.css") > 1000, "$name css or rtl file is missing or empty");
+        check(filesize(RSGP_PLUGIN_PATH . "assets/dist/css/$name.css") > 1000 && filesize(RSGP_PLUGIN_PATH . "assets/dist/css/$name-rtl.css") > 1000, "$name css or rtl file is missing or empty");
     }
 });
 
 test('Minimum stars: reads clamp to 2 to 5, the admin list and the default show everything', function () {
-    $core = 'WP_Rplg_Google_Reviews\\Includes\\Core\\Core';
+    $core = 'RSGP\\Includes\\Core\\Core';
     $opt = function ($v) { $o = new stdClass(); if ($v !== null) $o->min_rating = $v; return $o; };
     check($core::min_rating($opt(null)) === 0, 'unset should mean all reviews');
     check($core::min_rating($opt('')) === 0, 'empty should mean all reviews');
@@ -227,33 +228,33 @@ test('Minimum stars: reads clamp to 2 to 5, the admin list and the default show 
 });
 
 test('Minimum stars is applied when reviews are read, never when they are saved', function () {
-    $core = file_get_contents(GRW_PLUGIN_PATH . 'includes/core/class-core.php');
+    $core = file_get_contents(RSGP_PLUGIN_PATH . 'includes/core/class-core.php');
     check(strpos($core, "AND r.rating >= %d") !== false, 'the read query has no rating filter');
     check(strpos($core, "'min_rating'                => ''") !== false, 'min_rating has no default option');
     foreach (array('includes/core/class-google-dao.php', 'includes/core/class-google-api-new.php', 'includes/core/class-google-api-old.php', 'includes/class-reviews-cron.php') as $file) {
-        $code = file_get_contents(GRW_PLUGIN_PATH . $file);
+        $code = file_get_contents(RSGP_PLUGIN_PATH . $file);
         check(strpos($code, 'min_rating') === false, "$file must not filter what it stores");
     }
-    $theme = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-plugin-theme.php');
+    $theme = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin-theme.php');
     check(substr_count($theme, "'min_rating'") === 2, 'min_rating must be a saved widget key and survive a design change');
-    $ui = file_get_contents(GRW_PLUGIN_PATH . 'assets/src/js/admin-themes.js');
+    $ui = file_get_contents(RSGP_PLUGIN_PATH . 'assets/src/js/admin-themes.js');
     check(strpos($ui, "key: 'min_rating'") !== false && strpos($ui, "'5 stars only'") !== false, 'the builder has no minimum stars dropdown');
-    $built = file_get_contents(GRW_PLUGIN_PATH . 'assets/7.2/js/admin-main.js');
+    $built = file_get_contents(RSGP_PLUGIN_PATH . 'assets/dist/js/admin-main.js');
     check(strpos($built, 'min_rating') !== false, 'the built admin script does not have the minimum stars control; run npm run build');
 });
 
 test('No Google API key or other secret is shipped', function () {
-    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(GRW_PLUGIN_PATH, FilesystemIterator::SKIP_DOTS));
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH, FilesystemIterator::SKIP_DOTS));
     foreach ($iter as $file) {
         $path = $file->getPathname();
         if (!$file->isFile() || strpos($path, '/node_modules/') !== false || strpos($path, '/.git/') !== false || strpos($path, '/tests/') !== false || preg_match('/\.(png|jpg|gif|webp|mo|svg)$/', $path)) {
             continue;
         }
         $code = file_get_contents($path);
-        check(preg_match('/AIza[0-9A-Za-z_-]{20,}/', $code) !== 1, substr($path, strlen(GRW_PLUGIN_PATH)) . ' contains a Google API key');
-        check(preg_match('/(BEGIN (RSA |OPENSSH )?PRIVATE KEY|xkeysib-|ghp_[0-9A-Za-z]{20,}|gho_[0-9A-Za-z]{20,})/', $code) !== 1, substr($path, strlen(GRW_PLUGIN_PATH)) . ' contains a secret');
+        check(preg_match('/AIza[0-9A-Za-z_-]{20,}/', $code) !== 1, substr($path, strlen(RSGP_PLUGIN_PATH)) . ' contains a Google API key');
+        check(preg_match('/(BEGIN (RSA |OPENSSH )?PRIVATE KEY|xkeysib-|ghp_[0-9A-Za-z]{20,}|gho_[0-9A-Za-z]{20,})/', $code) !== 1, substr($path, strlen(RSGP_PLUGIN_PATH)) . ' contains a secret');
     }
-    check(strpos(file_get_contents(GRW_PLUGIN_PATH . 'includes/class-activator.php'), "add_option('grw_google_api_key', '')") !== false, 'the API key option must default to empty');
+    check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-activator.php'), "add_option('rsgp_google_api_key', '')") !== false, 'the API key option must default to empty');
 });
 
 test('Minimum stars: the read query binds every placeholder in order', function () {
@@ -272,7 +273,7 @@ test('Minimum stars: the read query binds every placeholder in order', function 
         public function get_results($sql) { $this->sql = $sql; return array(); }
     };
     $GLOBALS['wpdb'] = $db;
-    $core = (new ReflectionClass('WP_Rplg_Google_Reviews\\Includes\\Core\\Core'))->newInstanceWithoutConstructor();
+    $core = (new ReflectionClass('RSGP\\Includes\\Core\\Core'))->newInstanceWithoutConstructor();
     $m = new ReflectionMethod($core, 'fetch_reviews');
     $m->setAccessible(true);
 
@@ -290,9 +291,9 @@ test('Minimum stars: the read query binds every placeholder in order', function 
 });
 
 test('Settings forms: each submitted action needs the nonce its own form carries', function () {
-    $m = new ReflectionMethod('WP_Rplg_Google_Reviews\\Includes\\Settings_Save', 'check_nonce');
+    $m = new ReflectionMethod('RSGP\\Includes\\Settings_Save', 'check_nonce');
     $m->setAccessible(true);
-    $obj = (new ReflectionClass('WP_Rplg_Google_Reviews\\Includes\\Settings_Save'))->newInstanceWithoutConstructor();
+    $obj = (new ReflectionClass('RSGP\\Includes\\Settings_Save'))->newInstanceWithoutConstructor();
     $run = function (array $post) use ($m, $obj) {
         $_POST = $post;
         try { return $m->invoke($obj); } catch (RuntimeException $e) { return 'rejected'; } finally { $_POST = array(); }
@@ -304,7 +305,7 @@ test('Settings forms: each submitted action needs the nonce its own form carries
     check($run(array('reset_all' => '1', 'grw-form_nonce_save' => 'ok')) === 'rejected', 'a valid nonce for one form must not authorize another form\'s action');
     check($run(array('reset_all' => '1')) === 'rejected', 'an action without any nonce must be rejected');
     // Every action the handler accepts has a form that sends its nonce.
-    $forms = file_get_contents(GRW_PLUGIN_PATH . 'includes/class-plugin-settings.php') . file_get_contents(GRW_PLUGIN_PATH . 'includes/page-setting-advance.php');
+    $forms = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin-settings.php') . file_get_contents(RSGP_PLUGIN_PATH . 'includes/page-setting-advance.php');
     foreach (array('active', 'save', 'create_db', 'reset_all', 'debug_mode', 'update_db', 'del_dup_revs', 'revupd_cron') as $name) {
         check(strpos($forms, "'grw-form_nonce_$name'") !== false, "no form sends the $name nonce");
     }
@@ -313,17 +314,105 @@ test('Settings forms: each submitted action needs the nonce its own form carries
 test('Brand images are the plugin\'s own', function () {
     // The upstream logo carried Google's mark; the replacements are drawn by scripts/make-brand.py.
     foreach (array('assets/img/logo.png', 'assets/img/menu_icon.png') as $gone) {
-        check(!file_exists(GRW_PLUGIN_PATH . $gone), "$gone should have been replaced");
+        check(!file_exists(RSGP_PLUGIN_PATH . $gone), "$gone should have been replaced");
     }
     foreach (array('assets/img/menu_icon.svg', 'assets/img/gmblogo.svg', 'assets/img/guest.png', '.wordpress-org/icon.svg', '.wordpress-org/icon-128x128.png', '.wordpress-org/icon-256x256.png', '.wordpress-org/banner-772x250.png', '.wordpress-org/banner-1544x500.png') as $file) {
-        check(is_file(GRW_PLUGIN_PATH . $file) && filesize(GRW_PLUGIN_PATH . $file) > 100, "$file is missing");
+        check(is_file(RSGP_PLUGIN_PATH . $file) && filesize(RSGP_PLUGIN_PATH . $file) > 100, "$file is missing");
     }
     $sizes = array('icon-128x128.png' => array(128, 128), 'icon-256x256.png' => array(256, 256), 'banner-772x250.png' => array(772, 250), 'banner-1544x500.png' => array(1544, 500));
     foreach ($sizes as $file => $want) {
-        $got = getimagesize(GRW_PLUGIN_PATH . '.wordpress-org/' . $file);
+        $got = getimagesize(RSGP_PLUGIN_PATH . '.wordpress-org/' . $file);
         check($got && $got[0] === $want[0] && $got[1] === $want[1], "$file must be {$want[0]}x{$want[1]}");
     }
-    check(strpos(file_get_contents(GRW_PLUGIN_PATH . 'includes/admin/class-admin-menu.php'), 'menu_icon.svg') !== false, 'the admin menu does not use the new icon');
+    check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'includes/admin/class-admin-menu.php'), 'menu_icon.svg') !== false, 'the admin menu does not use the new icon');
+});
+
+test('Migration: copies the old settings, moves the widgets, and never overwrites or deletes', function () {
+    // A small fake of the parts of $wpdb and the options API that the migration uses.
+    $GLOBALS['grw_options'] = array(
+        'grw_google_api_key' => 'KEY123', 'grw_active' => '1', 'grw_feed_ids' => '5327', 'grw_version' => '7.2', 'grw_do_activation' => '1',
+        'grw_save_log' => str_repeat('x', 50), 'rsgp_active' => 'kept-as-is', 'unrelated_option' => 'untouched',
+    );
+    $autoload = array('grw_save_log' => 'no');
+    $GLOBALS['wpdb'] = new class($autoload) {
+        public $options = 'wp_options', $posts = 'wp_posts', $moved = array();
+        private $autoload;
+        public function __construct($a) { $this->autoload = $a; }
+        public function esc_like($s) { return addcslashes($s, '_%\\'); }
+        public function prepare($sql, ...$args) { return array('sql' => $sql, 'args' => $args); }
+        public function get_results($q) {
+            $rows = array();
+            foreach (array_keys($GLOBALS['grw_options']) as $name) {
+                if (strpos($name, 'grw_') === 0) { $rows[] = (object) array('option_name' => $name, 'autoload' => $this->autoload[$name] ?? 'yes'); }
+            }
+            return $rows;
+        }
+        public function query($q) { $this->moved = $q['args']; return 1; }
+    };
+    $GLOBALS['grw_cleared'] = array();
+    $GLOBALS['grw_autoload_seen'] = array();
+
+    $report = RSGP\Includes\Migration::maybe_run();
+    $o = $GLOBALS['grw_options'];
+    check($o['rsgp_google_api_key'] === 'KEY123', 'the API key was not copied');
+    check($o['rsgp_feed_ids'] === '5327' && $o['rsgp_version'] === '7.2', 'the widget list or the schema version was not copied');
+    check($o['rsgp_active'] === 'kept-as-is', 'a value that already existed under the new name was overwritten');
+    check(!isset($o['rsgp_do_activation']), 'a one-shot activation flag must not be copied');
+    check($o['grw_google_api_key'] === 'KEY123' && $o['grw_active'] === '1', 'the old options must stay in place');
+    check(!isset($o['rsgp_unrelated_option']) && $o['unrelated_option'] === 'untouched', 'an option outside the plugin was touched');
+    check(($GLOBALS['grw_autoload_seen']['rsgp_save_log'] ?? '') === 'no', 'a log kept out of autoload was loaded on every page after the copy');
+    check($GLOBALS['wpdb']->moved === array('rsgp_feed', 'grw_feed'), 'the widgets were not moved to the new post type');
+    check($GLOBALS['grw_cleared'] === array('grw_revupd_schedule'), 'the old refresh schedule was not cleared');
+    check(($o['rsgp_prefix_migrated'] ?? '') === RSGP_VERSION, 'the done flag was not written last');
+
+    // A second load does nothing at all.
+    $GLOBALS['wpdb']->moved = array();
+    $before = $GLOBALS['grw_options'];
+    RSGP\Includes\Migration::maybe_run();
+    check($GLOBALS['grw_options'] === $before && $GLOBALS['wpdb']->moved === array(), 'a second run changed something');
+    unset($GLOBALS['wpdb']);
+});
+
+test('Names: the new prefix is used, and the old tags and block stay registered', function () {
+    $shortcode = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-feed-shortcode.php');
+    check(strpos($shortcode, "const TAG        = 'rsgp_reviews'") !== false, 'the new shortcode tag is missing');
+    check(strpos($shortcode, "const LEGACY_TAG = 'grw'") !== false && strpos($shortcode, 'add_shortcode(self::LEGACY_TAG') !== false, 'the old [grw] tag must keep working');
+    $block = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-feed-block.php');
+    check(strpos($block, "register_block_type('widget-google-reviews/reviews'") !== false, 'the old block name is no longer registered in PHP');
+    $js = file_get_contents(RSGP_PLUGIN_PATH . 'build/index.js');
+    check(strpos($js, "'reviews-showcase-google-places/reviews'") !== false && strpos($js, "'widget-google-reviews/reviews'") !== false, 'the editor script must register the new and the old block name');
+    $meta = json_decode(file_get_contents(RSGP_PLUGIN_PATH . 'block.json'), true);
+    check($meta['name'] === 'reviews-showcase-google-places/reviews', 'block.json should carry the new name');
+    check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin-step-page.php'), "wp:widget-google-reviews/reviews") !== false, 'pages with the old block must still be found');
+    // The old names are only kept where they are meant to be: the nonce and query names, ajax actions, the old widget, and method names.
+    $kept = array('wpnonce', 'nonce', 'block', 'tab', 'feed_id', 'place_id', 'view', 'notice', 'settings_save', 'widget', 'enabled', 'posts', 'post',
+        'debug_msg', 'debug_info', 'theme', 'shortcode', 'unseen', 'badge_global', 'badges', 'hide', 'reviews', 'anchor', 'rating_label', 'aria_label',
+        'place', 'place_reviews', 'place_review', 'slider_review', 'powered', 'image', 'overview_ajax', 'hide_review', 'connect_google', 'place_autocomplete',
+        'badge_save', 'get_place', 'delete_place', 'place_settings', 'feeds', 'theme_data', 'theme_preview', 'theme_save', 'theme_page');
+    $iter = new RecursiveIteratorIterator(new RecursiveDirectoryIterator(RSGP_PLUGIN_PATH . 'includes'));
+    foreach ($iter as $file) {
+        if (!$file->isFile() || substr($file->getFilename(), -4) !== '.php') continue;
+        $name = $file->getFilename();
+        if ($name === 'class-migration.php') continue;
+        $code = preg_replace('~/\*.*?\*/|//[^\n]*~s', '', file_get_contents($file->getPathname()));
+        preg_match_all('/\b(?:GRW|WP_Rplg)[A-Za-z_]*\b/', $code, $m);
+        foreach (array_unique($m[0]) as $bad) {
+            if ($bad !== 'GRW_VERSION') check(false, "$name still has the old name $bad");
+        }
+        preg_match_all('/\bgrw_([a-z_]+)\b/', $code, $m);
+        foreach (array_unique($m[1]) as $rest) {
+            check(in_array($rest, $kept, true), "$name has grw_$rest, which looks like a stored name that was not renamed");
+        }
+    }
+});
+
+test('Old widget list bookmarks are redirected, and the migration runs before anything reads an option', function () {
+    $plugin = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin.php');
+    check(strpos($plugin, 'Migration::OLD_POST_TYPE') !== false && strpos($plugin, "add_query_arg('post_type', Migration::NEW_POST_TYPE)") !== false, 'the old widget list URL is not redirected');
+    $services = substr($plugin, strpos($plugin, 'public function register_services()'));
+    check(strpos($services, 'Migration::maybe_run();') !== false && strpos($services, 'Migration::maybe_run();') < strpos($services, 'new Database()'), 'the migration must run first in register_services()');
+    $activator = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-activator.php');
+    check(strpos($activator, 'Migration::maybe_run();') < strpos($activator, "add_option('rsgp_active', '1')"), 'activation would write defaults before the old settings are copied');
 });
 
 // The remaining report.

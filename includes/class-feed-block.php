@@ -1,12 +1,12 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
 class Feed_Block {
 
-    static $name = 'grw-reviews-block';
+    static $name = 'rsgp-reviews-block';
 
     private $core;
     private $view;
@@ -37,11 +37,11 @@ class Feed_Block {
     }
 
     public function enqueue_assets() {
-        $assets = require(GRW_PLUGIN_PATH . 'build/index.asset.php');
+        $assets = require(RSGP_PLUGIN_PATH . 'build/index.asset.php');
 
         wp_register_script(
             self::$name,
-            plugins_url('build/index.js', GRW_PLUGIN_FILE),
+            plugins_url('build/index.js', RSGP_PLUGIN_FILE),
             $assets['dependencies'],
             $this->assets->version(),
             true
@@ -50,11 +50,13 @@ class Feed_Block {
 
         wp_localize_script(
             self::$name,
-            'grwBlockData',
+            'rsgpBlockData',
             array(
                 'feeds' => $this->feed_deserializer->get_all_feeds_short(),
                 'createUrl' => admin_url('admin.php?page=grw-widget'),
                 'manage' => current_user_can('manage_options'),
+                // The block's old name, kept so saved pages still open in the editor; off when the original plugin is active and owns it.
+                'legacy' => !defined('GRW_VERSION'),
                 'ajax' => admin_url('admin-ajax.php', 'relative'),
                 'nonce' => wp_create_nonce('grw_block')
             )
@@ -64,11 +66,24 @@ class Feed_Block {
     }
 
     public function register_block() {
-        register_block_type(GRW_PLUGIN_PATH, [
+        register_block_type(RSGP_PLUGIN_PATH, [
             'editor_script'   => self::$name,
             'render_callback' => [$this, 'render'],
             'attributes'      => ['id' => ['type' => 'string']]
         ]);
+
+        // Pages saved before the rename hold the old block name; it keeps rendering, and is left out of the inserter.
+        if (!defined('GRW_VERSION')) {
+            register_block_type('widget-google-reviews/reviews', [
+                'api_version'     => 3,
+                'title'           => 'Google Reviews Block',
+                'category'        => 'widgets',
+                'editor_script'   => self::$name,
+                'render_callback' => [$this, 'render'],
+                'attributes'      => ['id' => ['type' => 'string']],
+                'supports'        => ['inserter' => false]
+            ]);
+        }
     }
 
     public function register_category($cats) {
@@ -76,15 +91,15 @@ class Feed_Block {
     }
 
     public function render($atts) {
-        if (get_option('grw_active') !== '0' && !empty($atts['id'])) {
+        if (get_option('rsgp_active') !== '0' && !empty($atts['id'])) {
 
             $feed = $this->feed_deserializer->get_feed($atts['id']);
             if (!$feed) {
                 return null;
             }
 
-            $grw_demand_assets = get_option('grw_demand_assets');
-            if ($grw_demand_assets || $grw_demand_assets == 'true') {
+            $rsgp_demand_assets = get_option('rsgp_demand_assets');
+            if ($rsgp_demand_assets || $rsgp_demand_assets == 'true') {
                 $this->assets->enqueue_public_styles();
                 $this->assets->enqueue_public_scripts();
             }

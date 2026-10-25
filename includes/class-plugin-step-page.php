@@ -1,11 +1,11 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the input readers are only called from handlers that call guard() first; the GET values only choose which admin screen to show
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
-use WP_Rplg_Google_Reviews\Includes\Core\Place_Settings;
+use RSGP\Includes\Core\Core;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Place_Settings;
 
 // The server half of admin-steps.js, shared by the theme and badge parts of the Create Widget page: places, connections, saving.
 abstract class Plugin_Step_Page {
@@ -29,7 +29,7 @@ abstract class Plugin_Step_Page {
         return $feed_id ? $this->feed_deserializer->get_feed($feed_id) : null;
     }
 
-    // What every step page passes to grw_steps(); $extra adds the page's own.
+    // What every step page passes to rsgp_steps(); $extra adds the page's own.
     protected function page_vars($feed, $extra = array()) {
         $content = $feed ? json_decode($feed->post_content) : null;
 
@@ -70,12 +70,12 @@ abstract class Plugin_Step_Page {
             'page'     => $feed ? self::page_of($feed->ID) : null,
             // What the Publish step offers: the block way where the block editor edits pages or posts, the Site Editor on a block theme, else a widget area.
             'editor'   => array('block' => use_block_editor_for_post_type('page') || use_block_editor_for_post_type('post'), 'blockTheme' => wp_is_block_theme(), 'widgets' => current_theme_supports('widgets')),
-            'hasKey'   => !empty(get_option('grw_google_api_key')),
+            'hasKey'   => !empty(get_option('rsgp_google_api_key')),
             'lang'     => strtolower(explode('_', get_locale())[0]),
             'nonce'    => wp_create_nonce('grw_wpnonce'),
             'widgets'  => admin_url('edit.php?post_type=' . Post_Types::FEED_POST_TYPE),
             'home'     => home_url('/'),
-            'blank'    => GRW_GOOGLE_BIZ,
+            'blank'    => RSGP_GOOGLE_BIZ,
                     ), $extra);
     }
 
@@ -100,7 +100,7 @@ abstract class Plugin_Step_Page {
     }
 
     protected static function block($feed_id) {
-        return '<!-- wp:widget-google-reviews/reviews {"id":"' . (int) $feed_id . '"} /-->';
+        return '<!-- wp:reviews-showcase-google-places/reviews {"id":"' . (int) $feed_id . '"} /-->';
     }
 
     // The page holding the widget (its block or shortcode), a live one first: title, links and whether it is live; null when there is none.
@@ -109,7 +109,9 @@ abstract class Plugin_Step_Page {
         global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finds the page holding a widget's block or shortcode, admin only and rare
         $page = $wpdb->get_row($wpdb->prepare(
-            "SELECT ID, post_status, post_title FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC LIMIT 1",
+            "SELECT ID, post_status, post_title FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC LIMIT 1",
+            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews id=' . (int) $feed_id . ']') . '%',
+            // Pages saved before the rename hold the old block name and the old tag.
             '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[grw id=' . (int) $feed_id . ']') . '%'
         ));
         if (!$page) return null;

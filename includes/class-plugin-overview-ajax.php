@@ -1,8 +1,8 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
 class Plugin_Overview_Ajax {
 

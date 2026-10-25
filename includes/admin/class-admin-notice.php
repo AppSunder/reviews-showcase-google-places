@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only picks a fixed notice text to display
 
-namespace WP_Rplg_Google_Reviews\Includes\Admin;
+namespace RSGP\Includes\Admin;
 
 class Admin_Notice {
 
@@ -52,13 +52,13 @@ class Admin_Notice {
         }
 
         if (doing_action('admin_notices') && $this->needs_repositioned()) {
-            add_action('grw_admin_notices', array($this, 'render_notices'));
+            add_action('rsgp_admin_notices', array($this, 'render_notices'));
             return;
         }
 
         ?>
-        <div class="notice notice-<?php echo esc_attr(get_option('grw_notice_type')); ?> is-dismissible">
-            <p><?php echo $this->notice_id != 'custom_msg' ? wp_kses_post(self::$plugin_notices[$this->notice_id]) : esc_html(get_option('grw_notice_msg')); ?></p>
+        <div class="notice notice-<?php echo esc_attr(get_option('rsgp_notice_type')); ?> is-dismissible">
+            <p><?php echo $this->notice_id != 'custom_msg' ? wp_kses_post(self::$plugin_notices[$this->notice_id]) : esc_html(get_option('rsgp_notice_msg')); ?></p>
         </div>
         <?php
 

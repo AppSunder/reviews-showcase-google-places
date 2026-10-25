@@ -1,10 +1,10 @@
-// Create Widget: every design of themes.json as the plugin draws it (grw_theme_data), on one step page with the badges (grw_badge_kit).
+// Create Widget: every design of themes.json as the plugin draws it (grw_theme_data), on one step page with the badges (rsgp_badge_kit).
 // A pick copies the design's options and variables into the widget; from then on the widget holds its own look.
-function grw_themes_page() {
+function rsgp_themes_page() {
     const root = document.getElementById('grw-themes');
     if (!root || !window.rpi || !rpi.Badge) return;
 
-    const V0 = JSON.parse(root.dataset.vars), C = V0.cards, M = GRW_MODEL, D = V0.defaults || {};
+    const V0 = JSON.parse(root.dataset.vars), C = V0.cards, M = RSGP_MODEL, D = V0.defaults || {};
     const BADGE_DEFAULTS = {badge_pos: D.badge_pos, badge_tone: D.badge_tone, badge_click: D.badge_click};
     const CFG = {themes: C.themes, shadows: C.shadows, legacy: C.legacy, badge: BADGE_DEFAULTS, designRows};
     const LAYOUTS = [['slider', 'Slider'], ['grid', 'Grid']];
@@ -29,7 +29,7 @@ function grw_themes_page() {
         host.innerHTML = html;
         if (ready) ready();
         host.querySelectorAll('script').forEach(s => { const n = document.createElement('script'); n.textContent = s.textContent; s.replaceWith(n); });
-        host.querySelectorAll('.wp-gr[data-exec="false"]').forEach(r => grw_init(r, r.dataset.layout));
+        host.querySelectorAll('.wp-gr[data-exec="false"]').forEach(r => rsgp_init(r, r.dataset.layout));
     }
 
     /* ------------------------------------------------------------ step 1 */
@@ -306,7 +306,7 @@ function grw_themes_page() {
             hiddenList = hidden;
             const was = popup();
             mount(stage, html);
-            if (was) { const p = stage.querySelector('.grw-popup'); if (p) grw_popup_open(stage.querySelector('.wp-gr'), p); else was.closest('.rpi-lightbox-wrap').querySelector('.rpi-x').click(); }
+            if (was) { const p = stage.querySelector('.grw-popup'); if (p) rsgp_popup_open(stage.querySelector('.wp-gr'), p); else was.closest('.rpi-lightbox-wrap').querySelector('.rpi-x').click(); }
             if (refocus) { const b = document.querySelector(':is(.grw-badge-stage, .rpi-lightbox-wrap) [data-id="' + refocus + '"] .grw-rv-hide'); refocus = null; if (b) b.focus({preventScroll: true}); }
             if (sync) sync();
         }, {admin: 1});
@@ -731,7 +731,7 @@ function grw_themes_page() {
     }
 
 
-    grw_steps(root, {
+    rsgp_steps(root, {
         noun: () => theme() ? state.options.view_mode : kit.noun(),
         pick: 'Select a design',
         previewTitle: () => theme() ? 'Widget preview' : kit.sticker() ? 'Sticker preview' : 'Badge preview',
@@ -749,7 +749,7 @@ function grw_themes_page() {
                 state.options = M.convert(state.options, CFG);
                 state.preset = Object.assign({}, state.options);
             }
-            kit = grw_badge_kit(W, () => state.data && state.data.badge, CFG);
+            kit = rsgp_badge_kit(W, () => state.data && state.data.badge, CFG);
             if (theme()) state.global = false;
             else kit.init();
         },
@@ -760,6 +760,6 @@ function grw_themes_page() {
     });
 }
 
-// public-main.js (grw_init) and badge.js are loaded after this file, so wait for the DOM.
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', grw_themes_page);
-else grw_themes_page();
+// public-main.js (rsgp_init) and badge.js are loaded after this file, so wait for the DOM.
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', rsgp_themes_page);
+else rsgp_themes_page();

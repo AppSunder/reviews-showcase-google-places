@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 // The card presets of 7.1.5 and 7.1.6, frozen: a widget saved then stores card_style and only what differs from its preset.
 // Generated from the 7.1.6 themes.json; never edited, never extended. Widgets saved since store their own layout and variables.

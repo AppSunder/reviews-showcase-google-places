@@ -1,7 +1,7 @@
 // The badge part of a step page. The plugin draws every badge (grw_theme_data, grw_theme_preview), as it draws it on the site;
 // badge.js then rotates the phrases. The badge's content is its rating_layout, which the step 2 toggles edit.
-function grw_badge_kit(W, data, cfg) {
-    const state = W.state, h = W.h, esc = W.esc, M = GRW_MODEL;
+function rsgp_badge_kit(W, data, cfg) {
+    const state = W.state, h = W.h, esc = W.esc, M = RSGP_MODEL;
 
     const DEFAULTS = cfg.badge;
     const TOP_RATED_NOTE = 'Top rated appears from a 4.5 rating and 10 reviews';
@@ -152,7 +152,7 @@ function grw_badge_kit(W, data, cfg) {
             // The lightbox moves the popup out of the root on the first open, so it is captured once here.
             const popup = (state.options.anonym_avatar ? data().popup_anonym : data().popup) || '';
             let popupEl = null;
-            const root = show(stage, html, !embed, popup ? () => grw_popup_open(root, popupEl) : null);
+            const root = show(stage, html, !embed, popup ? () => rsgp_popup_open(root, popupEl) : null);
             if (!root) return;
             root.insertAdjacentHTML('beforeend', popup);
             popupEl = root.querySelector('.grw-popup');

@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Admin;
+namespace RSGP\Includes\Admin;
 
 class Admin_Page {
 
@@ -31,7 +31,7 @@ class Admin_Page {
 
     public function render() {
         echo '<div class="grw-admin-page">';
-        do_action("grw_admin_page_{$this->menu_slug}");
+        do_action("rsgp_admin_page_{$this->menu_slug}");
         echo '</div>';
     }
 }

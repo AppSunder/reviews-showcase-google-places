@@ -42,8 +42,8 @@ if (!function_exists('esc_attr')) {
     function add_query_arg() { $a = func_get_args(); return is_array($a[0]) ? ($a[1] . '?' . http_build_query($a[0])) : ($a[2] . '?' . $a[0] . '=' . $a[1]); }
 }
 
-use WP_Rplg_Google_Reviews\Includes\View;
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\View;
+use RSGP\Includes\Core\Core;
 
 $biz = array((object) array('id' => 'ChIJtest', 'name' => 'Tom & Jerry\'s <Cafe> "Best"', 'url' => 'https://maps.google.com/?cid=1&x=<y>', 'photo' => 'https://example.com/p.jpg?a=1&b=2',
     'address' => '1 Main St', 'rating' => '4.8', 'review_count' => 1284, 'provider' => 'google'));

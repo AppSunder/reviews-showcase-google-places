@@ -1,11 +1,11 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- save_settings() and delete_place() call check_admin_referer() before reading any value
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
-use WP_Rplg_Google_Reviews\Includes\Core\Place_Settings;
+use RSGP\Includes\Core\Core;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Place_Settings;
 
 class Plugin_Places {
 
@@ -16,7 +16,7 @@ class Plugin_Places {
     }
 
     public function register() {
-        add_action('grw_admin_page_grw-places', array($this, 'render'));
+        add_action('rsgp_admin_page_grw-places', array($this, 'render'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_media'));
         add_action('wp_ajax_grw_delete_place', array($this, 'delete_place'));
         add_action('wp_ajax_grw_place_settings', array($this, 'save_settings'));
@@ -77,7 +77,7 @@ class Plugin_Places {
             return;
         }
 
-        $api_key = get_option('grw_google_api_key');
+        $api_key = get_option('rsgp_google_api_key');
         $widget_url = admin_url('admin.php?page=grw-widget');
         $widgets = Core::place_connections();
         wp_nonce_field('grw_wpnonce', 'grw_nonce');
@@ -120,7 +120,7 @@ class Plugin_Places {
                     <tr data-id="<?php echo esc_attr($place->id); ?>" data-pid="<?php echo esc_attr($place->place_id); ?>" data-url="<?php echo esc_attr((string) $place->map_url); ?>" data-conns="<?php echo esc_attr(wp_json_encode(array($pair))); ?>" data-name="<?php echo esc_attr($place->name); ?>" data-reviews="<?php echo esc_attr(number_format_i18n((int) $place->db_review_count)); ?>">
                         <td class="column-primary grw-col-place" data-colname="Place">
                             <div class="grw-place">
-                                <img src="<?php echo esc_url($photo); ?>" alt="" width="40" height="40" loading="lazy" onerror="if(this.src!='<?php echo esc_url(GRW_GOOGLE_BIZ); ?>')this.src='<?php echo esc_url(GRW_GOOGLE_BIZ); ?>';">
+                                <img src="<?php echo esc_url($photo); ?>" alt="" width="40" height="40" loading="lazy" onerror="if(this.src!='<?php echo esc_url(RSGP_GOOGLE_BIZ); ?>')this.src='<?php echo esc_url(RSGP_GOOGLE_BIZ); ?>';">
                                 <div class="grw-place-text">
                                     <strong class="grw-place-name"><?php echo esc_html($place->name); ?></strong>
                                     <span class="grw-place-address"><?php echo esc_html((string) $place->address); ?></span>

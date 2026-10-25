@@ -1,15 +1,15 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- every AJAX handler calls guard() first, which checks the capability and the nonce before any value is read; the GET values only choose which admin screen to show
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
-use WP_Rplg_Google_Reviews\Includes\Core\Badge_Live;
+use RSGP\Includes\Core\Core;
+use RSGP\Includes\Core\Badge_Live;
 
-// A badge is an ordinary grw_feed widget with view_mode 'badge', so Widgets, shortcode, block and cron need nothing of their own.
+// A badge is an ordinary rsgp_feed widget with view_mode 'badge', so Widgets, shortcode, block and cron need nothing of their own.
 class Plugin_Badge extends Plugin_Step_Page {
 
-    const GLOBAL_OPTION = 'grw_badge_id';
+    const GLOBAL_OPTION = 'rsgp_badge_id';
     const LIST_VIEW = 'badge';
     // A badge is told apart by its post_content; every writer in the plugin emits compact JSON.
     const CONTENT_MARK = '"view_mode":"badge"';
@@ -214,7 +214,7 @@ class Plugin_Badge extends Plugin_Step_Page {
         wp_send_json(array('status' => 'success', 'result' => array(
             'id'        => $post_id,
             'title'     => get_post_field('post_title', $post_id, 'raw'),
-            'shortcode' => '[grw id=' . $post_id . ']',
+            'shortcode' => '[rsgp_reviews id=' . $post_id . ']',
             'page'      => self::page_of($post_id),
             'global'    => $global,
             'replaced'  => $global && $current && $current !== $post_id ? $current : 0,

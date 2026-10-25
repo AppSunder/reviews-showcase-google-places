@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET value only chooses which tab of the settings screen to show
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 class Plugin_Settings {
 
@@ -12,8 +12,8 @@ class Plugin_Settings {
     }
 
     public function register() {
-        add_action('grw_admin_page_grw-settings', array($this, 'init'));
-        add_action('grw_admin_page_grw-settings', array($this, 'render'));
+        add_action('rsgp_admin_page_grw-settings', array($this, 'init'));
+        add_action('rsgp_admin_page_grw-settings', array($this, 'render'));
     }
 
     public function init() {
@@ -25,21 +25,21 @@ class Plugin_Settings {
         $tab = isset($_GET['grw_tab']) ? sanitize_text_field(wp_unslash($_GET['grw_tab'])) : '';
         if ($tab === '') $tab = 'active';
 
-        $grw_enabled         = get_option('grw_active') == '1';
-        $async_css           = get_option('grw_async_css');
-        $grw_demand_assets   = get_option('grw_demand_assets');
-        $grw_rucss_safelist  = get_option('grw_rucss_safelist');
-        $grw_inlinecss       = get_option('grw_inlinecss');
-        $grw_freq_revs_upd   = get_option('grw_freq_revs_upd');
-        $grw_google_api_error = get_option('grw_google_api_error');
-        $grw_google_api_key  = get_option('grw_google_api_key');
+        $grw_enabled         = get_option('rsgp_active') == '1';
+        $async_css           = get_option('rsgp_async_css');
+        $rsgp_demand_assets   = get_option('rsgp_demand_assets');
+        $rsgp_rucss_safelist  = get_option('rsgp_rucss_safelist');
+        $rsgp_inlinecss       = get_option('rsgp_inlinecss');
+        $rsgp_freq_revs_upd   = get_option('rsgp_freq_revs_upd');
+        $rsgp_google_api_error = get_option('rsgp_google_api_error');
+        $rsgp_google_api_key  = get_option('rsgp_google_api_key');
         ?>
 
         <div class="grw-page-title">
             Settings
         </div>
 
-        <?php do_action('grw_admin_notices'); ?>
+        <?php do_action('rsgp_admin_notices'); ?>
 
         <div class="grw-settings-workspace">
 
@@ -69,8 +69,8 @@ class Plugin_Settings {
                             </div>
                             <div class="wp-review-field-option">
                                 <label>
-                                    <input type="hidden" name="grw_async_css" value="false">
-                                    <input type="checkbox" id="grw_async_css" name="grw_async_css" value="true" <?php checked('true', $async_css); ?>>
+                                    <input type="hidden" name="rsgp_async_css" value="false">
+                                    <input type="checkbox" id="rsgp_async_css" name="rsgp_async_css" value="true" <?php checked('true', $async_css); ?>>
                                     Asynchronous CSS loads in the background
                                 </label>
                             </div>
@@ -81,8 +81,8 @@ class Plugin_Settings {
                             </div>
                             <div class="wp-review-field-option">
                                 <label>
-                                    <input type="hidden" name="grw_demand_assets" value="false">
-                                    <input type="checkbox" id="grw_demand_assets" name="grw_demand_assets" value="true" <?php checked('true', $grw_demand_assets); ?>>
+                                    <input type="hidden" name="rsgp_demand_assets" value="false">
+                                    <input type="checkbox" id="rsgp_demand_assets" name="rsgp_demand_assets" value="true" <?php checked('true', $rsgp_demand_assets); ?>>
                                     Load static assets (JS/CSS) only on pages where reviews are showing
                                 </label>
                             </div>
@@ -93,8 +93,8 @@ class Plugin_Settings {
                             </div>
                             <div class="wp-review-field-option">
                                 <label>
-                                    <input type="hidden" name="grw_inlinecss" value="false">
-                                    <input type="checkbox" id="grw_inlinecss" name="grw_inlinecss" value="true" <?php checked('true', $grw_inlinecss); ?>>
+                                    <input type="hidden" name="rsgp_inlinecss" value="false">
+                                    <input type="checkbox" id="rsgp_inlinecss" name="rsgp_inlinecss" value="true" <?php checked('true', $rsgp_inlinecss); ?>>
                                     Output the plugin’s inline CSS styles.<br>
                                     It helps to avoid issues with broken styles after plugin's update.
                                 </label>
@@ -106,8 +106,8 @@ class Plugin_Settings {
                             </div>
                             <div class="wp-review-field-option">
                                 <label>
-                                    <input type="hidden" name="grw_rucss_safelist" value="false">
-                                    <input type="checkbox" id="grw_rucss_safelist" name="grw_rucss_safelist" value="true" <?php checked('true', $grw_rucss_safelist); ?>>
+                                    <input type="hidden" name="rsgp_rucss_safelist" value="false">
+                                    <input type="checkbox" id="rsgp_rucss_safelist" name="rsgp_rucss_safelist" value="true" <?php checked('true', $rsgp_rucss_safelist); ?>>
                                     Disables automatic addition of the main CSS file to the safelist<br>
                                     to prevent possible style issues with optimization plugins such as NitroPack or WP Rocket
                                 </label>
@@ -128,11 +128,11 @@ class Plugin_Settings {
                                 <label>Frequency of review updates</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <select name="grw_freq_revs_upd">
-                                    <option value="daily" <?php selected('daily', $grw_freq_revs_upd); ?>>Daily</option>
-                                    <option value="weekly" <?php selected('weekly', $grw_freq_revs_upd); ?>>Once weekly</option>
-                                    <option value="fortnightly " <?php selected('fortnightly', $grw_freq_revs_upd); ?>>Every two weeks </option>
-                                    <option value="monthly" <?php selected('monthly', $grw_freq_revs_upd); ?>>Once monthly</option>
+                                <select name="rsgp_freq_revs_upd">
+                                    <option value="daily" <?php selected('daily', $rsgp_freq_revs_upd); ?>>Daily</option>
+                                    <option value="weekly" <?php selected('weekly', $rsgp_freq_revs_upd); ?>>Once weekly</option>
+                                    <option value="fortnightly " <?php selected('fortnightly', $rsgp_freq_revs_upd); ?>>Every two weeks </option>
+                                    <option value="monthly" <?php selected('monthly', $rsgp_freq_revs_upd); ?>>Once monthly</option>
                                 </select>
                             </div>
                         </div>
@@ -141,11 +141,11 @@ class Plugin_Settings {
                                 <label>Google Places API key</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <input type="text" id="grw_google_api_key" name="grw_google_api_key" class="regular-text" value="<?php echo esc_attr($grw_google_api_key); ?>">
-                                <?php if ($grw_google_api_error) { ?>
-                                <div class="grw-warn">Google rejected the last request with this key:<br><?php echo nl2br(esc_html($grw_google_api_error)); ?></div>
+                                <input type="text" id="rsgp_google_api_key" name="rsgp_google_api_key" class="regular-text" value="<?php echo esc_attr($rsgp_google_api_key); ?>">
+                                <?php if ($rsgp_google_api_error) { ?>
+                                <div class="grw-warn">Google rejected the last request with this key:<br><?php echo nl2br(esc_html($rsgp_google_api_error)); ?></div>
                                 <?php } ?>
-                                <?php if (!$grw_google_api_key) { ?>
+                                <?php if (!$rsgp_google_api_key) { ?>
                                 <div class="grw-warn">No Google Places API key is saved, so places cannot be connected and reviews are not refreshed.<br>Create your own Google API key and save it here.</div>
                                 <?php } ?>
                                 <p>A Google Places API key is required to connect places and to refresh their reviews on the schedule above.</p>
@@ -161,7 +161,7 @@ class Plugin_Settings {
 
                 <div id="grw-advance" class="tab-content" style="display:<?php echo $tab == 'advance' ? 'block' : 'none'?>;">
                     <h3>Advance</h3>
-                    <?php include_once(dirname(GRW_PLUGIN_FILE) . '/includes/page-setting-advance.php'); ?>
+                    <?php include_once(dirname(RSGP_PLUGIN_FILE) . '/includes/page-setting-advance.php'); ?>
                 </div>
 
             </div>

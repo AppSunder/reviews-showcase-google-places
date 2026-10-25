@@ -1,8 +1,8 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Admin;
+namespace RSGP\Includes\Admin;
 
-use WP_Rplg_Google_Reviews\Includes\Post_Types;
+use RSGP\Includes\Post_Types;
 
 class Admin_Menu {
 
@@ -26,7 +26,7 @@ class Admin_Menu {
             'grw',
             '',
             // A one-colour SVG as a data URI: WordPress paints it to match the admin colour scheme.
-            'data:image/svg+xml;base64,' . base64_encode((string) file_get_contents(GRW_PLUGIN_PATH . 'assets/img/menu_icon.svg')),
+            'data:image/svg+xml;base64,' . base64_encode((string) file_get_contents(RSGP_PLUGIN_PATH . 'assets/img/menu_icon.svg')), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode,WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- the data URI is the format WordPress asks for in a menu icon, from a file shipped with the plugin
             25
         );
 
@@ -67,7 +67,7 @@ class Admin_Menu {
         $widget_page->add_page();
     }
 
-    // Screen ids are toplevel_page_grw, google-reviews_page_grw-*, edit-grw_feed, grw_feed.
+    // Screen ids are toplevel_page_grw, google-reviews_page_grw-*, edit-rsgp_feed, rsgp_feed.
     public static function is_plugin_screen($screen_id) {
         return (bool) preg_match('/(^|[_-])grw([_-]|$)/', (string) $screen_id);
     }

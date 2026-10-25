@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 if (!defined('ABSPATH')) {
     exit;

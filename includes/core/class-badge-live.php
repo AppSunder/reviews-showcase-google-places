@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 // The shape of build() is the contract of badge.js and of the cloud (app/instant.js).
 class Badge_Live {

@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Google_Connect {
 
@@ -70,14 +70,14 @@ class Google_Connect {
                 if (isset($_POST['key'])) {
                     $key = sanitize_text_field(wp_unslash($_POST['key']));
                     if (strlen($key) > 0) {
-                        update_option('grw_google_api_key', $key);
+                        update_option('rsgp_google_api_key', $key);
                     }
                 }
 
                 $lang = empty($_POST['lang']) ? null : sanitize_text_field(wp_unslash($_POST['lang']));
                 $pid = isset($_POST['id']) ? sanitize_text_field(wp_unslash($_POST['id'])) : '';
                 $local_img = $this->utils->local_img($pid, isset($_POST['local_img']) ? filter_var(wp_unslash($_POST['local_img']), FILTER_VALIDATE_BOOLEAN) : true);
-                $key = get_option('grw_google_api_key');
+                $key = get_option('rsgp_google_api_key');
 
                 if ($key && strlen($key) > 0) {
 
@@ -106,7 +106,7 @@ class Google_Connect {
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
 
-                $key = get_option('grw_google_api_key');
+                $key = get_option('rsgp_google_api_key');
                 if (!empty($key)) {
                     $input = isset($_POST['input']) ? sanitize_text_field(wp_unslash($_POST['input'])) : '';
                     $url = add_query_arg(
@@ -115,7 +115,7 @@ class Google_Connect {
                             'types' => 'establishment',
                             'key'   => $key,
                         ),
-                        GRW_GOOGLE_PLACE_API . 'autocomplete/json'
+                        RSGP_GOOGLE_PLACE_API . 'autocomplete/json'
                     );
                     $res = wp_remote_get($url, Google_Http::args());
                     $body = wp_remote_retrieve_body($res);
@@ -167,7 +167,7 @@ class Google_Connect {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
 
                 $lang = empty($_POST['lang']) ? null : sanitize_text_field(wp_unslash($_POST['lang']));
-                $key = get_option('grw_google_api_key');
+                $key = get_option('rsgp_google_api_key');
 
                 if ($key && strlen($key) > 0) {
 

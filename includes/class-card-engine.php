@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
 /*
  * Layout engine, format v1, for review cards and rating blocks: the PHP side of the card format.

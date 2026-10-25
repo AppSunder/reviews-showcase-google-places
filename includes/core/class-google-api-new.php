@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Google_Api_New {
 
@@ -51,7 +51,7 @@ class Google_Api_New {
                 'name'               => $json->displayName->text,
                 'rating'             => $json->rating,
                 'user_ratings_total' => $json->userRatingCount,
-                'photo'              => empty($json->business_photo) ? GRW_GOOGLE_BIZ : $json->business_photo,
+                'photo'              => empty($json->business_photo) ? RSGP_GOOGLE_BIZ : $json->business_photo,
                 'reviews'            => isset($json->reviews) ? $json->reviews : null
             );
             if (isset($json->addressComponents)) {
@@ -82,7 +82,7 @@ class Google_Api_New {
     }
 
     private function url($pid, $key, $fields = [], $lang = '') {
-        $url = GRW_GOOGLE_PLACE_API_NEW . $pid . '?fields=' . implode(',', $fields) . '&key=' . $key;
+        $url = RSGP_GOOGLE_PLACE_API_NEW . $pid . '?fields=' . implode(',', $fields) . '&key=' . $key;
         if (!empty($lang)) {
             $url = $url . '&languageCode=' . $lang;
         }

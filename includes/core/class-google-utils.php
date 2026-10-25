@@ -1,6 +1,6 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Google_Utils {
 
@@ -17,7 +17,7 @@ class Google_Utils {
 
     // The cron's refresh of one place in one language ($local_img: a value or a closure, read when the place has none); null without an API key.
     public function refresh($place, $lang, $local_img) {
-        $key = get_option('grw_google_api_key');
+        $key = get_option('rsgp_google_api_key');
         if (!$key || strlen($key) === 0) {
             return null;
         }
@@ -39,9 +39,9 @@ class Google_Utils {
         }
         if (!empty($response['result']['denied'])) {
             $error = $response['result']['error_message'];
-            update_option('grw_google_api_error', 'Places API: ' . $this->legacy_denied . "\nPlaces API (New): " . (isset($error->message) ? $error->message : $error));
-        } elseif ($response['status'] == 'success' && get_option('grw_google_api_error')) {
-            delete_option('grw_google_api_error');
+            update_option('rsgp_google_api_error', 'Places API: ' . $this->legacy_denied . "\nPlaces API (New): " . (isset($error->message) ? $error->message : $error));
+        } elseif ($response['status'] == 'success' && get_option('rsgp_google_api_error')) {
+            delete_option('rsgp_google_api_error');
         }
         return $response;
     }

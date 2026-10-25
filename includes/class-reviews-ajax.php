@@ -1,9 +1,9 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- a public, read-only request for a published widget's reviews
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
 class Reviews_Ajax {
 
@@ -23,7 +23,7 @@ class Reviews_Ajax {
     }
 
     public function reviews() {
-        if (get_option('grw_active') === '0') {
+        if (get_option('rsgp_active') === '0') {
             wp_die('', '', 404);
         }
         // WP_Query drops a non-positive p and would answer with an arbitrary feed instead of nothing.

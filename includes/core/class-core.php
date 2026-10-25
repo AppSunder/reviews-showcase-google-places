@@ -1,7 +1,7 @@
 <?php
 // phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder; the review query builds its lists of %d and %s placeholders from counts
 
-namespace WP_Rplg_Google_Reviews\Includes\Core;
+namespace RSGP\Includes\Core;
 
 class Core {
 
@@ -90,18 +90,18 @@ class Core {
 
     // A place's data changed: it can stand in any widget, the site-wide badge among them.
     public static function clear_feed_cache($feed_id = null) {
-        $ids = explode(',', (string) get_option('grw_feed_ids'));
+        $ids = explode(',', (string) get_option('rsgp_feed_ids'));
         array_push($ids, $feed_id);
         foreach (array_filter($ids) as $id) {
-            delete_transient('grw_feed_' . GRW_VERSION . '_' . $id . '_reviews');
+            delete_transient('rsgp_feed_' . RSGP_VERSION . '_' . $id . '_reviews');
         }
     }
 
     // Every published widget's connections by place id: [pid => ['feeds' => widget ids, 'conns' => connection objects]].
-    // grw_feed_ids keeps a widget an old Quick Edit turned into a draft; it shows nothing and counts for nothing.
+    // rsgp_feed_ids keeps a widget an old Quick Edit turned into a draft; it shows nothing and counts for nothing.
     public static function place_connections() {
         $by_pid = array();
-        foreach (array_filter(explode(',', (string) get_option('grw_feed_ids'))) as $id) {
+        foreach (array_filter(explode(',', (string) get_option('rsgp_feed_ids'))) as $id) {
             $post = get_post((int) $id);
             if (!$post || $post->post_status !== 'publish') continue;
             $json = json_decode((string) $post->post_content);
@@ -123,8 +123,8 @@ class Core {
         }
 
         $cache_time            = isset($connection->options) && isset($connection->options->cache) ? $connection->options->cache : ($feed instanceof \WP_Post ? self::get_default_options()['cache'] : null);
-        $data_cache_key        = 'grw_feed_' . GRW_VERSION . '_' . $feed->ID . '_reviews';
-        $connection_cache_key  = 'grw_feed_' . GRW_VERSION . '_' . $feed->ID . '_options';
+        $data_cache_key        = 'rsgp_feed_' . RSGP_VERSION . '_' . $feed->ID . '_reviews';
+        $connection_cache_key  = 'rsgp_feed_' . RSGP_VERSION . '_' . $feed->ID . '_options';
 
         $data                  = get_transient($data_cache_key);
         $cached_connection     = get_transient($connection_cache_key);

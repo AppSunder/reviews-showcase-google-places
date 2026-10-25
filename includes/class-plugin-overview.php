@@ -1,9 +1,9 @@
 <?php
 // phpcs:disable WordPress.Security.NonceVerification.Missing,WordPress.Security.NonceVerification.Recommended -- the GET values only choose which admin screen the overview belongs to
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Google_Dao;
 
 class Plugin_Overview {
 
@@ -15,7 +15,7 @@ class Plugin_Overview {
 
     public function register() {
         add_action('admin_init', array($this, 'first_run'));
-        add_action('grw_admin_page_grw', array($this, 'render'));
+        add_action('rsgp_admin_page_grw', array($this, 'render'));
     }
 
     // Until the first widget an administrator starts on Create Widget; a site with businesses keeps Overview and Places, one with an API key Settings.
@@ -24,7 +24,7 @@ class Plugin_Overview {
         $page = $pagenow === 'edit.php' && sanitize_key(wp_unslash($_GET['post_type'] ?? '')) === Post_Types::FEED_POST_TYPE ? 'widgets' : $plugin_page;
         if (!in_array($page, array('grw', 'grw-places', 'grw-settings', 'widgets'), true) || count($_GET) > 1
             || !current_user_can('manage_options') || self::has_widgets()) return;
-        if ($page === 'grw-settings' ? get_option('grw_google_api_key') : $page !== 'widgets' && $this->dao->get_places()) return;
+        if ($page === 'grw-settings' ? get_option('rsgp_google_api_key') : $page !== 'widgets' && $this->dao->get_places()) return;
         wp_safe_redirect(admin_url('admin.php?page=grw-widget'));
         exit;
     }
@@ -38,7 +38,7 @@ class Plugin_Overview {
 
     public function render() {
         wp_nonce_field('grw_wpnonce', 'grw_nonce');
-        wp_enqueue_script('grw-admin-apexcharts-js');
+        wp_enqueue_script('rsgp-admin-apexcharts-js');
         ?>
 
         <div class="grw-page-title">
@@ -82,7 +82,7 @@ class Plugin_Overview {
                                 <div class="grw-card-header">Rating</div>
                                 <div class="grw-card-body grw-card-fh">
                                     <div id="grw-overview-rating" class="rpi-flx rpi-col8">
-                                        <img src="<?php echo esc_url(GRW_ASSETS_URL); ?>img/dots-spinner.svg">
+                                        <img src="<?php echo esc_url(RSGP_ASSETS_URL); ?>img/dots-spinner.svg">
                                     </div>
                                 </div>
                             </div><br>
@@ -90,7 +90,7 @@ class Plugin_Overview {
                                 <div class="grw-card-header">Usage Stats</div>
                                 <div class="grw-card-body grw-card-fh">
                                     <div id="grw-overview-stats" class="rpi-flx rpi-col8">
-                                        <img src="<?php echo esc_url(GRW_ASSETS_URL); ?>img/dots-spinner.svg">
+                                        <img src="<?php echo esc_url(RSGP_ASSETS_URL); ?>img/dots-spinner.svg">
                                     </div>
                                 </div>
                             </div>
@@ -101,7 +101,7 @@ class Plugin_Overview {
                                 <div class="grw-card-header">Latest Reviews</div>
                                 <div class="grw-card-body grw-card-fh" style="padding-top:0">
                                     <div id="grw-overview-reviews">
-                                        <img src="<?php echo esc_url(GRW_ASSETS_URL); ?>img/dots-spinner.svg">
+                                        <img src="<?php echo esc_url(RSGP_ASSETS_URL); ?>img/dots-spinner.svg">
                                     </div>
                                 </div>
                             </div>

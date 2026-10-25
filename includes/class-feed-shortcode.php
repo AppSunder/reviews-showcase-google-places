@@ -1,8 +1,8 @@
 <?php
 
-namespace WP_Rplg_Google_Reviews\Includes;
+namespace RSGP\Includes;
 
-use WP_Rplg_Google_Reviews\Includes\Core\Core;
+use RSGP\Includes\Core\Core;
 
 class Feed_Shortcode {
 
@@ -20,12 +20,22 @@ class Feed_Shortcode {
         $this->feed_old          = $feed_old;
     }
 
+    const TAG        = 'rsgp_reviews';
+    // Saved in pages, widgets and builder templates since before this plugin had its own name; it stays, for good.
+    const LEGACY_TAG = 'grw';
+
     public function register() {
-        add_shortcode('grw', array($this, 'init'));
+        add_shortcode(self::TAG, array($this, 'init'));
+        // When the original plugin is active as well, it owns its own tag.
+        add_action('init', function () {
+            if (!defined('GRW_VERSION')) {
+                add_shortcode(self::LEGACY_TAG, array($this, 'init'));
+            }
+        });
     }
 
-    public function init($atts) {
-        if (get_option('grw_active') === '0') {
+    public function init($atts, $content = '', $tag = self::LEGACY_TAG) {
+        if (get_option('rsgp_active') === '0') {
             return '';
         }
 
@@ -33,7 +43,7 @@ class Feed_Shortcode {
             $feed = $this->feed_old->get_feed(esc_attr($atts['place_id']), $atts);
 
         } else {
-            $atts = shortcode_atts(array('id' => 0), $atts, 'grw');
+            $atts = shortcode_atts(array('id' => 0), $atts, $tag ?: self::TAG);
             $feed = $this->feed_deserializer->get_feed($atts['id']);
 
             if (!$feed) {
@@ -41,8 +51,8 @@ class Feed_Shortcode {
             }
         }
 
-        $grw_demand_assets = get_option('grw_demand_assets');
-        if ($grw_demand_assets || $grw_demand_assets == 'true') {
+        $rsgp_demand_assets = get_option('rsgp_demand_assets');
+        if ($rsgp_demand_assets || $rsgp_demand_assets == 'true') {
             $this->assets->enqueue_public_styles();
             $this->assets->enqueue_public_scripts();
         }
