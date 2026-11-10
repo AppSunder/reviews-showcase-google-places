@@ -1,5 +1,6 @@
 <?php
 $rsgp_revupd_cron = get_option('rsgp_revupd_cron') == '1';
+$rsgp_remove_data = get_option('rsgp_remove_data') == '1';
 $rsgp_debug_mode = get_option('rsgp_debug_mode') == '1';
 $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 ?>
@@ -12,6 +13,17 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_revupd_cron', 'grw-form_nonce_revupd_cron'); ?>
             <input type="submit" value="<?php echo $rsgp_revupd_cron ? 'Disable' : 'Enable'; ?>" name="revupd_cron" class="button" />
+        </div>
+    </div>
+
+    <div class="grw-field">
+        <div class="grw-field-label">
+            <label>Remove all data when the plugin is deleted is <b><?php echo $rsgp_remove_data ? 'on' : 'off'; ?></b></label>
+            <p class="description">Off by default: deleting the plugin keeps your settings, widgets and the reviews it has collected, so a reinstall picks up where you left off.</p>
+        </div>
+        <div class="wp-review-field-option">
+            <?php wp_nonce_field('grw-wpnonce_remove_data', 'grw-form_nonce_remove_data'); ?>
+            <input type="submit" value="<?php echo $rsgp_remove_data ? 'Disable' : 'Enable'; ?>" name="remove_data" class="button" />
         </div>
     </div>
 

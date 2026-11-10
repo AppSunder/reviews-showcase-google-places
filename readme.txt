@@ -16,8 +16,6 @@ Build instant trust with visitors by showing your real Google reviews and star r
 
 There are no limits on how many Google business locations you can connect, and you can create as many widgets or shortcodes as needed to place reviews across your site. The plugin is easy to use and helps build trust with your visitors by displaying real Google reviews and your overall rating.
 
-Active on 100,000+ WordPress sites.
-
 ### Google reviews slider, grid, list and rating
 
 * Responsive layouts: Slider, Grid, List and Rating
@@ -75,6 +73,9 @@ The Google Places API returns 5 reviews per request. The plugin checks daily and
 = Can I hide some reviews? =
 Yes. Every review has a hide button in the widget builder, and there is an option to hide reviews without text.
 
+= Can I show only the best reviews? =
+Yes. Set Minimum stars in the widget builder to 2, 3, 4 or 5. The plugin keeps every review it collects and only shows the ones at or above that rating, so you can lower the setting again at any time.
+
 = Can I show only the rating without reviews? =
 Yes. The Rating layout shows the stars, the score and the number of reviews, and can open the reviews in a popup on click.
 
@@ -83,6 +84,9 @@ Open Google Reviews / Widgets, click Create Widget, find your place, pick a badg
 
 = Can one badge show the rating of several locations? =
 Yes. Connect several places to one badge and it shows their combined rating, weighted by the number of reviews, and the total review count.
+
+= What happens to my data if I delete the plugin? =
+Nothing, by default: your settings, widgets and the reviews collected so far are kept, so a reinstall picks up where you left off. To remove everything when the plugin is deleted, turn on Remove all data when the plugin is deleted under Google Reviews / Settings / Advanced first.
 
 = Does the plugin slow down my site? =
 No. Reviews are served from your own database, and the plugin loads one CSS and one JS file, about 24 KB compressed in total, with lazy-loaded images.
@@ -135,4 +139,6 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Removed: upgrade prompts, rating prompts, the deactivation survey, and calls to third-party services.
 * Changed: the plugin uses its own names (rsgp_ prefix, its own shortcode [rsgp_reviews] and block). Pages saved with [grw id=1] or the old block keep working, and the first load after an update copies the settings over without removing the old ones.
 * Changed: the admin and public scripts are built from readable source with npm run build; the bundled rpi library is readable source too.
+* Added: Minimum stars, to show only reviews at or above a rating while still keeping every review.
+* Added: uninstall.php and an opt-in setting to remove all plugin data when the plugin is deleted. Off by default.
 * Fixed: the settings page no longer describes the removed key-free mode, and PHP 7.2 can parse every file.

@@ -147,6 +147,12 @@ class Settings_Save {
             $notice_code = 'settings_revupd_cron_' . $revupd_cron;
         }
 
+        if (isset($_POST['remove_data'])) {
+            $remove_data = $_POST['remove_data'] == 'Enable' ? '1' : '0';
+            update_option(Uninstaller::FLAG, $remove_data);
+            $notice_code = 'settings_remove_data_' . $remove_data;
+        }
+
         $this->redirect_to_tab($notice_code);
     }
 
@@ -174,7 +180,8 @@ class Settings_Save {
     private function check_nonce() {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
-            'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron'
+            'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
+            'remove_data' => 'remove_data'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {

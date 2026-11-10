@@ -20,6 +20,8 @@ class Admin_Notice {
         'settings_revupd_cron_0' => 'Reviews update daily schedule disabled successfully.',
         'settings_revupd_cron_1' => 'Reviews update daily schedule enabled successfully.',
         'settings_del_dup_revs'  => 'Duplicate reviews removed',
+        'settings_remove_data_0' => 'Your data will be kept if the plugin is deleted.',
+        'settings_remove_data_1' => 'Your settings, widgets and reviews will be removed if the plugin is deleted.',
     );
 
     public function register() {
