@@ -164,7 +164,7 @@ class Assets {
             if (!empty($css)) {
                 wp_dequeue_style($handle);
                 wp_deregister_style($handle);
-                wp_register_style($handle, false);
+                wp_register_style($handle, false, array(), $this->version);
                 wp_enqueue_style($handle);
                 wp_add_inline_style($handle, $css);
                 return;
@@ -217,7 +217,7 @@ class Assets {
         if (!file_exists($file) || !is_readable($file)) {
             return $this->css_cache[$key] = '';
         }
-        $css = (string) file_get_contents($file);
+        $css = (string) file_get_contents($file); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file shipped with the plugin, read from disk, not a remote URL
         return $this->css_cache[$key] = $css;
     }
 }
