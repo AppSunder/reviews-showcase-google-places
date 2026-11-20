@@ -389,7 +389,7 @@ class Core {
             $lang_aliases
         );
 
-        return $wpdb->get_results($wpdb->prepare($sql, $params));
+        return $wpdb->get_results($wpdb->prepare($sql, $params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
     }
 
     public function get_overview($place_id = 0) {
@@ -403,9 +403,9 @@ class Core {
 
         $places = $place_id > 0 ?
                   // Query for specific Google place
-                  $wpdb->get_results($wpdb->prepare($place_sql, sanitize_text_field(wp_unslash($place_id)))) :
+                  $wpdb->get_results($wpdb->prepare($place_sql, sanitize_text_field(wp_unslash($place_id)))) : // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
                   // Query for summary (all places)
-                  $wpdb->get_results($place_sql);
+                  $wpdb->get_results($place_sql); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
 
         $count = count($places);
         if ($count < 1) {

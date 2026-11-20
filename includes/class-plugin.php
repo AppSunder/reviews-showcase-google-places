@@ -47,7 +47,6 @@ final class Plugin {
     }
 
     public function init() {
-        $this->init_language();
     }
 
     public function admin_init() {
@@ -165,10 +164,6 @@ final class Plugin {
             $plugin_support->register();
 
         }
-    }
-
-    public function init_language() {
-        load_plugin_textdomain('reviews-showcase-google-places', false, basename(dirname(RSGP_PLUGIN_FILE)) . '/languages');
     }
 
     public function activate($network_wide = false) {

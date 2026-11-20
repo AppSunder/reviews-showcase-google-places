@@ -150,10 +150,10 @@ class Activator {
                 // (previously declared in /wp-admin/install-helper.php:52) in /wp-admin/includes/upgrade.php on line 1616
                 function maybe_drop_column($table_name, $column_name, $drop_ddl) {
                     global $wpdb;
-                    foreach ($wpdb->get_col( "DESC $table_name", 0) as $column) {
+                    foreach ($wpdb->get_col( "DESC $table_name", 0) as $column) { // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
                         if ($column === $column_name) {
-                            $wpdb->query($drop_ddl);
-                            foreach ($wpdb->get_col("DESC $table_name", 0) as $column) {
+                            $wpdb->query($drop_ddl); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
+                            foreach ($wpdb->get_col("DESC $table_name", 0) as $column) { // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
                                 if ($column === $column_name) {
                                     return false;
                                 }
@@ -235,7 +235,7 @@ class Activator {
                 if ($txt_col->Collation !== $collation) {
                     $valid_collation = $wpdb->get_var($wpdb->prepare("SHOW COLLATION WHERE `Collation` = %s", $collation));
                     if ($valid_collation) {
-                        $wpdb->query("ALTER TABLE {$text} MODIFY review_id VARCHAR(80) COLLATE {$collation} NOT NULL");
+                        $wpdb->query("ALTER TABLE {$text} MODIFY review_id VARCHAR(80) COLLATE {$collation} NOT NULL"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
                     }
                 }
             }
@@ -256,7 +256,7 @@ class Activator {
 
         foreach ($columns as $name => $type) {
             if (!in_array($name, $existing, true)) {
-                $wpdb->query("ALTER TABLE {$table} ADD {$name} {$type}");
+                $wpdb->query("ALTER TABLE {$table} ADD {$name} {$type}"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
             }
         }
     }

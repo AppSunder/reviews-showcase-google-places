@@ -146,7 +146,7 @@ class Google_Api_New {
         if (count($matches) > 1) {
             $publishTime = str_replace($matches[1][0], substr($matches[1][0], 0, 6), $publishTime);
         }
-        return date('U', strtotime($publishTime));
+        return gmdate('U', strtotime($publishTime));
     }
 
     private function get_lang($review) {

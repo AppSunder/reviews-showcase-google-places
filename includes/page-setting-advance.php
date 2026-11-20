@@ -1,4 +1,5 @@
 <?php
+if (!defined('ABSPATH')) { exit; }
 $rsgp_revupd_cron = get_option('rsgp_revupd_cron') == '1';
 $rsgp_remove_data = get_option('rsgp_remove_data') == '1';
 $rsgp_debug_mode = get_option('rsgp_debug_mode') == '1';

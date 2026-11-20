@@ -1,3 +1,4 @@
+<?php if (!defined('ABSPATH')) { exit; } ?>
 <div class="grw-flex-row">
     <div class="grw-flex-col">
         <div class="grw-support-question">

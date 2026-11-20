@@ -1,0 +1,11 @@
+.git
+.gitignore
+.wordpress-org
+node_modules
+tests
+scripts
+build
+package.json
+package-lock.json
+ORIGIN.md
+.distignore
