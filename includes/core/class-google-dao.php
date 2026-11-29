@@ -135,7 +135,7 @@ class Google_Dao {
         }
 
         $sql = "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . $where . " ORDER BY time DESC, id DESC LIMIT 1";
-        return $wpdb->get_var($wpdb->prepare($sql, $where_params));
+        return $wpdb->get_var($wpdb->prepare($sql, $where_params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- internal table names and placeholders only
     }
 
     public function insert_place($place, $local_img, &$log = []) {

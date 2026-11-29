@@ -188,7 +188,7 @@ class Assets {
 
     private function register_scripts_loop($scripts) {
         foreach ($scripts as $script) {
-            wp_register_script($script, $this->get_js_asset($script), array(), $this->version);
+            wp_register_script($script, $this->get_js_asset($script), array(), $this->version, false);
         }
     }
 
