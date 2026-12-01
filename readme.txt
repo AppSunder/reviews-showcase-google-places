@@ -115,7 +115,7 @@ This plugin uses the Google Places API (places.googleapis.com and maps.googleapi
 
 == Source code ==
 
-The scripts and styles in assets/dist are built from the readable sources in assets/src (including assets/src/vendor). The build uses Node: run npm install and npm run build in the plugin's source repository, https://github.com/AppSunder/reviews-showcase-google-places.
+The scripts and styles in assets/dist are built from the readable sources in assets/src (including assets/src/vendor). The build uses Node: run npm install and npm run build in the plugin folder (package.json and scripts/build-assets.mjs are included).
 
 == Installation ==
 

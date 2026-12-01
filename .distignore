@@ -3,9 +3,7 @@
 .wordpress-org
 node_modules
 tests
-scripts
+scripts/make-brand.py
 build
-package.json
-package-lock.json
 ORIGIN.md
 .distignore
