@@ -96,6 +96,11 @@ No. Reviews are served from your own database, and the plugin loads one CSS and 
 1. Google reviews slider with the rating header
 2. Rating layout: stars, score and number of reviews
 3. Slider on a dark background
+4. Grid layout with the business header
+5. List layout
+6. Floating badge
+7. Widget builder: pick a design, previewed with your own reviews once a place is connected
+8. Places page: connected businesses, rating and review counts
 
 == Support ==
 
