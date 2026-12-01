@@ -515,7 +515,7 @@ class View {
                                 ?></div><?php
                                 break;
                             case 'stars':
-                                ?><span class="rpi-stars"<?php echo $this->grw_rating_label($options, $rating); ?> style="--rating:<?php echo esc_attr($rating); ?>"><?php if (!$options->header_hide_grade) echo $rating; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span><?php
+                                ?><span class="rpi-stars"<?php echo $this->grw_rating_label($options, $rating); ?> style="--rating:<?php echo esc_attr($rating); ?>"><?php if (!$options->header_hide_grade) echo esc_html($rating); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span><?php
                                 break;
                             case 'based':
                                 if (!$options->hide_based_on && isset($place->review_count)) {
@@ -763,7 +763,7 @@ class View {
         $char = $name === '' ? '?' : mb_substr($name, 0, 1);
         $char = function_exists('mb_strtoupper') ? mb_strtoupper($char) : strtoupper($char);
         $color = $colors[(function_exists('mb_ord') ? mb_ord($char, 'UTF-8') : ord($char)) % count($colors)];
-        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><span class="grw-img grw-img-char" style="background:linear-gradient(135deg, <?php echo $color[0] . ', ' . $color[1]; ?>)" aria-hidden="true"><?php echo esc_html($char); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed palette values ?></span></div><?php
+        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><span class="grw-img grw-img-char" style="background:linear-gradient(135deg, <?php echo esc_attr($color[0] . ', ' . $color[1]); ?>)" aria-hidden="true"><?php echo esc_html($char); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed palette values ?></span></div><?php
     }
 
     private function review_name($review, $options, $cls = 'wp-google-name') {
@@ -813,12 +813,12 @@ class View {
     }
 
     private function hide_attrs($review, $options) {
-        return ' data-id="' . (int) $review->id . '" data-hidden="' . implode(' ', $this->hidden_in($review, $options)) . '"';
+        return ' data-id="' . (int) $review->id . '" data-hidden="' . esc_attr(implode(' ', $this->hidden_in($review, $options))) . '"';
     }
 
     private function hide_button($review, $options) {
         $hidden = $this->hidden_in($review, $options);
-        return '<button type="button" class="grw-rv-hide" data-id="' . (int) $review->id . '" aria-label="' . ($hidden ? 'Show this review again' : 'Hide this review') . '">' . ($hidden ? 'Show' : 'Hide') . '</button>';
+        return '<button type="button" class="grw-rv-hide" data-id="' . (int) $review->id . '" aria-label="' . esc_attr($hidden ? __('Show this review again', 'reviews-showcase-google-places') : __('Hide this review', 'reviews-showcase-google-places')) . '">' . esc_html($hidden ? __('Show', 'reviews-showcase-google-places') : __('Hide', 'reviews-showcase-google-places')) . '</button>';
     }
 
     // render() strips raw newlines from the whole output, so the text carries them as entities.
@@ -859,7 +859,7 @@ class View {
 
     function grw_anchor($url, $class, $text, $options, $aria_label = '', $onclick = '', $after_raw = '') {
         $al = $this->grw_aria_label($options, $aria_label . ' - ' . __('opens in a new window', 'reviews-showcase-google-places'));
-        echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . esc_attr($class) . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . $onclick . '"') . '>' . esc_html($text) . $after_raw . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
+        echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . esc_attr($class) . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . esc_attr($onclick) . '"') . '>' . esc_html($text) . $after_raw . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
     }
 
     function grw_rating_label($options, $rating) {
@@ -868,10 +868,10 @@ class View {
     }
 
     function grw_aria_label($options, $aria_label, $role = '') {
-        return empty($options->aria_label) || empty($aria_label) ? '' : (empty($role) ? '' : ' role="' . $role . '"') . ' aria-label="' . esc_attr($aria_label) . '"';
+        return empty($options->aria_label) || empty($aria_label) ? '' : (empty($role) ? '' : ' role="' . esc_attr($role) . '"') . ' aria-label="' . esc_attr($aria_label) . '"';
     }
 
     function grw_image($src, $alt, $lazy, $def_ava = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', $atts = '', $cls = '') {
-        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><img class="grw-img" src="<?php echo esc_url($src); ?>"<?php if ($lazy) { ?> loading="lazy"<?php } ?> alt="<?php echo esc_attr($alt); ?>" width="50" height="50" onerror="if(this.src!='<?php echo $def_ava; ?>')this.src='<?php echo $def_ava; ?>';" <?php echo $atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts ?>></div><?php
+        ?><div class="grw-img-wrap<?php if ($cls) echo ' ' . esc_attr($cls); ?>"><img class="grw-img" src="<?php echo esc_url($src); ?>"<?php if ($lazy) { ?> loading="lazy"<?php } ?> alt="<?php echo esc_attr($alt); ?>" width="50" height="50" onerror="if(this.src!='<?php echo esc_js($def_ava); ?>')this.src='<?php echo esc_js($def_ava); ?>';" <?php echo $atts; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts ?>></div><?php
     }
 }
