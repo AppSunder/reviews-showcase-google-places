@@ -1,7 +1,7 @@
 {
   "name": "reviews-showcase-google-places",
   "private": true,
-  "description": "Build step for the admin and public scripts. Source lives in assets/src, vendored rpi library in assets/vendor.",
+  "description": "Build step for the admin and public scripts. Source lives in assets/src, vendored rpi library in assets/src/vendor.",
   "scripts": {
     "build": "node scripts/build-assets.mjs"
   },

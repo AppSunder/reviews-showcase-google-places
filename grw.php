@@ -1,7 +1,6 @@
 <?php
 /*
 Plugin Name: Reviews Showcase for Google Places
-Plugin URI: https://appsunder.com
 Description: Instantly display Google reviews on your website to increase user confidence and sales.
 Version: 1.0.0
 Requires at least: 6.0
