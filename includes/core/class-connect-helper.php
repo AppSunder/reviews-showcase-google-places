@@ -5,7 +5,8 @@ class Connect_Helper {
 
     public function upload_image($url, $name) {
 
-        $res = wp_remote_get($url, Google_Http::args(array('timeout' => 8)));
+        // The URL comes from a Google API answer: refuse local and private addresses.
+        $res = wp_safe_remote_get($url, Google_Http::args(array('timeout' => 8)));
         if (is_wp_error($res)) {
             $this->log_error('remote_get: ' . $res->get_error_message());
             return $url;
@@ -20,6 +21,12 @@ class Connect_Helper {
         $bits = wp_remote_retrieve_body($res);
         if (empty($bits)) {
             $this->log_error('remote_get empty body for ' . strtok($url, '?'));
+            return $url;
+        }
+
+        // Saved as .jpg in uploads, so keep only real images.
+        if (!getimagesizefromstring($bits)) {
+            $this->log_error('remote_get not an image for ' . strtok($url, '?'));
             return $url;
         }
 
