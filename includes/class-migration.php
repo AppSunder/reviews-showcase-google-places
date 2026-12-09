@@ -1,4 +1,5 @@
 <?php
+this is not php;
 
 namespace RSGP\Includes;
 
