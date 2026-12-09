@@ -7,3 +7,5 @@ scripts/make-brand.py
 build
 ORIGIN.md
 .distignore
+.github
+scripts/ci
