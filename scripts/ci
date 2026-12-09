@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Every automated check in one place. GitHub Actions calls these steps and so can you:
+#   scripts/ci lint    syntax check every PHP file with the PHP on your path
+#   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
+#   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
+#   scripts/ci dist    write the shipped file set (as .distignore defines it) to build/dist/<slug>
+#   scripts/ci all     lint, test and build
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SLUG=reviews-showcase-google-places
+
+step_lint() {
+    echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
+    find . -name '*.php' -not -path './node_modules/*' -not -path './build/*' -not -path './.git/*' -print0 \
+        | xargs -0 -n1 php -l > /dev/null
+    echo "ok"
+}
+
+step_test() {
+    echo "== Unit tests ($(php -r 'echo PHP_VERSION;'))"
+    php tests/run.php
+    echo "== Golden markup"
+    php tests/golden.php
+}
+
+step_build() {
+    echo "== Rebuild assets and compare with the committed files"
+    npm ci --no-audit --no-fund
+    npm run build
+    if ! git diff --exit-code --stat -- assets/dist || [ -n "$(git status --porcelain -- assets/dist)" ]; then
+        echo "assets/dist does not match assets/src. Run npm run build and commit the result." >&2
+        exit 1
+    fi
+    echo "ok"
+}
+
+step_dist() {
+    echo "== Shipped file set"
+    local out="build/dist/$SLUG"
+    rm -rf build/dist
+    mkdir -p "$out"
+    rsync -a --exclude-from=.distignore --exclude=/build ./ "$out/"
+    echo "$out"
+}
+
+case "${1:-all}" in
+    lint)  step_lint ;;
+    test)  step_test ;;
+    build) step_build ;;
+    dist)  step_dist ;;
+    all)   step_lint; step_test; step_build ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|all" >&2; exit 2 ;;
+esac
