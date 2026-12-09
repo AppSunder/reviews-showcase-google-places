@@ -13,6 +13,12 @@ if (!function_exists('esc_attr')) {
     function esc_html($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
     function esc_url($s) { return filter_var($s, FILTER_VALIDATE_URL) || strpos((string) $s, '/') === 0 || strpos((string) $s, '#') === 0 ? htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8') : ''; }
     function esc_url_raw($s) { return (string) $s; }
+    // Same steps as WordPress esc_js(): escape for an inline JavaScript string inside an HTML attribute.
+    function esc_js($s) {
+        $s = htmlspecialchars((string) $s, ENT_COMPAT, 'UTF-8');
+        $s = preg_replace('/&#(x)?0*(?(1)27|39);?/i', "'", stripslashes($s));
+        return str_replace("\n", '\\n', addslashes(str_replace("\r", '', $s)));
+    }
     function esc_textarea($s) { return htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8'); }
     function esc_html__($s, $d = '') { return esc_html($s); }
     function esc_attr__($s, $d = '') { return esc_attr($s); }
