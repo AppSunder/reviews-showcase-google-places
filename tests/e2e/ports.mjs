@@ -62,11 +62,9 @@ await test('a change of design in the editor can be saved', async () => {
     await page.fill('#user_pass', 'test');
     await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
     await page.goto(`${BASE}/wp-admin/admin.php?page=grw-widget&grw_feed_id=${seed.settings.feed}`, { waitUntil: 'load' });
-    await page.locator('.grw-badge-steps li[data-step="1"]').click({ timeout: 15000 });
-    await page.getByRole('button', { name: /^Select .* grid$/i }).first().click({ timeout: 20000 }).catch(async e => {
-        const seen = await page.$$eval('button', all => all.filter(b => b.offsetParent).map(b => b.getAttribute('aria-label') || b.textContent.trim()).slice(0, 30));
-        throw new Error('no design to pick, buttons shown: ' + seen.join(' / '));
-    });
+    // Slider to list is a change of design: the list brings its own look, and everything that is not a look has to stay.
+    await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('list', { timeout: 20000 });
+    await page.waitForTimeout(1000);
     const save = page.getByRole('button', { name: 'Save changes' }).first();
     await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_theme_save'), { timeout: 20000 }), save.click()]);
     await page.context().close();
