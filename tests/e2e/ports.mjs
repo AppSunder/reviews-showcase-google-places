@@ -1,5 +1,6 @@
 // Fixes brought over from the original plugin, checked in a browser. Run by: scripts/ci e2e
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+mkdirSync('out/e2e', { recursive: true });
 import { chromium } from 'playwright';
 
 const BASE = 'http://localhost:8080';
@@ -32,6 +33,7 @@ await test('no design squeezes its header text on a phone', async () => {
                     const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
                     return box.width > 0 && box.width < 130 && box.height > line * 2.4;
                 }).map(el => `"${el.textContent.trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().width)}px wide`)));
+            await page.locator('.wp-gr .grw-header').first().screenshot({ path: `out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.png` }).catch(() => {});
             if (squeezed.length) failures.push(`${design} at ${width}px: ${squeezed.slice(0, 2).join(', ')}`);
         }
         await page.context().close();
