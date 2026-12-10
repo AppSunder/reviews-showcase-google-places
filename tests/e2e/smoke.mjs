@@ -101,7 +101,9 @@ async function step(name, page, fn) {
         current = `admin ${path}`;
         await step(current, page, async () => {
             await page.goto(`${BASE}/wp-admin/${path}`, { waitUntil: 'load' });
-            await page.locator('#wpbody-content').waitFor({ state: 'visible', timeout: 15000 });
+            // The widgets screen is a block editor, whose outer box has no height of its own.
+            const ready = path === 'widgets.php' ? '#widgets-editor .interface-interface-skeleton' : '#wpbody-content';
+            await page.locator(ready).first().waitFor({ state: 'visible', timeout: 15000 });
             const denied = await page.getByText('Sorry, you are not allowed').count();
             if (denied) throw new Error('access denied');
         });
