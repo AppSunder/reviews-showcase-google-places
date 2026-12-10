@@ -1,0 +1,180 @@
+<?php
+// Moving a site from the original plugin to this one and back again, on a real database. Run with: scripts/ci migration
+// One phase per call, because which plugins are active changes between them: wp eval-file run.php <phase>
+
+const PID = 'ChIJfakeTestPlace000000001';
+const BULK = 10000;
+const LAYOUTS = array('list', 'grid', 'slider', 'rating', 'badge');
+
+$GLOBALS['failures'] = array();
+
+function check($cond, $message) {
+    if (!$cond) $GLOBALS['failures'][] = $message;
+}
+
+// Everything a visitor can see of the saved widgets: each layout by shortcode, a page with the old shortcode and block, a sidebar widget.
+function snapshot() {
+    $seed = get_option('mig_test_seed');
+    $out = array();
+    foreach ($seed['widgets'] as $layout => $id) {
+        $out[$layout] = (string) do_shortcode('[grw id=' . $id . ']');
+    }
+    $out['page'] = do_shortcode(do_blocks(get_post($seed['page'])->post_content));
+    ob_start();
+    dynamic_sidebar('rsgp-test-sidebar');
+    $out['sidebar'] = ob_get_clean();
+    // The two plugins serve their files from different folders, and only that may differ.
+    return array_map(function ($html) {
+        $html = str_replace(array('widget-google-reviews/assets', 'reviews-showcase-google-places/assets'), 'PLUGIN/assets', $html);
+        return trim(preg_replace(array('/\?ver=[0-9.]+/', '/>\s+</'), array('', '><'), $html));
+    }, $out);
+}
+
+function compare_with_original() {
+    $before = get_option('mig_test_before');
+    foreach (snapshot() as $name => $html) {
+        $was = $before[$name];
+        if ($html === $was) continue;
+        $at = strspn($html ^ $was, "\0");
+        $from = max(0, $at - 60);
+        check(false, $name . ' differs from the original at byte ' . $at . "\n      was: " . substr($was, $from, 200) . "\n      now: " . substr($html, $from, 200));
+    }
+}
+
+function count_rows($sql) {
+    global $wpdb;
+    return (int) $wpdb->get_var(str_replace('{p}', $wpdb->prefix, $sql));
+}
+
+function posts_of($type) {
+    global $wpdb;
+    return (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_type = %s", $type));
+}
+
+// Runs with only the original plugin active.
+function phase_seed() {
+    global $wpdb;
+    $ns = 'WP_Rplg_Google_Reviews\\Includes\\Core\\';
+    update_option('grw_google_api_key', 'TEST_KEY');
+    $helper = new ReflectionClass($ns . 'Connect_Helper');
+    $helper = $helper->newInstance();
+    $dao_class = $ns . 'Google_Dao';
+    $dao = new $dao_class($helper);
+    $old = $ns . 'Google_Api_Old';
+    $new = $ns . 'Google_Api_New';
+    $utils = $ns . 'Google_Utils';
+    $res = (new $utils(new $old($dao, $helper), new $new($dao, $helper), $dao))->call('connect', PID, null, 'TEST_KEY', false);
+    check($res['status'] === 'success', 'the original plugin could not connect the place: ' . wp_json_encode($res));
+    $wpdb->query("UPDATE {$wpdb->prefix}grp_google_review SET hide = 'y' ORDER BY id DESC LIMIT 1");
+
+    $widgets = array();
+    foreach (LAYOUTS as $layout) {
+        $widgets[$layout] = wp_insert_post(array(
+            'post_type'    => 'grw_feed',
+            'post_status'  => 'publish',
+            'post_title'   => 'Widget ' . $layout,
+            'post_content' => wp_slash(wp_json_encode(array(
+                'connections' => array(array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google')),
+                'options'     => array('view_mode' => $layout),
+            ))),
+        ));
+    }
+    update_option('grw_feed_ids', implode(',', $widgets));
+
+    $page = wp_insert_post(array(
+        'post_type'    => 'page',
+        'post_status'  => 'publish',
+        'post_title'   => 'Reviews',
+        'post_content' => "<!-- wp:shortcode -->[grw id={$widgets['list']}]<!-- /wp:shortcode -->\n\n<!-- wp:widget-google-reviews/reviews {\"id\":\"{$widgets['grid']}\"} /-->",
+    ));
+    update_option('widget_grw_widget', array(2 => array('title' => 'Our reviews', 'feed_id' => (string) $widgets['list']), '_multiwidget' => 1));
+    update_option('sidebars_widgets', array('rsgp-test-sidebar' => array('grw_widget-2'), 'array_version' => 3));
+
+    update_option('grw_demand_assets', 'true');
+    update_option('grw_freq_revs_upd', 'weekly');
+    delete_option('grw_revupd_cron_log');
+    add_option('grw_revupd_cron_log', str_repeat('line ', 200), '', 'no');
+    update_option('grw_some_later_setting', array('a' => 1, 'b' => array('c' => 'd')));
+
+    // A long review history on a second place, which no widget shows.
+    $wpdb->query("INSERT INTO {$wpdb->prefix}grp_google_place (place_id, name) VALUES ('ChIJfakeBulkPlace000000002', 'Bulk Place')");
+    $bulk = (int) $wpdb->insert_id;
+    foreach (array_chunk(range(1, BULK), 500) as $chunk) {
+        $rows = array();
+        foreach ($chunk as $i) {
+            $rows[] = "($bulk, 'bulk$i', 5, 1700000000, 'https://example.com/u/$i', 'en')";
+        }
+        $wpdb->query("INSERT INTO {$wpdb->prefix}grp_google_review (google_place_id, review_id, rating, time, author_url, language) VALUES " . implode(',', $rows));
+    }
+
+    update_option('mig_test_seed', array('widgets' => $widgets, 'page' => $page, 'reviews' => count_rows('SELECT COUNT(*) FROM {p}grp_google_review')), false);
+}
+
+// A second request after seeding, so the sidebar and widgets are registered the way a visitor's request has them.
+function phase_before() {
+    $shot = snapshot();
+    foreach ($shot as $name => $html) {
+        check($name === 'rating' || strpos($html, 'wp-gr') !== false, 'the original plugin shows nothing for ' . $name);
+    }
+    check(strpos($shot['list'], 'Alex Example') !== false, 'the original plugin does not show the review');
+    update_option('mig_test_before', $shot, false);
+}
+
+// The moment during an install when ours is activated and the original is not yet switched off.
+function phase_both() {
+    check(defined('GRW_VERSION') && defined('RSGP_VERSION'), 'both plugins should be active');
+    compare_with_original();
+}
+
+// Only ours.
+function phase_upgraded() {
+    $seed = get_option('mig_test_seed');
+    check(!defined('GRW_VERSION') && defined('RSGP_VERSION'), 'only this plugin should be active');
+    check((bool) get_option('rsgp_prefix_migrated'), 'the migration did not run');
+    check(posts_of('rsgp_feed') === count($seed['widgets']) && posts_of('grw_feed') === 0, 'the widgets were not moved');
+    foreach (array('google_api_key', 'demand_assets', 'freq_revs_upd', 'feed_ids', 'some_later_setting', 'revupd_cron_log') as $name) {
+        check(get_option('rsgp_' . $name) == get_option('grw_' . $name), 'setting not carried over: ' . $name);
+        check(get_option('grw_' . $name) !== false, 'original setting removed: ' . $name);
+    }
+    check(count_rows("SELECT COUNT(*) FROM {p}options WHERE option_name = 'rsgp_revupd_cron_log' AND autoload IN ('no','off')") === 1, 'the log is now autoloaded');
+    check(count_rows('SELECT COUNT(*) FROM {p}grp_google_review') === $seed['reviews'], 'reviews were lost or duplicated');
+    check(count_rows("SELECT COUNT(*) FROM {p}grp_google_review WHERE hide <> ''") === 1, 'the hidden review is no longer hidden');
+    check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is not scheduled');
+    check(!wp_next_scheduled('grw_revupd_schedule'), 'the old refresh is still scheduled');
+    compare_with_original();
+}
+
+// Running it again, or after it was interrupted, changes nothing that exists.
+function phase_repeat() {
+    $report = \RSGP\Includes\Migration::run();
+    check($report['options'] === 0 && $report['widgets'] === 0, 'a second run changed something: ' . wp_json_encode($report));
+
+    delete_option('rsgp_prefix_migrated');
+    $language = get_option('rsgp_language');
+    update_option('rsgp_freq_revs_upd', 'monthly');
+    delete_option('rsgp_demand_assets');
+    $start = microtime(true);
+    \RSGP\Includes\Migration::maybe_run();
+    printf("migration with %d reviews: %.3fs\n", BULK, microtime(true) - $start);
+    check(get_option('rsgp_freq_revs_upd') === 'monthly', 'a newer setting was overwritten');
+    check(get_option('rsgp_demand_assets') === 'true', 'a missing setting was not restored');
+    check(get_option('rsgp_language') === $language, 'language changed');
+    update_option('rsgp_freq_revs_upd', 'weekly');
+}
+
+// Ours switched off and the original back on: the rollback.
+function phase_rolledback() {
+    $seed = get_option('mig_test_seed');
+    check(defined('GRW_VERSION') && !defined('RSGP_VERSION'), 'only the original plugin should be active');
+    check(posts_of('grw_feed') === count($seed['widgets']), 'the original plugin cannot see its widgets');
+    compare_with_original();
+}
+
+$phase = $args[0];
+call_user_func('phase_' . $phase);
+
+if ($GLOBALS['failures']) {
+    echo "FAIL $phase\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";
+    exit(1);
+}
+echo "PASS $phase\n";
