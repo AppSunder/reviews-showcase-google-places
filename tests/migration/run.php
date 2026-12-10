@@ -4,7 +4,8 @@
 
 const PID = 'ChIJfakeTestPlace000000001';
 const BULK = 10000;
-const LAYOUTS = array('list', 'grid', 'slider', 'rating', 'badge');
+// badge_left is how a badge was saved before badges had their own layout; sites still have it.
+const LAYOUTS = array('list', 'grid', 'slider', 'rating', 'badge', 'badge_left');
 
 $GLOBALS['failures'] = array();
 
@@ -31,6 +32,10 @@ function snapshot() {
             array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
             $html
         );
+        // How the original 7.3.3 differs from 7.2 in markup only: where the broken image fallback and the popup address live, and
+        // a slider setting added later that is off unless chosen.
+        $html = preg_replace('/ (data-fallback|onerror|data-reviews)(="[^"]*")?/', '', $html);
+        $html = str_replace('&quot;loop&quot;:false,', '', $html);
         $html = preg_replace('#<div class="rpi-badge-feed">.*?</div>#s', '<div class="rpi-badge-feed">PHRASE</div>', $html);
         $html = preg_replace_callback('/"phrases":(\[[^\]]*\])/', function ($m) {
             $phrases = json_decode($m[1], true);
