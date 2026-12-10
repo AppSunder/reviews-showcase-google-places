@@ -128,7 +128,20 @@ step_e2e() {
         compose logs --no-log-prefix wordpress | grep -A8 -E 'PHP (Fatal|Parse)' | tail -n 20 || true
         exit 1
     fi
+    smoke_live_self_test
     check_notices
+}
+
+# scripts/smoke-live is run against client sites, so it has to pass a healthy one and fail a page without reviews.
+smoke_live_self_test() {
+    echo "== Live smoke script"
+    local pages
+    mapfile -t pages < <(node -e 'for (const p of require("./out/e2e-pages.json")) console.log("http://localhost:8080" + p.path)')
+    scripts/smoke-live "${pages[@]}" --wp "docker compose -f tests/env/docker-compose.yml run --rm -T cli wp"
+    if scripts/smoke-live http://localhost:8080/?page_id=2; then
+        echo "smoke-live passed a page with no widget" >&2
+        exit 1
+    fi
 }
 
 case "${1:-all}" in
