@@ -348,6 +348,7 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
             return $rows;
         }
         public function query($q) { $this->moved = $q['args']; return 1; }
+        public function get_col($q) { return array('1'); }
     };
     $GLOBALS['grw_cleared'] = array();
     $GLOBALS['grw_autoload_seen'] = array();

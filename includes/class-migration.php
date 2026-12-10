@@ -12,6 +12,10 @@ if (!defined('ABSPATH')) {
 // settings. It runs once per site, on the first load after the update, and again harmlessly if it was interrupted: nothing that
 // already exists under a new name is overwritten, and the flag that says it is done is written last.
 //
+// While the original plugin is still active, only the settings are copied: its widgets are posts it can find only under its own type,
+// so moving them then would blank every one of them. The rest happens on the first load after it is switched off. Switching this
+// plugin off hands the widgets back (restore), so going back to the original works too.
+//
 // What it does not touch: the content customers have saved. [grw id=1], the old block and the old sidebar widget keep working
 // through names this plugin still registers (see Feed_Shortcode and Feed_Block).
 class Migration {
@@ -59,10 +63,13 @@ class Migration {
             $report['options']++;
         }
 
+        // The original is running: it still needs its widgets and its schedule. No done flag, so this runs again once it is off.
+        if (defined('GRW_VERSION')) {
+            return $report;
+        }
+
         // Saved widgets are posts of the plugin's own type.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts, once per site
-        $moved = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", self::NEW_POST_TYPE, self::OLD_POST_TYPE));
-        $report['widgets'] = (int) $moved;
+        $report['widgets'] = self::move_widgets(self::OLD_POST_TYPE, self::NEW_POST_TYPE);
 
         // The refresh schedule under its old name would never run again; the new one is scheduled by Reviews_Cron once the options are in place.
         if (function_exists('wp_clear_scheduled_hook') && wp_next_scheduled(self::OLD_CRON)) {
@@ -74,5 +81,37 @@ class Migration {
         update_option(self::DONE, RSGP_VERSION);
 
         return $report;
+    }
+
+    // On deactivation: with the original plugin there to go back to, give it its widgets again. Reactivating this plugin moves them
+    // back. On a multisite this covers the current site only.
+    public static function restore() {
+        if (!self::original_installed()) {
+            return false;
+        }
+        self::move_widgets(self::NEW_POST_TYPE, self::OLD_POST_TYPE);
+        delete_option(self::DONE);
+        return true;
+    }
+
+    public static function original_installed() {
+        $dir = defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : dirname(__DIR__, 2);
+        return is_dir($dir . '/widget-google-reviews');
+    }
+
+    private static function move_widgets($from, $to) {
+        global $wpdb;
+
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, to clear their caches after the move
+        $ids = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", $from));
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts
+        $moved = (int) $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", $to, $from));
+        // A persistent object cache would otherwise go on answering with the old type.
+        if (function_exists('clean_post_cache')) {
+            foreach ($ids as $id) {
+                clean_post_cache((int) $id);
+            }
+        }
+        return $moved;
     }
 }

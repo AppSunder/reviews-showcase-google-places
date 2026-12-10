@@ -6,6 +6,7 @@
 #   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
+#   scripts/ci migration     from the original plugin to this one and back (needs the full git history)
 #   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -51,7 +52,8 @@ step_dist() {
     echo "$out"
 }
 
-compose() { docker compose -f tests/env/docker-compose.yml "$@"; }
+COMPOSE_FILES=(-f tests/env/docker-compose.yml)
+compose() { docker compose "${COMPOSE_FILES[@]}" "$@"; }
 wp() { compose run --rm -T cli wp "$@"; }
 
 # A fresh WordPress with the shipped plugin active, removed again when the script ends.
@@ -68,7 +70,7 @@ env_up() {
     compose exec -T wordpress sh -c 'mkdir -p wp-content/uploads && chown www-data:www-data wp-content wp-content/uploads'
     wp core install --url=http://localhost:8080 --title=Test --admin_user=admin --admin_password=test --admin_email=admin@example.com --skip-email
     echo "== WordPress $(wp core version), PHP $(wp eval 'echo PHP_VERSION;')"
-    wp plugin activate "$SLUG"
+    wp plugin activate "${1:-$SLUG}"
 }
 
 check_notices() {
@@ -84,6 +86,35 @@ check_notices() {
 step_integration() {
     env_up
     wp eval-file /var/www/rsgp-tests/integration/run.php
+    check_notices
+}
+
+# The first commit of this repository is the original plugin, unmodified (see ORIGIN.md).
+UPSTREAM_COMMIT=ab03996
+
+step_migration() {
+    local original=widget-google-reviews
+    rm -rf out/upstream && mkdir -p "out/upstream/$original"
+    git archive "$UPSTREAM_COMMIT" | tar -x -C "out/upstream/$original"
+    COMPOSE_FILES+=(-f tests/env/docker-compose.migration.yml)
+    env_up "$original"
+    # Every phase runs even after a failure, so one run reports everything.
+    local failed=0
+    phase() { wp eval-file /var/www/rsgp-tests/migration/run.php "$1" || failed=1; }
+    phase seed
+    phase before
+    wp plugin activate "$SLUG"
+    phase both
+    wp plugin deactivate "$original"
+    phase upgraded
+    phase repeat
+    wp plugin deactivate "$SLUG"
+    wp plugin activate "$original"
+    phase rolledback
+    wp plugin deactivate "$original"
+    wp plugin activate "$SLUG"
+    phase upgraded
+    [ "$failed" = 0 ] || { echo "Migration tests failed, see above." >&2; exit 1; }
     check_notices
 }
 
@@ -106,7 +137,8 @@ case "${1:-all}" in
     build) step_build ;;
     dist)  step_dist ;;
     integration) step_integration ;;
+    migration) step_migration ;;
     e2e)   step_e2e ;;
     all)   step_lint; step_test; step_build ;;
-    *) echo "usage: scripts/ci lint|test|build|dist|integration|e2e|all" >&2; exit 2 ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|e2e|all" >&2; exit 2 ;;
 esac

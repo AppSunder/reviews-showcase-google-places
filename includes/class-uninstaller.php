@@ -63,16 +63,11 @@ class Uninstaller {
         wp_clear_scheduled_hook(self::CRON);
 
         $dropped = false;
-        if (!self::original_plugin_installed()) {
+        if (!Migration::original_installed()) {
             (new Core\Database())->drop();
             $dropped = true;
         }
 
         return array('widgets' => count($feed_ids), 'options' => count($names), 'tables' => $dropped);
-    }
-
-    private static function original_plugin_installed() {
-        $dir = defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : dirname(__DIR__, 2);
-        return is_dir($dir . '/widget-google-reviews');
     }
 }
