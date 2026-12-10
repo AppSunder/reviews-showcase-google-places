@@ -3,9 +3,10 @@
 #   scripts/ci lint    syntax check every PHP file with the PHP on your path
 #   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
 #   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
-#   scripts/ci dist    write the shipped file set (as .distignore defines it) to build/dist/<slug>
+#   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
+#   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,7 +14,7 @@ SLUG=reviews-showcase-google-places
 
 step_lint() {
     echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
-    find . -name '*.php' -not -path './node_modules/*' -not -path './build/*' -not -path './.git/*' -print0 \
+    find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './.git/*' -print0 \
         | xargs -0 -n1 php -l > /dev/null
     echo "ok"
 }
@@ -38,40 +39,65 @@ step_build() {
 
 step_dist() {
     echo "== Shipped file set"
-    local out="build/dist/$SLUG"
-    rm -rf build/dist
+    local out="out/dist/$SLUG" f
+    rm -rf out/dist
     mkdir -p "$out"
-    rsync -a --exclude-from=.distignore --exclude=/build ./ "$out/"
+    rsync -a --exclude-from=.distignore ./ "$out/"
+    # A file the plugin loads that is left out of the release is a fatal error on the customer's site.
+    # build/ is committed source for the editor block, not scratch output.
+    for f in grw.php autoloader.php uninstall.php readme.txt block.json build/index.js build/index.asset.php; do
+        [ -f "$out/$f" ] || { echo "missing from the release: $f" >&2; exit 1; }
+    done
     echo "$out"
 }
 
-step_integration() {
+compose() { docker compose -f tests/env/docker-compose.yml "$@"; }
+wp() { compose run --rm -T cli wp "$@"; }
+
+# A fresh WordPress with the shipped plugin active, removed again when the script ends.
+env_up() {
     step_dist
-    local compose="docker compose -f tests/env/docker-compose.yml"
-    # shellcheck disable=SC2064
-    trap "$compose --profile cli down -v --remove-orphans > /dev/null 2>&1" EXIT
-    $compose up -d --wait db
-    $compose up -d wordpress
+    trap 'compose --profile cli down -v --remove-orphans > /dev/null 2>&1' EXIT
+    compose up -d --wait db
+    compose up -d wordpress
     for _ in $(seq 60); do
-        $compose exec -T wordpress test -f wp-config.php -a -f wp-includes/version.php && break
+        compose exec -T wordpress test -f wp-config.php -a -f wp-includes/version.php && break
         sleep 2
     done
     # Docker made the mount points as root; WordPress needs to write uploads and the debug log.
-    $compose exec -T wordpress sh -c 'mkdir -p wp-content/uploads && chown www-data:www-data wp-content wp-content/uploads'
-
-    wp() { $compose run --rm -T cli wp "$@"; }
-    wp core install --url=http://wordpress --title=Test --admin_user=admin --admin_password=test --admin_email=admin@example.com --skip-email
+    compose exec -T wordpress sh -c 'mkdir -p wp-content/uploads && chown www-data:www-data wp-content wp-content/uploads'
+    wp core install --url=http://localhost:8080 --title=Test --admin_user=admin --admin_password=test --admin_email=admin@example.com --skip-email
     echo "== WordPress $(wp core version), PHP $(wp eval 'echo PHP_VERSION;')"
     wp plugin activate "$SLUG"
-    wp eval-file /var/www/rsgp-tests/integration/run.php
+}
 
+check_notices() {
     echo "== PHP notices from the plugin"
-    if $compose exec -T wordpress sh -c 'cat wp-content/debug.log 2>/dev/null || true' \
+    if compose exec -T wordpress sh -c 'cat wp-content/debug.log 2>/dev/null || true' \
         | grep -E 'PHP (Fatal|Parse|Warning|Notice|Deprecated)' | grep -F "plugins/$SLUG"; then
         echo "The plugin raised PHP errors or notices, listed above." >&2
         exit 1
     fi
     echo "none"
+}
+
+step_integration() {
+    env_up
+    wp eval-file /var/www/rsgp-tests/integration/run.php
+    check_notices
+}
+
+step_e2e() {
+    (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
+    env_up
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    if ! node tests/e2e/smoke.mjs out/e2e-pages.json; then
+        echo "== PHP log"
+        compose exec -T wordpress sh -c 'grep -A12 -E "PHP (Fatal|Parse)" wp-content/debug.log 2>/dev/null | tail -n 40 || true'
+        compose logs --no-log-prefix wordpress | grep -A8 -E 'PHP (Fatal|Parse)' | tail -n 20 || true
+        exit 1
+    fi
+    check_notices
 }
 
 case "${1:-all}" in
@@ -80,6 +106,7 @@ case "${1:-all}" in
     build) step_build ;;
     dist)  step_dist ;;
     integration) step_integration ;;
+    e2e)   step_e2e ;;
     all)   step_lint; step_test; step_build ;;
-    *) echo "usage: scripts/ci lint|test|build|dist|integration|all" >&2; exit 2 ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|integration|e2e|all" >&2; exit 2 ;;
 esac

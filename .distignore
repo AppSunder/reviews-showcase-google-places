@@ -4,7 +4,7 @@
 node_modules
 tests
 scripts/make-brand.py
-build
+out
 ORIGIN.md
 .distignore
 .github

@@ -48,3 +48,9 @@ add_filter('pre_http_request', function ($pre, $args, $url) {
 function rsgp_fake_response($body, $code) {
     return array('headers' => array(), 'body' => $body, 'response' => array('code' => $code, 'message' => get_status_header_desc($code)), 'cookies' => array(), 'filename' => null);
 }
+
+// The default block themes have no widget areas, and without one widgets.php refuses to open. The plugin's classic widget
+// is used on sites whose theme has them, so give the test site one.
+add_action('widgets_init', function () {
+    register_sidebar(array('id' => 'rsgp-test-sidebar', 'name' => 'Test sidebar'));
+});
