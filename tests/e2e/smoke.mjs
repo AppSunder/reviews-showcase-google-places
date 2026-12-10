@@ -38,6 +38,10 @@ async function step(name, page, fn) {
     } catch (e) {
         failures.push(`${name}: ${e.message.split('\n')[0]}`);
     }
+    if (failures.length > before) {
+        const said = await page.locator('body').innerText().catch(() => '');
+        failures.push(`${name}: the page says: ${said.trim().replace(/\s+/g, ' ').slice(0, 300)}`);
+    }
     if (failures.length > before) await page.screenshot({ path: `${SHOTS}${name.replace(/\W+/g, '-')}.png`, fullPage: true }).catch(() => {});
     console.log(`${failures.length === before ? 'PASS' : 'FAIL'} ${name}`);
 }
