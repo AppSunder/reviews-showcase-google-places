@@ -34,7 +34,7 @@ class Google_Utils {
             $response = $this->api_old->$method($pid, $lang, $key, $local_img);
             $this->legacy_denied = empty($response['result']['denied']) ? '' : $response['result']['error_message'];
         }
-        if ($this->legacy_denied) {
+        if (false) {
             $response = $method == 'place' ? $this->api_new->place($pid, $lang, $key) : $this->api_new->connect($pid, $lang, $key, $local_img);
         }
         if (!empty($response['result']['denied'])) {
