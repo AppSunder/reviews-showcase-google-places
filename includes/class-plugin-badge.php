@@ -168,9 +168,9 @@ class Plugin_Badge extends Plugin_Step_Page {
 
     // A widget saved as a slider, grid, list or rating drops that design's keys when it becomes a badge.
     private function badge_content($pids, $options, $old = null, $langs = array()) {
-        $own = array_merge(self::keys(), array('view_mode'), Plugin_Theme::SETTINGS);
+        $own = array_merge(self::keys(), array('view_mode'));
         if ($old && ($old['options']['view_mode'] ?? '') !== 'badge') {
-            $own = array_merge($own, Plugin_Theme::KEYS);
+            $own = array_merge($own, array_diff(Plugin_Theme::KEYS, Plugin_Theme::SETTINGS));
         }
         return $this->content($pids, $options, $old, $langs, $own, array('view_mode' => 'badge'));
     }
@@ -194,6 +194,10 @@ class Plugin_Badge extends Plugin_Step_Page {
 
         $raw = $this->posted_options();
         $options = self::pick($raw, self::keys()) + self::values($raw, Plugin_Theme::SETTINGS);
+        // A setting the editor sends replaces the stored one, cleared or not; one it does not send stays.
+        foreach (Plugin_Theme::SETTINGS as $key) {
+            if (array_key_exists($key, $raw)) unset($old['options'][$key]);
+        }
         $content = $this->badge_content($pids, $options, $old, $this->langs());
         $post_id = $this->save_feed($post_id, $title, $content, 'badge');
 

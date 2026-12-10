@@ -16,6 +16,23 @@ async function open(options) {
 }
 const ready = page => page.waitForSelector('.wp-gr[data-exec="true"]', { timeout: 15000 });
 
+async function moves(page) {
+    const seen = new Set();
+    for (let i = 0; i < 8; i++) {
+        seen.add(await page.$$eval('.wp-gr .grw-review', cards => cards.map(c => Math.round(c.getBoundingClientRect().left)).join(',')));
+        await page.waitForTimeout(500);
+    }
+    return seen.size > 1;
+}
+
+// Clicks save and insists the server said it saved.
+async function saved(page, button, action) {
+    const [response] = await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes(action), { timeout: 20000 }), button.click()]);
+    const answer = await response.json();
+    if (answer.status !== 'success') throw new Error(`${action} answered ${JSON.stringify(answer).slice(0, 150)}`);
+    return response.request();
+}
+
 async function test(name, fn) {
     const before = failures.length;
     try { await fn(); } catch (e) { failures.push(`${name}: ${e.message.split('\n')[0]}`); }
@@ -47,16 +64,22 @@ await test('the slider moves again after a tap on a phone', async () => {
     const page = await open({ viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true });
     await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
     await ready(page);
-    const where = () => page.$$eval('.wp-gr .grw-review', cards => cards.map(c => Math.round(c.getBoundingClientRect().left)).join(','));
-    const moves = async () => {
-        const seen = new Set();
-        for (let i = 0; i < 8; i++) { seen.add(await where()); await page.waitForTimeout(500); }
-        return seen.size > 1;
-    };
-    if (!await moves()) throw new Error('it does not move even before the tap, so this proves nothing');
+    if (!await moves(page)) throw new Error('it does not move even before the tap, so this proves nothing');
     await page.locator('.wp-gr .wp-google-time').filter({ visible: true }).first().tap();
     await page.waitForTimeout(1000);
-    if (!await moves()) failures.push('the slider stayed paused after the tap');
+    if (!await moves(page)) failures.push('the slider stayed paused after the tap');
+    await page.context().close();
+});
+
+await test('a tap does not restart a slider the mouse is still over', async () => {
+    const page = await open({ viewport: { width: 1000, height: 700 }, hasTouch: true });
+    await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(page);
+    const when = page.locator('.wp-gr .wp-google-time').filter({ visible: true }).first();
+    await when.hover();
+    await when.tap();
+    await page.waitForTimeout(1500);
+    if (await moves(page)) failures.push('the slider moved under the mouse after a tap');
     await page.context().close();
 });
 
@@ -71,12 +94,18 @@ await test('a change of design in the editor can be saved', async () => {
     await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('list', { timeout: 20000 });
     await page.waitForTimeout(1000);
     const save = page.getByRole('button', { name: 'Save changes' }).first();
-    await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_theme_save'), { timeout: 20000 }), save.click()]);
+    await saved(page, save, 'grw_theme_save');
     // And on to a floating badge, which the server saves by another road.
     await page.waitForTimeout(1000);
     await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('badge');
     await page.waitForTimeout(1000);
-    await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_badge_save'), { timeout: 20000 }), save.click()]);
+    const request = await saved(page, save, 'grw_badge_save');
+    // The same save with no settings in it, as an editor that does not know them would send: the stored ones stay.
+    const form = Object.fromEntries(new URLSearchParams(request.postData()));
+    const options = JSON.parse(form.options);
+    for (const key of ['reviews_limit', 'nofollow_link', 'open_link', 'short_last_name', 'aria_label']) delete options[key];
+    const answer = await (await page.request.post(request.url(), { form: { ...form, options: JSON.stringify(options) } })).json();
+    if (answer.status !== 'success') throw new Error(`the bare save answered ${JSON.stringify(answer).slice(0, 150)}`);
     await page.context().close();
 });
 
