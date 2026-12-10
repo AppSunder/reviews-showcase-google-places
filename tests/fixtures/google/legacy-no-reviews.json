@@ -1,0 +1,25 @@
+{
+  "status": "OK",
+  "result": {
+    "place_id": "ChIJfakeTestPlace000000001",
+    "name": "Example Test Cafe",
+    "rating": 4.6,
+    "user_ratings_total": 128,
+    "url": "https://maps.google.com/?cid=1",
+    "website": "https://example.com/",
+    "formatted_address": "1 Example Street, Sydney NSW 2000, Australia",
+    "photos": [
+      {
+        "photo_reference": "fakePhotoRef"
+      }
+    ],
+    "address_components": [
+      {
+        "types": [
+          "country"
+        ],
+        "short_name": "AU"
+      }
+    ]
+  }
+}
