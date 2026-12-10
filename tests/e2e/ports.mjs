@@ -32,7 +32,8 @@ await test('no design squeezes its header text on a phone', async () => {
                 // "powered by Google" is a few words: on two lines, its column has been squeezed.
                 [...head.querySelectorAll('.wp-google-powered')].filter(el => {
                     const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
-                    return box.width > 0 && box.height > line * 1.7;
+                    // The large Google mark of the "top rated" designs shares the class and has no words.
+                    return /powered by/i.test(el.innerText) && box.height > line * 1.7;
                 }).map(el => `"powered by" wraps in a column ${Math.round(el.getBoundingClientRect().width)}px wide`)));
             await page.locator('.wp-gr .grw-header').first().screenshot({ path: `out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.png` }).catch(() => {});
             if (squeezed.length) writeFileSync(`out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.html`, await page.$eval('.wp-gr', el => el.outerHTML));
@@ -71,6 +72,11 @@ await test('a change of design in the editor can be saved', async () => {
     await page.waitForTimeout(1000);
     const save = page.getByRole('button', { name: 'Save changes' }).first();
     await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_theme_save'), { timeout: 20000 }), save.click()]);
+    // And on to a floating badge, which the server saves by another road.
+    await page.waitForTimeout(1000);
+    await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('badge');
+    await page.waitForTimeout(1000);
+    await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_badge_save'), { timeout: 20000 }), save.click()]);
     await page.context().close();
 });
 

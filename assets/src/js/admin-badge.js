@@ -71,7 +71,7 @@ function rsgp_badge_kit(W, data, cfg) {
             const starColor = () => color.value.toLowerCase() === W.STAR ? '' : color.value;
             // The design copied into a widget, with the tile's tone and star colour.
             const options = () => {
-                const o = Object.assign({}, DEFAULTS, M.applyTheme({}, preset), {theme: preset.id, badge_tone: toneOf()});
+                const o = Object.assign({}, DEFAULTS, M.applyTheme(cfg.settings(), preset), {theme: preset.id, badge_tone: toneOf()});
                 if (starColor()) W.setStyleVar('--badge-star-color', starColor(), o);
                 if (shared && shared.anonym) o.anonym_avatar = true;
                 return o;
@@ -372,7 +372,7 @@ function rsgp_badge_kit(W, data, cfg) {
     function pick(preset, keep) {
         const kept = {};
         Object.keys(keep || {}).forEach(k => { if (keep[k] !== undefined) kept[k] = keep[k]; });
-        state.options = Object.assign({}, DEFAULTS, M.applyTheme({}, preset), {theme: preset.id}, kept);
+        state.options = Object.assign({}, DEFAULTS, M.applyTheme(cfg.settings(), preset), {theme: preset.id}, kept);
         state.preset = Object.assign({}, state.options);
         state.presetName = preset.name;
     }
