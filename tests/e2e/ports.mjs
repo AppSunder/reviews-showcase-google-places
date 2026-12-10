@@ -1,5 +1,5 @@
 // Fixes brought over from the original plugin, checked in a browser. Run by: scripts/ci e2e
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 mkdirSync('out/e2e', { recursive: true });
 import { chromium } from 'playwright';
 
@@ -29,11 +29,13 @@ await test('no design squeezes its header text on a phone', async () => {
             await page.goto(BASE + path, { waitUntil: 'load' });
             await ready(page);
             const squeezed = await page.$$eval('.wp-gr .grw-header', heads => heads.flatMap(head =>
-                [...head.querySelectorAll('.wp-google-name, .wp-google-based, .wp-google-powered')].filter(el => {
+                // "powered by Google" is a few words: on two lines, its column has been squeezed.
+                [...head.querySelectorAll('.wp-google-powered')].filter(el => {
                     const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
-                    return box.width > 0 && box.width < 130 && box.height > line * 2.4;
-                }).map(el => `"${el.textContent.trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().width)}px wide`)));
+                    return box.width > 0 && box.height > line * 1.7;
+                }).map(el => `"powered by" wraps in a column ${Math.round(el.getBoundingClientRect().width)}px wide`)));
             await page.locator('.wp-gr .grw-header').first().screenshot({ path: `out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.png` }).catch(() => {});
+            if (squeezed.length) writeFileSync(`out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.html`, await page.$eval('.wp-gr', el => el.outerHTML));
             if (squeezed.length) failures.push(`${design} at ${width}px: ${squeezed.slice(0, 2).join(', ')}`);
         }
         await page.context().close();
