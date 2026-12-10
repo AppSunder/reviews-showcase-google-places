@@ -3,7 +3,7 @@ Contributors: appsunder
 Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
