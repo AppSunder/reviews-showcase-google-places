@@ -40,6 +40,8 @@ services:
         condition: service_healthy
     environment: *env
     volumes: *volumes
+    ports:
+      - '127.0.0.1:8080:80'
 
   cli:
     image: wordpress:${CLI_IMAGE:-cli-php8.3}
