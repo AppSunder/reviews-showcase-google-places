@@ -32,10 +32,12 @@ function snapshot() {
             array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
             $html
         );
-        // How the original 7.3.3 differs from 7.2 in markup only: where the broken image fallback and the popup address live, and
-        // a slider setting added later that is off unless chosen.
+        // How the original 7.3.3 differs from 7.2 in markup only: where the broken image fallback and the popup address live, a slider
+        // setting added later that is off unless chosen, and (below) an id on each review.
         $html = preg_replace('/ (data-fallback|onerror|data-reviews)(="[^"]*")?/', '', $html);
         $html = str_replace('&quot;loop&quot;:false,', '', $html);
+        // 7.3.3 marks each review with its row id, for a "read more" popup it added.
+        $html = preg_replace('/(class="[^"]*(?:wp-google-review|grw-review)[^"]*") data-id="[0-9]+"/', '$1', $html);
         $html = preg_replace('#<div class="rpi-badge-feed">.*?</div>#s', '<div class="rpi-badge-feed">PHRASE</div>', $html);
         $html = preg_replace_callback('/"phrases":(\[[^\]]*\])/', function ($m) {
             $phrases = json_decode($m[1], true);
