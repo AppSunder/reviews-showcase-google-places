@@ -1,0 +1,76 @@
+// Fixes brought over from the original plugin, checked in a browser. Run by: scripts/ci e2e
+import { readFileSync } from 'node:fs';
+import { chromium } from 'playwright';
+
+const BASE = 'http://localhost:8080';
+const seed = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+const browser = await chromium.launch();
+const failures = [];
+
+async function open(options) {
+    const context = await browser.newContext(options);
+    await context.route(url => url.protocol.startsWith('http') && url.origin !== BASE, route => route.fulfill({ status: 200, contentType: 'image/gif', body: GIF }));
+    return context.newPage();
+}
+const ready = page => page.waitForSelector('.wp-gr[data-exec="true"]', { timeout: 15000 });
+
+async function test(name, fn) {
+    const before = failures.length;
+    try { await fn(); } catch (e) { failures.push(`${name}: ${e.message.split('\n')[0]}`); }
+    console.log(`${failures.length === before ? 'PASS' : 'FAIL'} ${name}`);
+}
+
+await test('no design squeezes its header text on a phone', async () => {
+    for (const width of [320, 375]) {
+        const page = await open({ viewport: { width, height: 800 } });
+        for (const { design, path } of seed.designs) {
+            await page.goto(BASE + path, { waitUntil: 'load' });
+            await ready(page);
+            const squeezed = await page.$$eval('.wp-gr .grw-header', heads => heads.flatMap(head =>
+                [...head.querySelectorAll('.wp-google-name, .wp-google-based, .wp-google-powered')].filter(el => {
+                    const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
+                    return box.width > 0 && box.width < 130 && box.height > line * 2.4;
+                }).map(el => `"${el.textContent.trim().slice(0, 30)}" ${Math.round(el.getBoundingClientRect().width)}px wide`)));
+            if (squeezed.length) failures.push(`${design} at ${width}px: ${squeezed.slice(0, 2).join(', ')}`);
+        }
+        await page.context().close();
+    }
+});
+
+await test('the slider moves again after a tap on a phone', async () => {
+    const page = await open({ viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(page);
+    const where = () => page.$$eval('.wp-gr .grw-review', cards => cards.map(c => Math.round(c.getBoundingClientRect().left)).join(','));
+    const moves = async () => {
+        const seen = new Set();
+        for (let i = 0; i < 8; i++) { seen.add(await where()); await page.waitForTimeout(500); }
+        return seen.size > 1;
+    };
+    if (!await moves()) throw new Error('it does not move even before the tap, so this proves nothing');
+    await page.locator('.wp-gr .wp-google-time').filter({ visible: true }).first().tap();
+    await page.waitForTimeout(1000);
+    if (!await moves()) failures.push('the slider stayed paused after the tap');
+    await page.context().close();
+});
+
+await test('a change of design in the editor can be saved', async () => {
+    const page = await open({ viewport: { width: 1280, height: 900 } });
+    await page.goto(BASE + '/wp-login.php');
+    await page.fill('#user_login', 'admin');
+    await page.fill('#user_pass', 'test');
+    await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
+    await page.goto(`${BASE}/wp-admin/admin.php?page=grw-widget&grw_feed_id=${seed.settings.feed}`, { waitUntil: 'load' });
+    await page.locator('.grw-badge-steps li[data-step="1"]').click({ timeout: 15000 });
+    await page.getByRole('button', { name: /^Select .* grid$/ }).first().click({ timeout: 20000 });
+    const save = page.getByRole('button', { name: 'Save changes' }).first();
+    await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes('grw_theme_save'), { timeout: 20000 }), save.click()]);
+    await page.context().close();
+});
+
+await browser.close();
+if (failures.length) {
+    console.log('\n' + failures.length + ' failure(s):\n  ' + failures.join('\n  '));
+    process.exit(1);
+}

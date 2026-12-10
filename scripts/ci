@@ -160,6 +160,12 @@ step_e2e() {
         exit 1
     fi
     smoke_live_self_test
+    wp eval-file /var/www/rsgp-tests/e2e/ports.php > out/e2e-ports.json
+    local ports_ok=1 settings_feed
+    node tests/e2e/ports.mjs "$PWD/out/e2e-ports.json" || ports_ok=0
+    settings_feed=$(node -p 'require("./out/e2e-ports.json").settings.feed')
+    wp eval-file /var/www/rsgp-tests/e2e/ports-check.php "$settings_feed" || ports_ok=0
+    [ "$ports_ok" = 1 ] || exit 1
     wp eval-file /var/www/rsgp-tests/security/hostile.php
     node tests/e2e/hostile.mjs "$PWD/out/e2e-pages.json"
     check_notices
