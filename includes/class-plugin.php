@@ -105,7 +105,10 @@ final class Plugin {
         Feed_Widget::$static_assets            = $assets;
         Feed_Widget::$static_feed_old          = $feed_old;
         add_action('widgets_init', function() {
-            register_widget('RSGP\Includes\Feed_Widget');
+            // The classic widget keeps the original's id, so like the old shortcode and block it is left to the original while that runs.
+            if (!defined('GRW_VERSION')) {
+                register_widget('RSGP\Includes\Feed_Widget');
+            }
         });
 
         $feed_block = new Feed_Block($feed_deserializer, $core, $view, $assets);

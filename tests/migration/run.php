@@ -23,9 +23,19 @@ function snapshot() {
     ob_start();
     dynamic_sidebar('rsgp-test-sidebar');
     $out['sidebar'] = ob_get_clean();
-    // The two plugins serve their files from different folders, and only that may differ.
+    // Expected differences only: the two plugins serve files from different folders, one script function was renamed, and the
+    // badge shuffles its phrases on every load.
     return array_map(function ($html) {
-        $html = str_replace(array('widget-google-reviews/assets', 'reviews-showcase-google-places/assets'), 'PLUGIN/assets', $html);
+        $html = str_replace(
+            array('widget-google-reviews/assets', 'reviews-showcase-google-places/assets', 'rplg_leave_review_window', 'rsgp_leave_review_window'),
+            array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
+            $html
+        );
+        $html = preg_replace_callback("/data-options='([^']*)'/", function ($m) {
+            $options = json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true);
+            if (isset($options['live']['phrases'])) sort($options['live']['phrases']);
+            return "data-options='" . wp_json_encode($options) . "'";
+        }, $html);
         return trim(preg_replace(array('/\?ver=[0-9.]+/', '/>\s+</'), array('', '><'), $html));
     }, $out);
 }

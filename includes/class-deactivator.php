@@ -12,6 +12,7 @@ class Deactivator {
 
     public function deactivate() {
         $this->reviews_cron->deactivate();
+        Migration::restore();
     }
 
 }
