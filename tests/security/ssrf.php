@@ -6,7 +6,9 @@ $attempted = array();
 remove_all_filters('pre_http_request');
 add_action('requests-requests.before_request', function ($url) use (&$attempted) {
     $attempted[] = $url;
-    throw new WpOrg\Requests\Exception('blocked by the test', 'test');
+    // WordPress before 6.2 has the older class name, and only turns its own exceptions into an error.
+    $exception = class_exists('WpOrg\\Requests\\Exception') ? 'WpOrg\\Requests\\Exception' : 'Requests_Exception';
+    throw new $exception('blocked by the test', 'test');
 });
 
 $helper = new RSGP\Includes\Core\Connect_Helper();
