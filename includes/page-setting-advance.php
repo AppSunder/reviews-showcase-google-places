@@ -9,7 +9,7 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Reviews update schedule is <b><?php echo $rsgp_revupd_cron ? 'enabled' : 'disabled' ?></b></label>
+            <label>Automatic review refresh is <b><?php echo $rsgp_revupd_cron ? 'enabled' : 'disabled' ?></b></label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_revupd_cron', 'grw-form_nonce_revupd_cron'); ?>
@@ -19,8 +19,8 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Remove all data when the plugin is deleted is <b><?php echo $rsgp_remove_data ? 'on' : 'off'; ?></b></label>
-            <p class="description">Off by default: deleting the plugin keeps your settings, widgets and the reviews it has collected, so a reinstall picks up where you left off.</p>
+            <label>Erase everything when the plugin is deleted: <b><?php echo $rsgp_remove_data ? 'on' : 'off'; ?></b></label>
+            <p class="description">Normally off, so your settings, widgets and collected reviews are still there if you install the plugin again.</p>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_remove_data', 'grw-form_nonce_remove_data'); ?>
@@ -30,36 +30,36 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Re-create the database tables of the plugin (service option)</label>
+            <label>Create any of the plugin's database tables that are missing</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_create_db', 'grw-form_nonce_create_db'); ?>
-            <input type="submit" value="Re-create Database" name="create_db" onclick="return confirm('Are you sure you want to re-create database tables?')" class="button" />
+            <input type="submit" value="Create tables" name="create_db" onclick="return confirm('Create the missing database tables now?')" class="button" />
         </div>
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label><b>Please be careful</b>: this removes all settings, reviews, feeds and install the plugin from scratch</label>
+            <label><b>Cannot be undone.</b> Erases the settings, widgets and reviews, then sets the plugin up again as new</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_create_db', 'grw-form_nonce_create_db'); ?>
-            <input type="submit" value="Install from scratch" name="install" onclick="return confirm('It will delete all current feeds, are you sure you want to install from scratch the plugin?')" class="button" />
+            <input type="submit" value="Start over" name="install" onclick="return confirm('Every widget and review will be erased before the plugin is set up again. Continue?')" class="button" />
             <p><label><input type="checkbox" id="install_multisite" name="install_multisite"> For all sites (WP Multisite)</label></p>
         </div>
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label><b>Please be careful</b>: this removes all plugin-specific settings, reviews and feeds</label>
+            <label><b>Cannot be undone.</b> Erases the plugin's settings, widgets and reviews</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_reset_all', 'grw-form_nonce_reset_all'); ?>
-            <input type="submit" value="Delete All Data" name="reset_all" onclick="return confirm('Are you sure you want to reset all plugin data including feeds?')" class="button" />
+            <input type="submit" value="Erase all data" name="reset_all" onclick="return confirm('Every setting, widget and review will be erased. Continue?')" class="button" />
             <p><label><input type="checkbox" id="reset_all_multisite" name="reset_all_multisite"> For all sites (WP Multisite)</label></p>
         </div>
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Remove duplicate reviews</label>
+            <label>Clear out reviews that were stored twice</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_del_dup_revs', 'grw-form_nonce_del_dup_revs'); ?>
@@ -68,21 +68,21 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Execute db update manually</label>
+            <label>Run the database upgrade again, starting from a version number</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_update_db', 'grw-form_nonce_update_db'); ?>
-            <input type="submit" name="update_db" class="button" />
+            <input type="submit" name="update_db" class="button" value="Run upgrade" />
             <input type="text" name="update_db_ver" style="width:94px;height:22px" placeholder="version" />
         </div>
     </div>
     <div id="debug_info" class="grw-field">
         <div class="grw-field-label">
-            <label>Debug information</label>
+            <label>Details to send with a support request: settings, widgets and stored reviews. Your API key is left out.</label>
         </div>
         <div class="wp-review-field-option">
-            <input type="button" value="Copy Debug Information" name="reset_all" onclick="window.grw_debug_info.select();document.execCommand('copy');window.grw_debug_msg.innerHTML='Debug Information copied, please paste it to your email to support';" class="button" />
-            <textarea id="grw_debug_info" style="display:block;width:30em;height:250px;margin-top:10px" onclick="window.grw_debug_info.select();document.execCommand('copy');window.grw_debug_msg.innerHTML='Debug Information copied, please paste it to your email to support';" readonly><?php ob_start(); $this->debug_info->render(); echo esc_textarea(preg_replace('/([?&]key=)[\w-]+/', '$1***', ob_get_clean())); ?></textarea>
+            <input type="button" value="Copy debug information" name="reset_all" onclick="window.grw_debug_info.select();document.execCommand('copy');window.grw_debug_msg.innerHTML='Copied. Paste it into your email.';" class="button" />
+            <textarea id="grw_debug_info" style="display:block;width:30em;height:250px;margin-top:10px" onclick="window.grw_debug_info.select();document.execCommand('copy');window.grw_debug_msg.innerHTML='Copied. Paste it into your email.';" readonly><?php ob_start(); $this->debug_info->render(); echo esc_textarea(preg_replace('/([?&]key=)[\w-]+/', '$1***', ob_get_clean())); ?></textarea>
             <p id="grw_debug_msg"></p>
         </div>
     </div>
