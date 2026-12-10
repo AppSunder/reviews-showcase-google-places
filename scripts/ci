@@ -103,7 +103,7 @@ step_integration() {
 # The first commit of this repository is the original plugin 7.2, unmodified (see ORIGIN.md). Later versions of the original, which
 # are what sites actually run, come from wordpress.org and must match the checksum recorded here.
 UPSTREAM_COMMIT=ab03996
-declare -A UPSTREAM_SHA256=( [7.3.3]=unrecorded )
+declare -A UPSTREAM_SHA256=( [7.3.3]=f34c3788ae893e9f3cfbfff94a359bad87fb4b9f0ab15a71d8d5b49ce0bbdbe3 )
 
 fetch_original() {
     local original=widget-google-reviews from="${MIGRATE_FROM:-7.2}" zip got
