@@ -196,10 +196,11 @@ def test_hostile_data_and_the_key(clients):
     editor = clients['editor_user']
     for path in ('/wp-admin/edit.php?post_type=rsgp_feed', '/wp-admin/post-new.php?post_type=page', '/wp-admin/post-new.php'):
         check(KEY not in editor.request(path)[1], '%s shows the API key to an editor' % path)
-    for path in ('/wp-json/wp/v2/types', '/wp-json/wp/v2/search?search=zzx', '/wp-json/wp/v2/settings', '/wp-json/wp/v2/rsgp_feed', '/?s=zzx', '/feed/'):
+    for path in ('/?rest_route=/wp/v2/types', '/?rest_route=/wp/v2/search&search=zzx', '/?rest_route=/wp/v2/settings', '/?rest_route=/wp/v2/pages', '/?s=zzx', '/?feed=rss2'):
         status, body = anon.request(path)
         check(KEY not in body, path + ' shows the API key')
-    check(anon.request('/wp-json/wp/v2/rsgp_feed')[0] == 404, 'widgets are readable over the REST API')
+    check(anon.request('/?rest_route=/wp/v2/pages')[0] == 200, 'the REST API is not answering, so the checks above prove nothing')
+    check(anon.request('/?rest_route=/wp/v2/rsgp_feed')[0] == 404, 'widgets are readable over the REST API')
 
 
 def test_injection(clients):

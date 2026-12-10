@@ -92,7 +92,6 @@ step_integration() {
     wp eval-file /var/www/rsgp-tests/integration/run.php
     echo "== Security"
     wp eval-file /var/www/rsgp-tests/security/ssrf.php
-    wp rewrite structure '/%postname%/' --hard > /dev/null
     wp user create subscriber_user subscriber@example.com --role=subscriber --user_pass=test > /dev/null
     wp user create editor_user editor@example.com --role=editor --user_pass=test > /dev/null
     wp option update rsgp_test_google normal > /dev/null

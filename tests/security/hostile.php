@@ -21,8 +21,9 @@ $core = new RSGP\Includes\Core\Core();
 foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1)) as $post) {
     $content = json_decode($post->post_content, true);
     $mode = $content['options']['view_mode'];
-    foreach (array_keys((array) $core->get_reviews($post)['options']) as $key) {
-        $content['options'][$key] = $text;
+    // Every option that holds text. The on/off ones stay as they are, or one of them would hide the very reviews being checked.
+    foreach ((array) $core->get_reviews($post)['options'] as $key => $value) {
+        if (!is_bool($value) && !is_array($value)) $content['options'][$key] = $text;
     }
     $content['options']['view_mode'] = $mode;
     foreach ($content['connections'] as &$connection) {
