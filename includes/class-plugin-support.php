@@ -29,7 +29,7 @@ class Plugin_Support {
 
         ?>
         <div class="grw-page-title">
-            Support and Troubleshooting
+            Help and troubleshooting
         </div>
 
         <div class="grw-support-workspace">
@@ -38,42 +38,41 @@ class Plugin_Support {
 
                 <div class="nav-tab-wrapper">
                     <a href="#welcome" class="nav-tab<?php if ($tab == 'welcome') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Welcome', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Start here', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#fig" class="nav-tab<?php if ($tab == 'fig') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Full Installation Guide', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Setup guide', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#support" class="nav-tab<?php if ($tab == 'support') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Support', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Common questions', 'reviews-showcase-google-places'); ?>
                     </a>
                     <a href="#advance" class="nav-tab<?php if ($tab == 'advance') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Advance Options', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Maintenance', 'reviews-showcase-google-places'); ?>
                     </a>
                 </div>
 
                 <div id="welcome" class="tab-content" style="display:<?php echo $tab == 'welcome' ? 'block' : 'none'?>;">
-                    <h3>Google Reviews Widget for WordPress</h3>
-                    <div class="grw-flex-row">
-                        <div class="grw-flex-col">
-                            <span>Google Reviews plugin is an easy and fast way to integrate Google business reviews right into your WordPress website. This plugin works instantly and keep all Google places and reviews in WordPress database thus it has no depend on external services.</span>
-                            <p style="font-size:20px;text-align:center"><b><u>Please read '<a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig')); ?>">Full Installation Guide</a>' to completely understand how it works and set up the plugin</u></b>.</p>
-                            <p>Also you can find most common answers and solutions for most common questions and issues in next tabs.</p>
-                        </div>
-                    </div>
+                    <h3>Show your Google reviews on your site</h3>
+                    <p>The plugin fetches your business's rating and reviews from Google, stores them on your site and displays them as a slider, grid, list or badge. Visitors' browsers never have to ask Google for them.</p>
+                    <ol>
+                        <li><a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig')); ?>">Create a Google API key</a> and save it in the settings.</li>
+                        <li><a href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>">Create a widget</a> and connect your business.</li>
+                        <li>Place the widget on a page with its shortcode or block.</li>
+                    </ol>
                 </div>
 
                 <div id="fig" class="tab-content" style="display:<?php echo $tab == 'fig' ? 'block' : 'none'?>;">
-                    <h3>How to connect Google reviews</h3>
+                    <h3>Setup guide</h3>
                     <?php include_once(dirname(RSGP_PLUGIN_FILE) . '/includes/page-setting-fig.php'); ?>
                 </div>
 
                 <div id="support" class="tab-content" style="display:<?php echo $tab == 'support' ? 'block' : 'none'?>;">
-                    <h3>Most Common Questions</h3>
+                    <h3>Common questions</h3>
                     <?php include_once(dirname(RSGP_PLUGIN_FILE) . '/includes/page-setting-support.php'); ?>
                 </div>
 
                 <div id="advance" class="tab-content" style="display:<?php echo $tab == 'advance' ? 'block' : 'none'?>;">
-                    <h3>Advance Options</h3>
+                    <h3>Maintenance</h3>
                     <?php include_once(dirname(RSGP_PLUGIN_FILE) . '/includes/page-setting-advance.php'); ?>
                     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php?action=grw_settings_save&grw_tab=advance')); ?>">
                         <?php wp_nonce_field('grw-wpnonce_save', 'grw-form_nonce_save'); ?>

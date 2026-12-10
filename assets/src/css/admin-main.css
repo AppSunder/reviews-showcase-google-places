@@ -533,53 +533,13 @@
     box-shadow: 0 2px 5px 0 rgb(0 0 0 / 26%);
 }
 
-.box-img {
-    padding: 15px;
-    margin: 0 0 10px;
-    box-shadow: 0 2px 5px 0 rgba(0,0,0,.26);
+.grw-support-workspace .tab-content {
+    max-width: 760px;
 }
 
-/*-------------------------------- Full Installation Guide --------------------------------*/
-#fig hr {
-    border-top: 1px solid #bbb;
-    border-bottom: 2px solid #eee;
-}
-
-#fig .grw-flex-row {
-    align-items: center!important;
-    text-align: left;
-    margin-bottom: 40px;
-}
-
-#fig .grw-flex-col,
-#fig .grw-flex-col3 {
-    padding: 0 20px;
-    line-height: 24px;
-}
-
-#fig .grw-flex-col:first-child,
-#fig .grw-flex-col3:first-child {
-    padding-right: 10px;
-}
-
-#fig img {
-    width: 100%;
-}
-
-#fig .subheader {
-    color: #4b76b7;
-    margin: 40px 0 20px;
-    text-decoration: underline;
-}
-
-#fig .grw-flex-col > b:first-child,
-#fig .grw-flex-col3 > b:first-child {
-    padding: 2px 8px;
-    margin-right: 4px;
-    border-radius: 50%;
-    color: #fff;
-    background: #36ad55;
-    box-shadow: 0 2px 5px 0 rgb(0 0 0 / 26%);
+.grw-support-workspace ul {
+    list-style: disc;
+    margin-inline-start: 20px;
 }
 
 /*-------------------------------- Field --------------------------------*/
