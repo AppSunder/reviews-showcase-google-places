@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Is the reviews widget on a real site healthy? Read only: nothing on the site is changed and no key is printed.
+
+  scripts/smoke-live https://example.com/ [more pages that show a widget]
+  scripts/smoke-live https://example.com/ --wp "ssh user@host wp --path=/var/www/html"
+
+A page may also be a saved HTML file, for a site that refuses anything but a browser.
+Works on a site still running the original plugin, so the same command gives the before and after of an install.
+Exit status is 0 for a pass and 1 for a fail.
+"""
+import argparse, re, shlex, subprocess, sys, urllib.parse, urllib.request
+from html.parser import HTMLParser
+
+PLUGINS = ('reviews-showcase-google-places', 'widget-google-reviews')
+REVIEW_CLASSES = {'wp-google-review', 'grw-review'}
+LISTS = {'list', 'grid', 'slider'}
+GOOGLE = ('.googleusercontent.com', '.googleapis.com', '.gstatic.com', '.google.com')
+VENDOR = ('richplugins.com', 'reviewsplugin.com')
+
+# Runs inside the site through WP-CLI, given on stdin so no shell has to quote it.
+PHP = r'''<?php
+global $wpdb;
+function line($ok, $text) { echo ($ok ? 'PASS ' : 'FAIL ') . $text . "\n"; }
+line(defined('RSGP_VERSION'), defined('RSGP_VERSION') ? 'this plugin is active, version ' . RSGP_VERSION : 'this plugin is not active');
+if (defined('GRW_VERSION')) line(false, 'the original plugin is still active, version ' . GRW_VERSION);
+if (!defined('RSGP_VERSION')) return;
+line((bool) get_option('rsgp_prefix_migrated'), 'settings migrated');
+line((string) get_option('rsgp_google_api_key') !== '', 'a Google API key is set');
+$error = (string) get_option('rsgp_google_api_error');
+line($error === '', $error === '' ? 'no Google API error recorded' : 'Google API error: ' . preg_replace('/AIza[0-9A-Za-z_-]+/', '[key]', str_replace("\n", ' | ', $error)));
+line((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the review refresh is scheduled');
+$days = array('weekly' => 7, 'fortnightly' => 14, 'monthly' => 30);
+$freq = get_option('rsgp_freq_revs_upd', 'daily');
+$limit = (isset($days[$freq]) ? $days[$freq] : 1) + 1;
+$newest = (float) $wpdb->get_var("SELECT MAX(updated) FROM {$wpdb->prefix}grp_google_place") / 1000;
+$age = $newest ? (time() - $newest) / 86400 : null;
+line($age !== null && $age <= $limit, $age === null ? 'no place has ever been fetched' : sprintf('last fetch %.1f days ago (limit %d)', $age, $limit));
+'''
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.widgets, self.reviews, self.stars, self.resources = [], 0, 0, []
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v or '' for k, v in attrs}
+        classes = set(a.get('class', '').split())
+        if 'wp-gr' in classes and 'data-layout' in a:
+            self.widgets.append(a['data-layout'])
+        if classes & REVIEW_CLASSES:
+            self.reviews += 1
+        if 'rpi-stars' in classes:
+            self.stars += 1
+        url = a.get('src') if tag in ('script', 'img', 'iframe') else a.get('href') if tag == 'link' and 'stylesheet' in a.get('rel', '') else None
+        if url:
+            self.resources.append(url)
+
+
+def fetch(url):
+    # Some hosts reject old browser names; an honest client name gets through.
+    request = urllib.request.Request(url, headers={'User-Agent': 'reviews-smoke/1.0'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.status, response.read().decode('utf-8', 'replace')
+
+
+def check_page(target, report):
+    remote = target.startswith(('http://', 'https://'))
+    try:
+        if remote:
+            status, html = fetch(target)
+        else:
+            with open(target, encoding='utf-8', errors='replace') as handle:
+                status, html = 200, handle.read()
+    except Exception as error:
+        report(False, 'could not load the page: %s' % error)
+        return
+    report(status == 200, 'page answered %s' % status)
+
+    critical = 'There has been a critical error' in html
+    errors = re.findall(r'(?:Warning|Notice|Fatal error|Deprecated|Parse error)(?:</b>)?:\s[^\n]{0,300}?\.php', html)
+    ours = [e for e in errors if any(p in e for p in PLUGINS)]
+    report(not critical and not ours, 'no PHP errors from the plugin' if not critical and not ours else 'PHP error on the page: %s' % (ours[:1] or ['critical error screen']))
+    if errors and not ours:
+        report(None, 'the page shows PHP messages from something else')
+
+    page = Page()
+    page.feed(html)
+    if not page.widgets:
+        if '/plugins/business-reviews-bundle/' in html:
+            report(None, 'reviews on this page may come from Business Reviews Bundle, a separate plugin this one does not replace')
+        report(False, 'no reviews widget on the page')
+        return
+    report(True, 'widgets: %s' % ', '.join(page.widgets))
+    if LISTS & set(page.widgets):
+        report(page.reviews > 0, '%d reviews shown' % page.reviews)
+    else:
+        report(page.stars > 0, 'rating stars shown')
+
+    base = target if remote else ''
+    site = urllib.parse.urlparse(base).hostname
+    resources = [urllib.parse.urljoin(base, u) for u in page.resources if not u.startswith('data:')]
+    assets = sorted({u for u in resources if any('/plugins/%s/' % p in u for p in PLUGINS)})
+    serving = sorted({p for p in PLUGINS for u in assets if '/plugins/%s/' % p in u})
+    if not assets:
+        report(None, 'no plugin files linked directly (a caching plugin may combine them), check the widget by eye')
+    else:
+        report(None, 'files served by: %s' % ', '.join(serving))
+        broken = []
+        for url in assets if remote else []:
+            try:
+                if fetch(url)[0] != 200:
+                    broken.append(url)
+            except Exception:
+                broken.append(url)
+        report(not broken, 'all %d plugin files load' % len(assets) if not broken else 'plugin files that do not load: %s' % ', '.join(broken))
+    if base.startswith('https://'):
+        mixed = [u for u in resources if u.startswith('http://')]
+        report(not mixed, 'no mixed content' if not mixed else 'loaded over plain http: %s' % ', '.join(mixed[:3]))
+    hosts = {urllib.parse.urlparse(u).hostname or '' for u in resources}
+    vendor = sorted(h for h in hosts if h.endswith(VENDOR))
+    if 'reviews-showcase-google-places' in serving:
+        report(not vendor, 'nothing loaded from the original vendor' if not vendor else 'still loading from: %s' % ', '.join(vendor))
+    other = sorted(h for h in hosts if h and h.replace('www.', '', 1) != (site or '').replace('www.', '', 1) and not ('.' + h).endswith(GOOGLE) and h not in vendor)
+    if site and other:
+        report(None, 'the page also loads from: %s' % ', '.join(other[:8]))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('pages', nargs='+')
+    parser.add_argument('--wp', help='how to run WP-CLI on the site')
+    options = parser.parse_args()
+
+    failed = []
+
+    def report(ok, text):
+        if ok is False:
+            failed.append(text)
+        print('  %s %s' % ({True: 'PASS', False: 'FAIL', None: 'NOTE'}[ok], text))
+
+    for target in options.pages:
+        print(target)
+        check_page(target, report)
+
+    if options.wp:
+        print('Inside the site')
+        run = subprocess.run(shlex.split(options.wp) + ['eval-file', '-'], input=PHP, capture_output=True, text=True, timeout=180)
+        lines = [l for l in run.stdout.splitlines() if l.startswith(('PASS ', 'FAIL '))]
+        for line in lines:
+            report(line.startswith('PASS'), line[5:])
+        if run.returncode != 0 or not lines:
+            report(False, 'WP-CLI did not run: %s' % (run.stderr.strip().splitlines() or ['no output'])[-1])
+
+    print('RESULT: %s' % ('FAIL, %d problem(s)' % len(failed) if failed else 'PASS'))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == '__main__':
+    main()
