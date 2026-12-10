@@ -23,6 +23,7 @@
         <li>Billing is not enabled on the project.</li>
         <li>Neither Places API (New) nor the older Places API is turned on.</li>
         <li>The website restriction does not match this site's address, <code><?php echo esc_html(trailingslashit(home_url('/'))); ?></code>. Check <code>www</code> and <code>https</code>.</li>
+        <li>The key is restricted to websites, but the project has only the older Places API, which does not accept such keys.</li>
         <li>The key's API restrictions leave out the Places API.</li>
     </ul>
     <p>The <a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key')); ?>">setup guide</a> covers each step.</p>
