@@ -5,8 +5,12 @@ class Connect_Helper {
 
     public function upload_image($url, $name) {
 
-        // The URL comes from a Google API answer: refuse local and private addresses.
-        $res = wp_safe_remote_get($url, Google_Http::args(array('timeout' => 8)));
+        // The URL comes from a Google API answer, so only Google's own hosts are asked, and never for more than a photo needs.
+        if (!preg_match('#^https?://([a-z0-9-]+\.)*(googleapis|googleusercontent|ggpht|gstatic|google)\.com(:443)?/#i', $url)) {
+            $this->log_error('remote_get refused, not a Google address: ' . strtok($url, '?'));
+            return $url;
+        }
+        $res = wp_safe_remote_get($url, Google_Http::args(array('timeout' => 8, 'limit_response_size' => 5 * MB_IN_BYTES)));
         if (is_wp_error($res)) {
             $this->log_error('remote_get: ' . $res->get_error_message());
             return $url;

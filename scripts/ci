@@ -49,6 +49,10 @@ step_dist() {
     for f in grw.php autoloader.php uninstall.php readme.txt block.json build/index.js build/index.asset.php; do
         [ -f "$out/$f" ] || { echo "missing from the release: $f" >&2; exit 1; }
     done
+    if grep -rIlE 'AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[0-9A-Za-z]{36}' "$out"; then
+        echo "The files above hold what looks like a secret." >&2
+        exit 1
+    fi
     echo "$out"
 }
 
@@ -76,7 +80,7 @@ env_up() {
 check_notices() {
     echo "== PHP notices from the plugin"
     if compose exec -T wordpress sh -c 'cat wp-content/debug.log 2>/dev/null || true' \
-        | grep -E 'PHP (Fatal|Parse|Warning|Notice|Deprecated)' | grep -F "plugins/$SLUG"; then
+        | grep -E "(PHP (Fatal|Parse|Warning|Notice|Deprecated).*plugins/$SLUG|WordPress database error)"; then
         echo "The plugin raised PHP errors or notices, listed above." >&2
         exit 1
     fi
@@ -86,6 +90,13 @@ check_notices() {
 step_integration() {
     env_up
     wp eval-file /var/www/rsgp-tests/integration/run.php
+    echo "== Security"
+    wp eval-file /var/www/rsgp-tests/security/ssrf.php
+    wp user create subscriber_user subscriber@example.com --role=subscriber --user_pass=test > /dev/null
+    wp user create editor_user editor@example.com --role=editor --user_pass=test > /dev/null
+    wp option update rsgp_test_google normal > /dev/null
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    python3 tests/security/run.py
     check_notices
 }
 
@@ -129,6 +140,8 @@ step_e2e() {
         exit 1
     fi
     smoke_live_self_test
+    wp eval-file /var/www/rsgp-tests/security/hostile.php
+    node tests/e2e/hostile.mjs "$PWD/out/e2e-pages.json"
     check_notices
 }
 
