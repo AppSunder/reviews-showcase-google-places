@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  # The Release workflow runs the same checks on a tag.
+  workflow_call:
   pull_request:
   push:
     branches: [main]
@@ -55,7 +57,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: scripts/ci dist
+      - name: The release zip builds, and the same commit gives the same bytes
+        run: |
+          scripts/build-zip
+          cp out/*.zip /tmp/first.zip
+          sleep 2
+          scripts/build-zip
+          cmp /tmp/first.zip out/*.zip
       - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: out/dist/reviews-showcase-google-places
