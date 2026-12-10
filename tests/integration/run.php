@@ -1,0 +1,196 @@
+<?php
+// Integration tests: real WordPress, real database, saved Google responses (tests/env/fake-google.php).
+// Run with: scripts/ci integration
+
+use RSGP\Includes\Core\Connect_Helper;
+use RSGP\Includes\Core\Database;
+use RSGP\Includes\Core\Google_Api_New;
+use RSGP\Includes\Core\Google_Api_Old;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Google_Utils;
+
+const PID = 'ChIJfakeTestPlace000000001';
+
+$GLOBALS['failures'] = array();
+
+function check($cond, $message) {
+    if (!$cond) $GLOBALS['failures'][] = $GLOBALS['current'] . ': ' . $message;
+}
+
+function test($name, callable $fn) {
+    $GLOBALS['current'] = $name;
+    $before = count($GLOBALS['failures']);
+    reset_state();
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        $GLOBALS['failures'][] = $name . ': threw ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    echo (count($GLOBALS['failures']) === $before ? 'PASS ' : 'FAIL ') . $name . "\n";
+}
+
+function table($name) {
+    global $wpdb;
+    return $wpdb->prefix . $name;
+}
+
+function reset_state() {
+    global $wpdb;
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $t) {
+        $wpdb->query('TRUNCATE TABLE ' . table($t));
+    }
+    foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1, 'post_status' => 'any')) as $post) {
+        wp_delete_post($post->ID, true);
+    }
+    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log') as $option) {
+        delete_option($option);
+    }
+    update_option('rsgp_google_api_key', 'TEST_KEY');
+    update_option('rsgp_test_google', 'normal');
+    $GLOBALS['rsgp_fake_calls'] = array();
+}
+
+// A new one for each fetch: it remembers within one request that the legacy API said no.
+function google() {
+    $helper = new Connect_Helper();
+    $dao = new Google_Dao($helper);
+    return new Google_Utils(new Google_Api_Old($dao, $helper), new Google_Api_New($dao, $helper), $dao);
+}
+
+function connect($mode = 'normal') {
+    update_option('rsgp_test_google', $mode);
+    return google()->call('connect', PID, null, 'TEST_KEY', false);
+}
+
+function review_count() {
+    global $wpdb;
+    return (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::REVIEW_TABLE));
+}
+
+function widget($layout = 'list') {
+    $id = wp_insert_post(array(
+        'post_type'    => 'rsgp_feed',
+        'post_status'  => 'publish',
+        'post_title'   => 'Test widget',
+        'post_content' => wp_slash(wp_json_encode(array(
+            'connections' => array(array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google')),
+            'options'     => array('view_mode' => $layout),
+        ))),
+    ));
+    update_option('rsgp_feed_ids', (string) $id);
+    return $id;
+}
+
+function render($id, $tag = 'rsgp_reviews') {
+    return (string) do_shortcode('[' . $tag . ' id=' . $id . ']');
+}
+
+test('activation creates the tables, the defaults and the refresh schedule', function () {
+    global $wpdb;
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $t) {
+        check($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', table($t))) === table($t), 'table missing: ' . $t);
+    }
+    check(get_option('rsgp_active') === '1', 'rsgp_active is not set');
+    check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'refresh is not scheduled');
+});
+
+test('connecting a place saves the place and its reviews', function () {
+    global $wpdb;
+    $res = connect();
+    check($res['status'] === 'success', 'connect failed: ' . wp_json_encode($res));
+    check($wpdb->get_var('SELECT name FROM ' . table(Database::BUSINESS_TABLE)) === 'Example Test Cafe', 'place not saved');
+    check(review_count() === 3, 'expected 3 reviews, got ' . review_count());
+});
+
+test('fetching again does not duplicate reviews', function () {
+    connect();
+    connect();
+    check(review_count() === 3, 'expected 3 reviews, got ' . review_count());
+});
+
+test('every request to Google carries the site address as Referer', function () {
+    connect();
+    check(count($GLOBALS['rsgp_fake_calls']) > 0, 'no requests were made');
+    foreach ($GLOBALS['rsgp_fake_calls'] as $call) {
+        check($call['referer'] === trailingslashit(home_url('/')), 'no Referer on ' . strtok($call['url'], '?'));
+    }
+});
+
+test('every layout shortcode shows the saved reviews, under the old tag too', function () {
+    connect();
+    foreach (array('list', 'grid', 'slider') as $layout) {
+        $html = render(widget($layout));
+        check(strpos($html, 'Alex Example') !== false && strpos($html, 'Friendly staff and great coffee.') !== false, $layout . ' does not show the review');
+        check(strpos($html, 'TEST_KEY') === false, $layout . ' leaks the API key');
+    }
+    check(strpos(render(widget(), 'grw'), 'Alex Example') !== false, '[grw] tag shows nothing');
+    check(strpos(render(widget('rating')), 'Example Test Cafe') !== false, 'rating layout does not name the place');
+});
+
+test('a shortcode for a widget that does not exist prints nothing', function () {
+    check(trim(render(999999)) === '', 'something was printed');
+});
+
+test('a hostile review is shown as text, never as markup', function () {
+    connect('hostile');
+    $html = render(widget());
+    check(strpos($html, 'Eve') !== false, 'the review is not shown at all');
+    check(stripos($html, '<script>alert') === false, 'script tag came through');
+    check(stripos($html, '<img src=x') === false, 'injected img came through');
+    check(stripos($html, 'href="javascript:alert') === false, 'javascript: link came through');
+});
+
+test('when the legacy API is off, Places (New) is used and no error is left behind', function () {
+    $res = connect('legacy_off');
+    check($res['status'] === 'success', 'connect failed: ' . wp_json_encode($res));
+    check(review_count() === 1, 'expected the new API review');
+    check(!get_option('rsgp_google_api_error'), 'an API error was recorded');
+});
+
+test('billing not enabled: nothing is lost and the reason is recorded', function () {
+    connect();
+    $id = widget();
+    $res = connect('billing');
+    check($res['status'] === 'failed', 'expected failure');
+    check(review_count() === 3, 'reviews were lost');
+    $error = (string) get_option('rsgp_google_api_error');
+    check(strpos($error, 'Billing') !== false && strpos($error, 'permission') !== false, 'error not recorded: ' . $error);
+    check(strpos(render($id), 'Alex Example') !== false, 'widget went blank');
+});
+
+test('referrer blocked, quota, server error and timeout all fail safely', function () {
+    connect();
+    $id = widget();
+    foreach (array('referrer', 'quota', 'server_error', 'timeout') as $mode) {
+        $res = connect($mode);
+        check($res['status'] === 'failed', $mode . ': expected failure');
+        check(!empty($res['result']['error_message']), $mode . ': no message for the admin');
+        check(review_count() === 3, $mode . ': reviews were lost');
+        check(strpos(render($id), 'Alex Example') !== false, $mode . ': widget went blank');
+    }
+});
+
+test('a successful fetch clears the recorded error', function () {
+    connect('billing');
+    check((bool) get_option('rsgp_google_api_error'), 'no error recorded first');
+    connect();
+    check(!get_option('rsgp_google_api_error'), 'error was not cleared');
+});
+
+test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
+    connect();
+    widget();
+    do_action('rsgp_revupd_schedule');
+    check(count($GLOBALS['rsgp_fake_calls']) > 0, 'cron made no request');
+    check(strpos((string) get_option('rsgp_revupd_cron_log'), 'Executed at') === 0, 'cron left no log');
+    update_option('rsgp_test_google', 'billing');
+    do_action('rsgp_revupd_schedule');
+    check(review_count() === 3, 'reviews were lost');
+    check((bool) get_option('rsgp_google_api_error'), 'cron failure was not recorded');
+});
+
+if ($GLOBALS['failures']) {
+    echo "\n" . count($GLOBALS['failures']) . " failure(s):\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";
+    exit(1);
+}
+echo "\nAll integration tests passed.\n";

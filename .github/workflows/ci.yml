@@ -62,3 +62,23 @@ jobs:
           # WordPress ships a release, this code turns red for every pull request at once.
           # It is enforced at release time instead (APPS-44), after testing on the new version.
           ignore-codes: outdated_tested_upto_header
+
+  integration:
+    name: WordPress ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: '6.0 on PHP 7.4', wp: '6.0-php7.4-apache', cli: 'cli-php7.4' }
+          - { name: 'latest on PHP 8.3', wp: 'php8.3-apache', cli: 'cli-php8.3' }
+          - { name: 'latest on PHP 8.5', wp: 'php8.5-apache', cli: 'cli-php8.5' }
+    env:
+      WP_IMAGE: ${{ matrix.wp }}
+      CLI_IMAGE: ${{ matrix.cli }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci integration
