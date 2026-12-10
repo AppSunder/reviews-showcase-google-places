@@ -46,11 +46,13 @@ await test('no design squeezes its header text on a phone', async () => {
             await page.goto(BASE + path, { waitUntil: 'load' });
             await ready(page);
             const squeezed = await page.$$eval('.wp-gr .grw-header', heads => heads.flatMap(head =>
-                // "powered by Google" is a few words: on two lines, its column has been squeezed.
+                // "powered by Google" is a few words: on two lines while its row has room to spare, its column has been squeezed.
                 [...head.querySelectorAll('.wp-google-powered')].filter(el => {
                     const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
                     // The large Google mark of the "top rated" designs shares the class and has no words.
-                    return /powered by/i.test(el.innerText) && box.height > line * 1.7;
+                    const column = el.parentElement, row = column.parentElement;
+                    const spare = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight) - column.getBoundingClientRect().right;
+                    return /powered by/i.test(el.innerText) && box.height > line * 1.7 && spare > 20;
                 }).map(el => `"powered by" wraps in a column ${Math.round(el.getBoundingClientRect().width)}px wide`)));
             await page.locator('.wp-gr .grw-header').first().screenshot({ path: `out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.png` }).catch(() => {});
             if (squeezed.length) writeFileSync(`out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.html`, await page.$eval('.wp-gr', el => el.outerHTML));
@@ -101,7 +103,8 @@ await test('a change of design in the editor can be saved', async () => {
     await page.waitForTimeout(1000);
     const request = await saved(page, save, 'grw_badge_save');
     // The same save with no settings in it, as an editor that does not know them would send: the stored ones stay.
-    const form = Object.fromEntries(new URLSearchParams(request.postData()));
+    // The editor posts multipart form data.
+    const form = Object.fromEntries([...request.postData().matchAll(/name="([^"]+)"\r\n\r\n([\s\S]*?)\r\n--/g)].map(m => [m[1], m[2]]));
     const options = JSON.parse(form.options);
     for (const key of ['reviews_limit', 'nofollow_link', 'open_link', 'short_last_name', 'aria_label']) delete options[key];
     const answer = await (await page.request.post(request.url(), { form: { ...form, options: JSON.stringify(options) } })).json();
