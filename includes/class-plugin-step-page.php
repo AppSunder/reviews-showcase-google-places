@@ -141,9 +141,21 @@ abstract class Plugin_Step_Page {
 
     // The posted options limited to $keys; empty and false values are left to the defaults, except an empty choice
     // over a default that is not empty (a badge's label icon "None"), which the default would otherwise replace.
-    protected function posted_options($keys) {
-        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: pick() keeps only known keys
-        return self::pick(is_array($raw) ? $raw : array(), $keys);
+    protected function posted_options() {
+        $raw = isset($_POST['options']) ? json_decode(wp_unslash($_POST['options']), true) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON: pick() and values() keep only known keys
+        return is_array($raw) ? $raw : array();
+    }
+
+    // The posted values of $keys, false kept: for the options that default to true.
+    protected static function values($raw, $keys) {
+        $options = array();
+        foreach ($keys as $key) {
+            // An empty value stands for the default; for cache it is the choice "no cache".
+            if (!isset($raw[$key]) || ($raw[$key] === '' && $key !== 'cache')) continue;
+            if (is_bool($raw[$key])) $options[$key] = $raw[$key];
+            else $options[$key] = $key === 'css_vars' ? sanitize_textarea_field((string) $raw[$key]) : sanitize_text_field((string) $raw[$key]);
+        }
+        return $options;
     }
 
     protected static function pick($raw, $keys) {

@@ -54,19 +54,13 @@ class Plugin_Theme extends Plugin_Step_Page {
         $this->render_page('grw-themes', 'grw-themes-page', $this->page_vars($feed, array(
             'global' => $feed && (int) get_option(Plugin_Badge::GLOBAL_OPTION) === (int) $feed->ID,
             'cards'  => Themes::client(),
+            'settings' => self::SETTINGS,
         )), 'Choose a design');
     }
 
     // Unlike a badge's, these options default to true, so a false one is kept. A badge preview carries its own keys too.
     private static function options($raw) {
-        $options = array();
-        foreach (array_merge(self::KEYS, Core::badge_option_keys()) as $key) {
-            if (!isset($raw[$key])) continue;
-            // An empty value stands for the default; for cache it is the choice "no cache".
-            if ($raw[$key] === '' && $key !== 'cache') continue;
-            if (is_bool($raw[$key])) $options[$key] = $raw[$key];
-            else $options[$key] = $key === 'css_vars' ? sanitize_textarea_field((string) $raw[$key]) : sanitize_text_field((string) $raw[$key]);
-        }
+        $options = self::values($raw, array_merge(self::KEYS, Core::badge_option_keys()));
         // Not in KEYS: an empty paging means all reviews, and a widget the page sends without one keeps its own.
         if (isset($raw['pagination']) && is_scalar($raw['pagination'])) $options['pagination'] = sanitize_text_field((string) $raw['pagination']);
         if (!isset($options['view_mode']) || !in_array($options['view_mode'], self::MODES, true)) $options['view_mode'] = 'slider';

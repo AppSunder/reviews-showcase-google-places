@@ -1713,9 +1713,11 @@ rpi.Slider = function(rootEl, options, names, libs) {
         if ('onscrollend' in window) on(trackEl, 'scrollend', settle);
         if (options.wheelscroll) on(contentEl, 'wheel', onWheel, {passive: false});
         if (mousestop) {
-            on(cntEl, 'mouseenter', () => hold('hover', true));
-            on(cntEl, 'mouseleave', () => hold('hover', false));
-            // A pointer already inside gets no mouseenter (scripts started late); a touch leaves :hover behind with no mouseleave to come.
+            // Mouse and finger hold apart: a tap must not release the mouse that is still over the slider.
+            const over = (e, held) => hold(e.pointerType === 'mouse' ? 'hover' : 'touch', held);
+            on(cntEl, 'pointerenter', e => over(e, true));
+            on(cntEl, 'pointerleave', e => over(e, false));
+            // Pointer events, so a lifted finger leaves; a touch's emulated mouseenter has no mouseleave. A pointer already inside gets no enter.
             if (matchMedia('(hover: hover)').matches && cntEl.matches(':hover')) pause.add('hover');
         }
         on(cntEl, 'focusin', onFocusIn);

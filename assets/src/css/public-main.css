@@ -1184,6 +1184,11 @@
     align-self: center!important;
 }
 
+/* The text column takes the spare width; shared equally with the push gap it was squeezed on phones. */
+.wp-gr .grw-header.rpi-rate .rpi-row12-center > .rpi-col6 {
+    flex-grow: 1000;
+}
+
 .wp-gr .grw-header.rpi-rate .wp-google-name {
     width: auto!important;
     max-width: 100%;

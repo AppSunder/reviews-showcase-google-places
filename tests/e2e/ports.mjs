@@ -1,0 +1,119 @@
+// Fixes brought over from the original plugin, checked in a browser. Run by: scripts/ci e2e
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+mkdirSync('out/e2e', { recursive: true });
+import { chromium } from 'playwright';
+
+const BASE = 'http://localhost:8080';
+const seed = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+const browser = await chromium.launch();
+const failures = [];
+
+async function open(options) {
+    const context = await browser.newContext(options);
+    await context.route(url => url.protocol.startsWith('http') && url.origin !== BASE, route => route.fulfill({ status: 200, contentType: 'image/gif', body: GIF }));
+    return context.newPage();
+}
+const ready = page => page.waitForSelector('.wp-gr[data-exec="true"]', { timeout: 15000 });
+
+async function moves(page) {
+    const seen = new Set();
+    for (let i = 0; i < 8; i++) {
+        seen.add(await page.$$eval('.wp-gr .grw-review', cards => cards.map(c => Math.round(c.getBoundingClientRect().left)).join(',')));
+        await page.waitForTimeout(500);
+    }
+    return seen.size > 1;
+}
+
+// Clicks save and insists the server said it saved.
+async function saved(page, button, action) {
+    const [response] = await Promise.all([page.waitForResponse(r => (r.request().postData() || '').includes(action), { timeout: 20000 }), button.click()]);
+    const answer = await response.json();
+    if (answer.status !== 'success') throw new Error(`${action} answered ${JSON.stringify(answer).slice(0, 150)}`);
+    return response.request();
+}
+
+async function test(name, fn) {
+    const before = failures.length;
+    try { await fn(); } catch (e) { failures.push(`${name}: ${e.message.split('\n')[0]}`); }
+    console.log(`${failures.length === before ? 'PASS' : 'FAIL'} ${name}`);
+}
+
+await test('no design squeezes its header text on a phone', async () => {
+    for (const width of [320, 375]) {
+        const page = await open({ viewport: { width, height: 800 } });
+        for (const { design, path } of seed.designs) {
+            await page.goto(BASE + path, { waitUntil: 'load' });
+            await ready(page);
+            const squeezed = await page.$$eval('.wp-gr .grw-header', heads => heads.flatMap(head =>
+                // "powered by Google" is a few words: on two lines while its row has room to spare, its column has been squeezed.
+                [...head.querySelectorAll('.wp-google-powered')].filter(el => {
+                    const box = el.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).lineHeight) || 20;
+                    // The large Google mark of the "top rated" designs shares the class and has no words.
+                    const column = el.parentElement, row = column.parentElement;
+                    const spare = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight) - column.getBoundingClientRect().right;
+                    return /powered by/i.test(el.innerText) && box.height > line * 1.7 && spare > 20;
+                }).map(el => `"powered by" wraps in a column ${Math.round(el.getBoundingClientRect().width)}px wide`)));
+            await page.locator('.wp-gr .grw-header').first().screenshot({ path: `out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.png` }).catch(() => {});
+            if (squeezed.length) writeFileSync(`out/e2e/head-${width}-${design.replace(/\W+/g, '-')}.html`, await page.$eval('.wp-gr', el => el.outerHTML));
+            if (squeezed.length) failures.push(`${design} at ${width}px: ${squeezed.slice(0, 2).join(', ')}`);
+        }
+        await page.context().close();
+    }
+});
+
+await test('the slider moves again after a tap on a phone', async () => {
+    const page = await open({ viewport: { width: 375, height: 700 }, hasTouch: true, isMobile: true });
+    await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(page);
+    if (!await moves(page)) throw new Error('it does not move even before the tap, so this proves nothing');
+    await page.locator('.wp-gr .wp-google-time').filter({ visible: true }).first().tap();
+    await page.waitForTimeout(1000);
+    if (!await moves(page)) failures.push('the slider stayed paused after the tap');
+    await page.context().close();
+});
+
+await test('a tap does not restart a slider the mouse is still over', async () => {
+    const page = await open({ viewport: { width: 1000, height: 700 }, hasTouch: true });
+    await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(page);
+    const when = page.locator('.wp-gr .wp-google-time').filter({ visible: true }).first();
+    await when.hover();
+    await when.tap();
+    await page.waitForTimeout(1500);
+    if (await moves(page)) failures.push('the slider moved under the mouse after a tap');
+    await page.context().close();
+});
+
+await test('a change of design in the editor can be saved', async () => {
+    const page = await open({ viewport: { width: 1280, height: 900 } });
+    await page.goto(BASE + '/wp-login.php');
+    await page.fill('#user_login', 'admin');
+    await page.fill('#user_pass', 'test');
+    await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
+    await page.goto(`${BASE}/wp-admin/admin.php?page=grw-widget&grw_feed_id=${seed.settings.feed}`, { waitUntil: 'load' });
+    // Slider to list is a change of design: the list brings its own look, and everything that is not a look has to stay.
+    await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('list', { timeout: 20000 });
+    await page.waitForTimeout(1000);
+    const save = page.getByRole('button', { name: 'Save changes' }).first();
+    await saved(page, save, 'grw_theme_save');
+    // And on to a floating badge, which the server saves by another road.
+    await page.waitForTimeout(1000);
+    await page.locator('select.grw-pl-select:has(option[value="rating"])').first().selectOption('badge');
+    await page.waitForTimeout(1000);
+    const request = await saved(page, save, 'grw_badge_save');
+    // The same save with no settings in it, as an editor that does not know them would send: the stored ones stay.
+    // The editor posts multipart form data.
+    const form = Object.fromEntries([...request.postData().matchAll(/name="([^"]+)"\r\n\r\n([\s\S]*?)\r\n--/g)].map(m => [m[1], m[2]]));
+    const options = JSON.parse(form.options);
+    for (const key of ['reviews_limit', 'nofollow_link', 'open_link', 'short_last_name', 'aria_label']) delete options[key];
+    const answer = await (await page.request.post(request.url(), { form: { ...form, options: JSON.stringify(options) } })).json();
+    if (answer.status !== 'success') throw new Error(`the bare save answered ${JSON.stringify(answer).slice(0, 150)}`);
+    await page.context().close();
+});
+
+await browser.close();
+if (failures.length) {
+    console.log('\n' + failures.length + ' failure(s):\n  ' + failures.join('\n  '));
+    process.exit(1);
+}

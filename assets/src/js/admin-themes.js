@@ -6,7 +6,7 @@ function rsgp_themes_page() {
 
     const V0 = JSON.parse(root.dataset.vars), C = V0.cards, M = RSGP_MODEL, D = V0.defaults || {};
     const BADGE_DEFAULTS = {badge_pos: D.badge_pos, badge_tone: D.badge_tone, badge_click: D.badge_click};
-    const CFG = {themes: C.themes, shadows: C.shadows, legacy: C.legacy, badge: BADGE_DEFAULTS, designRows};
+    const CFG = {themes: C.themes, shadows: C.shadows, legacy: C.legacy, badge: BADGE_DEFAULTS, designRows, settings};
     const LAYOUTS = [['slider', 'Slider'], ['grid', 'Grid']];
     // Layouts without cards: one look each.
     const PLAIN = [['list', 'List'], ['rating', 'Rating']];
@@ -68,10 +68,17 @@ function rsgp_themes_page() {
         fit();
     }
 
+    // What a picked design keeps of the widget: what its reviews, links and names do, not how it looks.
+    function settings() {
+        const kept = {};
+        V0.settings.forEach(k => { if (state.options && state.options[k] !== undefined) kept[k] = state.options[k]; });
+        return kept;
+    }
+
     // The design copied into the widget as the gallery shows it: the shared toggles (dark, anonymize, stars colour) ride along.
     function pickTheme(t) {
         const sh = state.shared;
-        state.options = M.applyTheme({}, t);
+        state.options = M.applyTheme(settings(), t);
         state.options.theme = t.id;
         state.options.style_vars = galleryVars(t);
         // The design's own light look, for "Dark site background" switched off on step 2 after a pick made with it on.
@@ -85,17 +92,15 @@ function rsgp_themes_page() {
     }
 
     // The design copied into the widget as a pick on step 1 does it, with the gallery toggles as the widget has them: a badge keeps
-    // its position, every widget its hidden reviews.
+    // its position, every widget its settings.
     function applyDesign(t) {
         const o = state.options;
         Object.assign(state.shared, {dark: !!o.dark_theme, anonym: !!o.anonym_avatar});
-        const hidden = o.hidden;
         if (t.opts.view_mode === 'badge') {
             // A badge picked for a widget saved as a slider, grid, list or rating is not on the site: its switch is on the Publish step.
             if (isTheme(W.savedOptions())) state.global = false;
             kit.pick(t, {badge_pos: o.badge_pos, anonym_avatar: o.anonym_avatar});
         } else pickTheme(t);
-        if (hidden) state.options.hidden = hidden;
     }
 
     // Back to the design picked last (the options' theme; a widget saved without one takes its layout's first design). False when

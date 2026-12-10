@@ -192,7 +192,13 @@ class Plugin_Badge extends Plugin_Step_Page {
             $title = '';
         }
 
-        $content = $this->badge_content($pids, $this->posted_options(self::keys()), $old, $this->langs());
+        $raw = $this->posted_options();
+        $options = self::pick($raw, self::keys()) + self::values($raw, Plugin_Theme::SETTINGS);
+        // A setting the editor sends replaces the stored one, cleared or not; one it does not send stays.
+        foreach (Plugin_Theme::SETTINGS as $key) {
+            if (array_key_exists($key, $raw)) unset($old['options'][$key]);
+        }
+        $content = $this->badge_content($pids, $options, $old, $this->langs());
         $post_id = $this->save_feed($post_id, $title, $content, 'badge');
 
         $current = (int) get_option(self::GLOBAL_OPTION);
