@@ -1,0 +1,42 @@
+# Releasing
+
+A release is a tag on `main`. The tag builds the zip; nothing is built by hand.
+
+## Before tagging
+
+- [ ] Set the new version in `grw.php` (the `Version` header and `RSGP_VERSION`) and in `readme.txt` (`Stable tag`).
+- [ ] Add a `= X.Y.Z =` entry under `== Changelog ==` in `readme.txt`.
+- [ ] If WordPress has had a release, test on it and update `Tested up to`.
+- [ ] Merge through a pull request with every check green.
+- [ ] `scripts/build-zip` runs clean on `main`.
+- [ ] Install that zip on one real site (backup first) and run `scripts/smoke-live` on it before and after.
+- [ ] From the second release on: install the previous release, upgrade to this zip and check the widgets. There is no automated upgrade test yet.
+
+## Tag
+
+    git tag vX.Y.Z
+    git push origin vX.Y.Z
+
+The Release workflow runs every check, builds the zip, runs Plugin Check with nothing ignored, and attaches the zip and its checksum to a GitHub release. If it fails, delete the tag, fix on `main` and tag again.
+
+## wordpress.org
+
+The first release is a manual submission of the zip. After approval, each release goes to the plugin's SVN repository:
+
+- [ ] Replace `trunk/` with the unpacked zip, and `assets/` with `.wordpress-org/`.
+- [ ] Copy `trunk/` to `tags/X.Y.Z/`.
+- [ ] Commit, then install the published plugin on a throwaway site and run `scripts/smoke-live` against it.
+
+## Rolling back
+
+Keep the zip of the previous release (it stays on its GitHub release).
+
+**To the previous version of this plugin:** back up, upload the older zip and choose to replace the installed one, then run `scripts/smoke-live`. Settings, widgets and reviews are kept. This is only safe while `RSGP_SCHEMA_VERSION` is the same in both: if a release changes it or the stored data, say so in its changelog, and roll back by restoring the backup.
+
+**To the original plugin (widget-google-reviews):**
+
+1. If it has been deleted, install it first, without activating it.
+2. Deactivate this plugin. This hands the widgets back to the original.
+3. Activate the original and run `scripts/smoke-live`.
+
+The order matters: deactivating this plugin while the original is not installed leaves the widgets where only this plugin finds them. Settings changed since the switch do not travel back.

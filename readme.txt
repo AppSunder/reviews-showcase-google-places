@@ -143,3 +143,8 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Added: Minimum stars, to show only reviews at or above a rating while still keeping every review.
 * Added: uninstall.php and an opt-in setting to remove all plugin data when the plugin is deleted. Off by default.
 * Fixed: the settings page no longer describes the removed key-free mode, and PHP 7.2 can parse every file.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.
