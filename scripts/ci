@@ -100,13 +100,33 @@ step_integration() {
     check_notices
 }
 
-# The first commit of this repository is the original plugin, unmodified (see ORIGIN.md).
+# The first commit of this repository is the original plugin 7.2, unmodified (see ORIGIN.md). Later versions of the original, which
+# are what sites actually run, come from wordpress.org and must match the checksum recorded here.
 UPSTREAM_COMMIT=ab03996
+declare -A UPSTREAM_SHA256=( [7.3.3]=unrecorded )
+
+fetch_original() {
+    local original=widget-google-reviews from="${MIGRATE_FROM:-7.2}" zip got
+    rm -rf out/upstream && mkdir -p out/upstream
+    if [ "$from" = 7.2 ]; then
+        mkdir "out/upstream/$original"
+        git archive "$UPSTREAM_COMMIT" | tar -x -C "out/upstream/$original"
+        return
+    fi
+    zip="out/upstream/$original.$from.zip"
+    curl -fsSL -o "$zip" "https://downloads.wordpress.org/plugin/$original.$from.zip"
+    got=$(sha256sum "$zip" | cut -d' ' -f1)
+    if [ "$got" != "${UPSTREAM_SHA256[$from]:-}" ]; then
+        echo "$original $from has checksum $got, expected ${UPSTREAM_SHA256[$from]:-none recorded}" >&2
+        exit 1
+    fi
+    unzip -q "$zip" -d out/upstream
+}
 
 step_migration() {
     local original=widget-google-reviews
-    rm -rf out/upstream && mkdir -p "out/upstream/$original"
-    git archive "$UPSTREAM_COMMIT" | tar -x -C "out/upstream/$original"
+    fetch_original
+    echo "== Migrating from $original ${MIGRATE_FROM:-7.2}"
     COMPOSE_FILES+=(-f tests/env/docker-compose.migration.yml)
     env_up "$original"
     # Every phase runs even after a failure, so one run reports everything.

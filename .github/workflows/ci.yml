@@ -92,9 +92,16 @@ jobs:
       - run: scripts/ci integration
 
   migration:
-    name: Migration from the original plugin
+    name: Migration from ${{ matrix.from }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 7.2 is where this plugin forked, 7.3.3 is what sites run today.
+        from: ['7.2', '7.3.3']
+    env:
+      MIGRATE_FROM: ${{ matrix.from }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
