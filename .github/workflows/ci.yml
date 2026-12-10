@@ -58,7 +58,7 @@ jobs:
       - run: scripts/ci dist
       - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
-          build-dir: build/dist/reviews-showcase-google-places
+          build-dir: out/dist/reviews-showcase-google-places
           # WordPress ships a release, this code turns red for every pull request at once.
           # It is enforced at release time instead (APPS-44), after testing on the new version.
           ignore-codes: outdated_tested_upto_header
@@ -99,5 +99,5 @@ jobs:
         if: failure()
         with:
           name: browser-failures
-          path: build/e2e/
+          path: out/e2e/
           if-no-files-found: ignore

@@ -3,7 +3,7 @@
 #   scripts/ci lint    syntax check every PHP file with the PHP on your path
 #   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
 #   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
-#   scripts/ci dist    write the shipped file set (as .distignore defines it) to build/dist/<slug>
+#   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
 #   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
@@ -14,7 +14,7 @@ SLUG=reviews-showcase-google-places
 
 step_lint() {
     echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
-    find . -name '*.php' -not -path './node_modules/*' -not -path './build/*' -not -path './.git/*' -print0 \
+    find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './.git/*' -print0 \
         | xargs -0 -n1 php -l > /dev/null
     echo "ok"
 }
@@ -39,10 +39,15 @@ step_build() {
 
 step_dist() {
     echo "== Shipped file set"
-    local out="build/dist/$SLUG"
-    rm -rf build/dist
+    local out="out/dist/$SLUG" f
+    rm -rf out/dist
     mkdir -p "$out"
-    rsync -a --exclude-from=.distignore --exclude=/build ./ "$out/"
+    rsync -a --exclude-from=.distignore ./ "$out/"
+    # A file the plugin loads that is left out of the release is a fatal error on the customer's site.
+    # build/ is committed source for the editor block, not scratch output.
+    for f in grw.php autoloader.php uninstall.php readme.txt block.json build/index.js build/index.asset.php; do
+        [ -f "$out/$f" ] || { echo "missing from the release: $f" >&2; exit 1; }
+    done
     echo "$out"
 }
 
@@ -85,8 +90,8 @@ step_integration() {
 step_e2e() {
     (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
     env_up
-    wp eval-file /var/www/rsgp-tests/e2e/seed.php > build/e2e-pages.json
-    if ! node tests/e2e/smoke.mjs build/e2e-pages.json; then
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    if ! node tests/e2e/smoke.mjs out/e2e-pages.json; then
         echo "== PHP log"
         compose exec -T wordpress sh -c 'grep -A12 -E "PHP (Fatal|Parse)" wp-content/debug.log 2>/dev/null | tail -n 40 || true'
         compose logs --no-log-prefix wordpress | grep -A8 -E 'PHP (Fatal|Parse)' | tail -n 20 || true

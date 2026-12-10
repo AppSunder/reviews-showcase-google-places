@@ -18,7 +18,7 @@ x-wordpress-env: &env
 x-wordpress-volumes: &volumes
   - wp:/var/www/html
   # The shipped file set, not the working tree: what is tested is what a site would install.
-  - ../../build/dist/reviews-showcase-google-places:/var/www/html/wp-content/plugins/reviews-showcase-google-places:ro
+  - ../../out/dist/reviews-showcase-google-places:/var/www/html/wp-content/plugins/reviews-showcase-google-places:ro
   - ./fake-google.php:/var/www/html/wp-content/mu-plugins/fake-google.php:ro
   - ..:/var/www/rsgp-tests:ro
 

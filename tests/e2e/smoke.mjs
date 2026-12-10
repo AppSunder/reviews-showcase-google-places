@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const BASE = 'http://localhost:8080';
 const pages = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const GIF = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
-const SHOTS = new URL('../../build/e2e/', import.meta.url).pathname;
+const SHOTS = new URL('../../out/e2e/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
 const failures = [];
@@ -86,6 +86,15 @@ async function step(name, page, fn) {
         await page.fill('#user_pass', 'test');
         await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
     });
+    // The block editor loads the plugin's block script: a file missing from the release breaks editing any page.
+    for (const path of ['post-new.php', 'post-new.php?post_type=page']) {
+        current = `editor ${path}`;
+        await step(current, page, async () => {
+            await page.goto(`${BASE}/wp-admin/${path}`, { waitUntil: 'load' });
+            await page.waitForFunction(() => window.wp?.blocks?.getBlockType('reviews-showcase-google-places/reviews')
+                && window.wp.blocks.getBlockType('widget-google-reviews/reviews'), null, { timeout: 15000 });
+        });
+    }
     const admin = ['admin.php?page=grw', 'admin.php?page=grw-places', 'admin.php?page=grw-badge', 'admin.php?page=grw-widget',
         'admin.php?page=grw-settings', 'admin.php?page=grw-support', 'edit.php?post_type=rsgp_feed', 'widgets.php', 'plugins.php'];
     for (const path of admin) {
