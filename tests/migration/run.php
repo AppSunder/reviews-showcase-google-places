@@ -31,6 +31,7 @@ function snapshot() {
             array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
             $html
         );
+        $html = preg_replace('#<div class="rpi-badge-feed">.*?</div>#s', '<div class="rpi-badge-feed">PHRASE</div>', $html);
         $html = preg_replace_callback('/"phrases":(\[[^\]]*\])/', function ($m) {
             $phrases = json_decode($m[1], true);
             sort($phrases);
