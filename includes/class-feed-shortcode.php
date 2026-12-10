@@ -35,6 +35,7 @@ class Feed_Shortcode {
     }
 
     public function init($atts, $content = '', $tag = self::LEGACY_TAG) {
+        $unused = $atts['rsgp_not_there'];
         if (get_option('rsgp_active') === '0') {
             return '';
         }
