@@ -88,8 +88,8 @@ step_e2e() {
     wp eval-file /var/www/rsgp-tests/e2e/seed.php > build/e2e-pages.json
     if ! node tests/e2e/smoke.mjs build/e2e-pages.json; then
         echo "== PHP log"
-        compose exec -T wordpress sh -c 'tail -n 40 wp-content/debug.log 2>/dev/null || true'
-        compose logs --no-log-prefix wordpress | grep -E 'PHP |Fatal' | tail -n 20 || true
+        compose exec -T wordpress sh -c 'grep -A12 -E "PHP (Fatal|Parse)" wp-content/debug.log 2>/dev/null | tail -n 40 || true'
+        compose logs --no-log-prefix wordpress | grep -A8 -E 'PHP (Fatal|Parse)' | tail -n 20 || true
         exit 1
     fi
     check_notices
