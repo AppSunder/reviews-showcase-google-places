@@ -31,11 +31,11 @@ function snapshot() {
             array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
             $html
         );
-        $html = preg_replace_callback("/data-options='([^']*)'/", function ($m) {
-            $options = json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true);
-            if (isset($options['live']['phrases'])) sort($options['live']['phrases']);
-            return "data-options='" . wp_json_encode($options) . "'";
-        }, $html);
+        $html = preg_replace_callback('/"phrases":(\[[^\]]*\])/', function ($m) {
+            $phrases = json_decode($m[1], true);
+            sort($phrases);
+            return '"phrases":' . wp_json_encode($phrases);
+        }, htmlspecialchars_decode($html, ENT_QUOTES));
         return trim(preg_replace(array('/\?ver=[0-9.]+/', '/>\s+</'), array('', '><'), $html));
     }, $out);
 }
