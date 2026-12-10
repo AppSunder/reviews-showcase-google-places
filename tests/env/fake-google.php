@@ -54,3 +54,27 @@ function rsgp_fake_response($body, $code) {
 add_action('widgets_init', function () {
     register_sidebar(array('id' => 'rsgp-test-sidebar', 'name' => 'Test sidebar'));
 });
+
+// Helpers for the security tests: a valid nonce for whoever is asking, and a fingerprint of everything the plugin can change.
+foreach (array('wp_ajax_', 'wp_ajax_nopriv_') as $prefix) {
+    add_action($prefix . 'rsgp_test_nonce', function () {
+        echo wp_create_nonce((string) $_GET['for']);
+        wp_die();
+    });
+    add_action($prefix . 'rsgp_test_state', function () {
+        global $wpdb;
+        $state = array(
+            $wpdb->get_results("SELECT ID, post_type, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type IN ('rsgp_feed', 'page') ORDER BY ID"),
+            $wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'rsgp\\_%' AND option_name NOT IN ('rsgp_notice_type', 'rsgp_last_error') ORDER BY option_name"),
+            $wpdb->get_results("SELECT * FROM {$wpdb->prefix}grp_google_place ORDER BY id"),
+            $wpdb->get_results("SELECT id, hide FROM {$wpdb->prefix}grp_google_review ORDER BY id"),
+        );
+        wp_send_json(array(
+            'hash'   => md5(wp_json_encode($state)),
+            'review' => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}grp_google_review"),
+            'place'  => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}grp_google_place"),
+            'feed'   => (int) $wpdb->get_var("SELECT MIN(ID) FROM {$wpdb->posts} WHERE post_type = 'rsgp_feed'"),
+            'badge'  => (int) $wpdb->get_var("SELECT ID FROM {$wpdb->posts} WHERE post_type = 'rsgp_feed' AND post_content LIKE '%\"badge\"%' LIMIT 1"),
+        ));
+    });
+}
