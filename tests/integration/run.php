@@ -94,6 +94,18 @@ test('activation creates the tables, the defaults and the refresh schedule', fun
     check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'refresh is not scheduled');
 });
 
+test('the plugins page links are on our row only: a green button and Settings', function () {
+    $row = function ($file) { return implode('', apply_filters('plugin_action_links', array(), $file)); };
+    wp_set_current_user(1);
+    $ours = $row(plugin_basename(RSGP_PLUGIN_FILE));
+    check(strpos($ours, 'Create Widget') !== false && strpos($ours, '#008a20') !== false, 'our row has no green button');
+    check(strpos($ours, 'page=grw-settings') !== false, 'our row has no Settings link');
+    $theirs = $row('widget-google-reviews/grw.php');
+    check(strpos($theirs, 'Create Widget') === false && strpos($theirs, 'page=grw-settings') === false, 'our links were added to the original plugin\'s row');
+    wp_set_current_user(0);
+    check(strpos($row(plugin_basename(RSGP_PLUGIN_FILE)), 'page=grw-settings') === false, 'Settings is offered to someone who cannot open it');
+});
+
 test('connecting a place saves the place and its reviews', function () {
     global $wpdb;
     $res = connect();

@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: Reviews Showcase for Google Places
-Description: Instantly display Google reviews on your website to increase user confidence and sales.
+Description: Put your Google rating and reviews on your website as a slider, grid, list or badge, using your own Google API key.
 Version: 1.0.0
 Requires at least: 6.0
 Requires PHP: 7.2
@@ -36,14 +36,18 @@ require_once __DIR__ . '/autoloader.php';
 
 /*-------------------------------- Links --------------------------------*/
 function rsgp_plugin_action_links($links, $file) {
-    $plugin_file = basename(__FILE__);
-    if (basename($file) == $plugin_file) {
+    // The whole folder/file name: the original plugin's main file is called grw.php too.
+    if ($file === plugin_basename(__FILE__)) {
         $settings_link = '<a href="' . admin_url('admin.php?page=grw-widget') . '">' .
-                             '<span style="background-color:#fb8e28;color:#fff;font-weight:bold;padding:0px 8px 2px">' .
+                             '<span style="background-color:#008a20;color:#fff;font-weight:bold;padding:0px 8px 2px">' .
                                  esc_html__('Create Widget', 'reviews-showcase-google-places') .
                              '</span>' .
                          '</a>';
-        array_unshift($links, $settings_link);
+        $own = array($settings_link);
+        if (current_user_can('manage_options')) {
+            $own[] = '<a href="' . esc_url(admin_url('admin.php?page=grw-settings')) . '">' . esc_html__('Settings', 'reviews-showcase-google-places') . '</a>';
+        }
+        $links = array_merge($own, $links);
     }
     return $links;
 }
