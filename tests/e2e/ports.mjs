@@ -112,6 +112,21 @@ await test('a change of design in the editor can be saved', async () => {
     await page.context().close();
 });
 
+for (const side of ['left', 'right']) {
+    await test(`a badge on the ${side} stays in its corner on a phone`, async () => {
+        const page = await open({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+        await page.goto(BASE + seed.corners[side].path);
+        const badge = page.locator(`.rpi-badge-${side} .rpi-badge`).first();
+        await badge.waitFor({ state: 'visible', timeout: 15000 });
+        const box = await badge.boundingBox();
+        if (box.width > 250) throw new Error(`the badge is ${Math.round(box.width)}px wide on a 375px screen`);
+        // Level with the badge, on the other side of the screen: a tap there must reach the page, not the badge's box.
+        const blocked = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.rpi-badge-cnt'), [side === 'left' ? 355 : 20, box.y + box.height / 2]);
+        if (blocked) throw new Error('the empty space beside the badge takes taps');
+        await page.context().close();
+    });
+}
+
 await browser.close();
 if (failures.length) {
     console.log('\n' + failures.length + ' failure(s):\n  ' + failures.join('\n  '));

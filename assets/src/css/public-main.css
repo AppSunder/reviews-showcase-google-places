@@ -478,6 +478,21 @@
     }
 }
 
+/*
+ * On a phone a floating badge's box is held to its own side. Spanning the screen, it stretched a badge on the left across it, and the
+ * empty part beside any badge took the taps meant for what is under it.
+ */
+@media (max-width: 600px) {
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-left,
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-top-left {
+        right: auto;
+    }
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-right,
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-top-right {
+        left: auto;
+    }
+}
+
 /* Up to 600px the admin bar scrolls away with the page. */
 @media (min-width: 601px) {
     .admin-bar .wp-gr .rpi-badge-top {
