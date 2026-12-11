@@ -478,11 +478,18 @@
     }
 }
 
-/* On a phone a badge on the left keeps its own width, as one on the right does, instead of stretching across the screen. */
+/*
+ * On a phone a floating badge's box is held to its own side. Spanning the screen, it stretched a badge on the left across it, and the
+ * empty part beside any badge took the taps meant for what is under it.
+ */
 @media (max-width: 600px) {
     .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-left,
     .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-top-left {
-        --badge-align-items: flex-start;
+        right: auto;
+    }
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-right,
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-top-right {
+        left: auto;
     }
 }
 

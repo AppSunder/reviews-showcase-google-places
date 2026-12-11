@@ -25,9 +25,12 @@ foreach (array('1', '2', '3') as $pos) {
         }
     }
 }
-$left = $make(array('view_mode' => 'badge', 'badge_pos' => 'left', 'badge_width' => 'auto', 'rating_layout' => '{center}logo,based{short}|{center,band}grade+stars{nonum}'));
+$corners = array();
+foreach (array('left', 'right') as $side) {
+    $corners[$side] = $make(array('view_mode' => 'badge', 'badge_pos' => $side, 'badge_width' => 'auto', 'rating_layout' => '{center}logo,based{short}|{center,band}grade+stars{nonum}'));
+}
 $slider = $make(array('view_mode' => 'slider', 'slider_speed' => '1'));
 $settings = $make(array('view_mode' => 'slider', 'reviews_limit' => '2', 'nofollow_link' => false, 'open_link' => false, 'short_last_name' => true, 'aria_label' => 'Kept label'));
 update_option('rsgp_feed_ids', get_option('rsgp_feed_ids') . ',' . implode(',', $ids));
 
-echo wp_json_encode(array('designs' => $designs, 'slider' => $slider, 'settings' => $settings, 'left' => $left));
+echo wp_json_encode(array('designs' => $designs, 'slider' => $slider, 'settings' => $settings, 'corners' => $corners));
