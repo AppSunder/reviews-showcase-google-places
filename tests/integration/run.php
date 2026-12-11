@@ -94,6 +94,18 @@ test('activation creates the tables, the defaults and the refresh schedule', fun
     check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'refresh is not scheduled');
 });
 
+test('the plugins page links are on our row only: a green button and Settings', function () {
+    $row = function ($file) { return implode('', apply_filters('plugin_action_links', array(), $file)); };
+    wp_set_current_user(1);
+    $ours = $row(plugin_basename(RSGP_PLUGIN_FILE));
+    check(strpos($ours, 'Create Widget') !== false && strpos($ours, '#008a20') !== false, 'our row has no green button');
+    check(strpos($ours, 'page=grw-settings') !== false, 'our row has no Settings link');
+    $theirs = $row('widget-google-reviews/grw.php');
+    check(strpos($theirs, 'Create Widget') === false && strpos($theirs, 'page=grw-settings') === false, 'our links were added to the original plugin\'s row');
+    wp_set_current_user(0);
+    check(strpos($row(plugin_basename(RSGP_PLUGIN_FILE)), 'page=grw-settings') === false, 'Settings is offered to someone who cannot open it');
+});
+
 test('connecting a place saves the place and its reviews', function () {
     global $wpdb;
     $res = connect();
@@ -187,13 +199,6 @@ test('the scheduled refresh updates places and keeps reviews when Google fails',
     do_action('rsgp_revupd_schedule');
     check(review_count() === 3, 'reviews were lost');
     check((bool) get_option('rsgp_google_api_error'), 'cron failure was not recorded');
-});
-
-test('the plugins page button is on our row only, and green', function () {
-    $ours = implode('', apply_filters('plugin_action_links', array(), plugin_basename(RSGP_PLUGIN_FILE)));
-    check(strpos($ours, 'Create Widget') !== false && strpos($ours, '#008a20') !== false, 'our row has no green button');
-    $theirs = implode('', apply_filters('plugin_action_links', array(), 'widget-google-reviews/grw.php'));
-    check(strpos($theirs, 'Create Widget') === false, 'the button was added to the original plugin\'s row');
 });
 
 if ($GLOBALS['failures']) {

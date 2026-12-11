@@ -43,7 +43,11 @@ function rsgp_plugin_action_links($links, $file) {
                                  esc_html__('Create Widget', 'reviews-showcase-google-places') .
                              '</span>' .
                          '</a>';
-        array_unshift($links, $settings_link);
+        $own = array($settings_link);
+        if (current_user_can('manage_options')) {
+            $own[] = '<a href="' . esc_url(admin_url('admin.php?page=grw-settings')) . '">' . esc_html__('Settings', 'reviews-showcase-google-places') . '</a>';
+        }
+        $links = array_merge($own, $links);
     }
     return $links;
 }
