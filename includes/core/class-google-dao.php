@@ -357,6 +357,24 @@ class Google_Dao {
         return $photo;
     }
 
+    // A fingerprint of everything a widget can show: it differs only when a visitor would see a difference. When a place was last
+    // fetched and the rating history are left out, as every refresh may touch them.
+    public function shown_fingerprint() {
+        global $wpdb;
+
+        $tables = array(
+            Database::BUSINESS_TABLE => 'id, name, photo, custom_photo, rating, review_count',
+            Database::REVIEW_TABLE   => 'id, rating, text, time, author_name, author_url, profile_photo_url, images, reply, reply_time, hide',
+            Database::TEXT_TABLE     => 'review_id, lang, text',
+        );
+        $print = '';
+        foreach ($tables as $table => $columns) {
+            $row = $wpdb->get_row("SELECT COUNT(*) AS n, SUM(CRC32(CONCAT_WS('|', " . $columns . "))) AS s FROM " . $wpdb->prefix . $table);
+            $print .= $row ? $row->n . ':' . $row->s . ';' : '?;';
+        }
+        return $print;
+    }
+
     public function update_stats($rating, $review_count, $db_place_id) {
         global $wpdb;
 

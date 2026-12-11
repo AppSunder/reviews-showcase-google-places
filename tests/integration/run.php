@@ -106,6 +106,34 @@ test('the plugins page links are on our row only: a green button and Settings', 
     check(strpos($row(plugin_basename(RSGP_PLUGIN_FILE)), 'page=grw-settings') === false, 'Settings is offered to someone who cannot open it');
 });
 
+// Stand-ins for the caching plugins, counting what they are asked to do.
+$GLOBALS['purges'] = array('siteground' => 0, 'rocket' => 0, 'litespeed' => 0);
+function sg_cachepress_purge_cache() { $GLOBALS['purges']['siteground']++; }
+function rocket_clean_domain() { $GLOBALS['purges']['rocket']++; }
+add_action('litespeed_purge_all', function () { $GLOBALS['purges']['litespeed']++; });
+
+test('page caches are cleared when a refresh changes what visitors see, and only then', function () {
+    global $wpdb;
+    connect();
+    widget();
+    do_action('rsgp_revupd_schedule');
+    $count = function () { return array_values($GLOBALS['purges']); };
+
+    $before = $count();
+    do_action('rsgp_revupd_schedule');
+    check($count() === $before, 'cleared although nothing changed');
+
+    // A count that has fallen behind, which the next refresh corrects.
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET review_count = 1');
+    do_action('rsgp_revupd_schedule');
+    check($count() === array($before[0] + 1, $before[1] + 1, $before[2] + 1), 'not cleared once after a change: ' . wp_json_encode($GLOBALS['purges']));
+
+    update_option('rsgp_test_google', 'billing');
+    $before = $count();
+    do_action('rsgp_revupd_schedule');
+    check($count() === $before, 'cleared although Google refused the refresh');
+});
+
 test('connecting a place saves the place and its reviews', function () {
     global $wpdb;
     $res = connect();
