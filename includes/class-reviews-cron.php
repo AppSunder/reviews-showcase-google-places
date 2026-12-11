@@ -60,6 +60,7 @@ class Reviews_Cron {
         $last             = 0;
 
         $widgets = Core::place_connections();
+        $shown   = $this->dao->shown_fingerprint();
 
         // The places in id order, starting after the one the last run ended on; a denied answer stops the run before that place is marked, so it goes first next time.
         foreach ($this->dao->places_from((int) get_option('rsgp_revupd_cron_last')) as $place) {
@@ -104,6 +105,13 @@ class Reviews_Cron {
         }
 
         if ($last) update_option('rsgp_revupd_cron_last', $last);
+
+        // A run stopped part way, by a denied answer or the time limit, may still have saved something.
+        if ($this->dao->shown_fingerprint() !== $shown) {
+            // The widgets' own stored copies first, those of a place the run did not finish included, or the page is rebuilt from them.
+            Core::clear_feed_cache();
+            Page_Cache::purge();
+        }
 
         // Log information
         $now = floor(microtime(true) * 1000);
