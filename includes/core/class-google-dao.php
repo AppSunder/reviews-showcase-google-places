@@ -362,16 +362,15 @@ class Google_Dao {
     public function shown_fingerprint() {
         global $wpdb;
 
-        // A review hidden for the whole site is on no page, so neither it nor its translations count.
-        $hidden = 'SELECT review_id FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE hide <> '' AND review_id IS NOT NULL";
+        // Hidden reviews count too: an extra clear costs little, and telling which translation belongs to a hidden row risks missing one.
         $tables = array(
-            Database::BUSINESS_TABLE => array('id, name, photo, custom_photo, rating, review_count', ''),
-            Database::REVIEW_TABLE   => array('id, rating, text, time, author_name, author_url, profile_photo_url, images, reply, reply_time', " WHERE hide = ''"),
-            Database::TEXT_TABLE     => array('review_id, lang, text', ' WHERE review_id NOT IN (' . $hidden . ')'),
+            Database::BUSINESS_TABLE => 'id, name, photo, custom_photo, rating, review_count',
+            Database::REVIEW_TABLE   => 'id, rating, text, time, author_name, author_url, profile_photo_url, images, reply, reply_time, hide',
+            Database::TEXT_TABLE     => 'review_id, lang, text',
         );
         $print = '';
-        foreach ($tables as $table => list($columns, $where)) {
-            $row = $wpdb->get_row("SELECT COUNT(*) AS n, SUM(CRC32(CONCAT_WS('|', " . $columns . "))) AS s FROM " . $wpdb->prefix . $table . $where);
+        foreach ($tables as $table => $columns) {
+            $row = $wpdb->get_row("SELECT COUNT(*) AS n, SUM(CRC32(CONCAT_WS('|', " . $columns . "))) AS s FROM " . $wpdb->prefix . $table);
             $print .= $row ? $row->n . ':' . $row->s . ';' : '?;';
         }
         return $print;
