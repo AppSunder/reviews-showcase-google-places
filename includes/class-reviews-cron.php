@@ -108,6 +108,8 @@ class Reviews_Cron {
 
         // A run stopped part way, by a denied answer or the time limit, may still have saved something.
         if ($this->dao->shown_fingerprint() !== $shown) {
+            // The widgets' own stored copies first, those of a place the run did not finish included, or the page is rebuilt from them.
+            Core::clear_feed_cache();
             Page_Cache::purge();
         }
 

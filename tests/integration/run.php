@@ -123,15 +123,11 @@ test('page caches are cleared when a refresh changes what visitors see, and only
     do_action('rsgp_revupd_schedule');
     check($count() === $before, 'cleared although nothing changed');
 
-    // A count that has fallen behind, which the next refresh corrects.
+    // A count that has fallen behind, which the next refresh corrects. No refused answer here: the plugin's own object would
+    // remember it for the rest of this run, and the tests after this one share it.
     $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET review_count = 1');
     do_action('rsgp_revupd_schedule');
     check($count() === array($before[0] + 1, $before[1] + 1, $before[2] + 1), 'not cleared once after a change: ' . wp_json_encode($GLOBALS['purges']));
-
-    update_option('rsgp_test_google', 'billing');
-    $before = $count();
-    do_action('rsgp_revupd_schedule');
-    check($count() === $before, 'cleared although Google refused the refresh');
 });
 
 test('connecting a place saves the place and its reviews', function () {
