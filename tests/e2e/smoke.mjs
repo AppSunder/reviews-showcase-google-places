@@ -108,6 +108,18 @@ async function step(name, page, fn) {
             if (denied) throw new Error('access denied');
         });
     }
+    // Both ways into an existing widget from the list must open that widget, not a blank new one.
+    for (const [way, link] of [['its title', '#the-list tr:first-child .row-title'], ['its Edit action', '#the-list tr:first-child .row-actions .edit a']]) {
+        current = `edit a widget by ${way}`;
+        await step(current, page, async () => {
+            await page.goto(`${BASE}/wp-admin/edit.php?post_type=rsgp_feed`, { waitUntil: 'load' });
+            const id = (await page.locator('#the-list tr').first().getAttribute('id')).replace('post-', '');
+            await page.locator('#the-list tr').first().hover();
+            await Promise.all([page.waitForURL(/page=grw-widget/), page.locator(link).click()]);
+            if (new URL(page.url()).searchParams.get('grw_feed_id') !== id) throw new Error(`opened ${page.url()} for widget ${id}`);
+            await page.getByRole('button', { name: 'Save changes' }).first().waitFor({ state: 'attached', timeout: 20000 });
+        });
+    }
     await context.close();
 }
 

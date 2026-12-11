@@ -112,6 +112,17 @@ await test('a change of design in the editor can be saved', async () => {
     await page.context().close();
 });
 
+await test('a badge on the left keeps its own width on a phone', async () => {
+    const page = await open({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+    await page.goto(BASE + seed.left.path);
+    await ready(page);
+    const badge = page.locator('.rpi-badge-left .rpi-badge').first();
+    await badge.waitFor({ state: 'visible', timeout: 15000 });
+    const box = await badge.boundingBox();
+    if (box.width > 250) throw new Error(`the badge is ${Math.round(box.width)}px wide on a 375px screen`);
+    await page.context().close();
+});
+
 await browser.close();
 if (failures.length) {
     console.log('\n' + failures.length + ' failure(s):\n  ' + failures.join('\n  '));

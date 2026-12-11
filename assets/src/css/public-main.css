@@ -478,6 +478,14 @@
     }
 }
 
+/* On a phone a badge on the left keeps its own width, as one on the right does, instead of stretching across the screen. */
+@media (max-width: 600px) {
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-left,
+    .rpi .rpi-badge-cnt.rpi-badge-live.rpi-badge-top-left {
+        --badge-align-items: flex-start;
+    }
+}
+
 /* Up to 600px the admin bar scrolls away with the page. */
 @media (min-width: 601px) {
     .admin-bar .wp-gr .rpi-badge-top {

@@ -67,7 +67,8 @@ class Admin_Feed_Columns {
         if (get_post_type($id) !== Post_Types::FEED_POST_TYPE) {
             return $link;
         }
-        return admin_url('admin.php?page=grw-widget&' . Post_Types::FEED_POST_TYPE . '_id=' . $id);
+        // The editor reads grw_feed_id; the name does not follow the post type.
+        return admin_url('admin.php?page=grw-widget&grw_feed_id=' . $id);
     }
 
     public function get_columns($columns) {
