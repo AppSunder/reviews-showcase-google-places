@@ -189,6 +189,13 @@ test('the scheduled refresh updates places and keeps reviews when Google fails',
     check((bool) get_option('rsgp_google_api_error'), 'cron failure was not recorded');
 });
 
+test('the plugins page button is on our row only, and green', function () {
+    $ours = implode('', apply_filters('plugin_action_links', array(), plugin_basename(RSGP_PLUGIN_FILE)));
+    check(strpos($ours, 'Create Widget') !== false && strpos($ours, '#008a20') !== false, 'our row has no green button');
+    $theirs = implode('', apply_filters('plugin_action_links', array(), 'widget-google-reviews/grw.php'));
+    check(strpos($theirs, 'Create Widget') === false, 'the button was added to the original plugin\'s row');
+});
+
 if ($GLOBALS['failures']) {
     echo "\n" . count($GLOBALS['failures']) . " failure(s):\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";
     exit(1);
