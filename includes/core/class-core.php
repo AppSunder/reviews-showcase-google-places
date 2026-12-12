@@ -334,7 +334,8 @@ class Core {
         $rx = '/(?<![\p{L}\p{M}\p{N}])(?:' . implode('|', array_map(function ($w) { return preg_quote(mb_substr($w, 0, 100), '/'); }, $words)) . ')/iu';
         $found = array_values(array_filter($reviews, function ($r) use ($rx) {
             // Emoji are saved as entities such as &#x1f600;, which are no part of what a visitor reads.
-            return !empty($r->text) && preg_match($rx, html_entity_decode($r->text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            // An emoji's variation selector (U+FE0F) is a mark that would otherwise glue the next word to the emoji.
+            return !empty($r->text) && preg_match($rx, preg_replace('/[\x{FE00}-\x{FE0F}]/u', '', html_entity_decode($r->text, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
         }));
         return count($found) < max(0, (int) $min) ? $reviews : $found;
     }
