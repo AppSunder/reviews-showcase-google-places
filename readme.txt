@@ -76,6 +76,11 @@ Yes. Every review has a hide button in the widget builder, and there is an optio
 = Can I show only the best reviews? =
 Yes. Set Minimum stars in the widget builder to 2, 3, 4 or 5. The plugin keeps every review it collects and only shows the ones at or above that rating, so you can lower the setting again at any time.
 
+= Can I show different reviews on different pages? =
+Yes. Add a keyword to the widget's shortcode and only the reviews that mention it are shown, for example `[rsgp_reviews id=22 keyword="blocked drain, sewer"]` on a drains page. Separate several keywords with commas; a review is shown if it mentions any of them. A keyword matches words that start with it, in any case, so "drain" also finds "drains".
+
+If fewer than 3 reviews match, every review is shown instead, so a page never ends up with one lonely review. Change that with `min`: `min=1` shows even a single match, and `min=0` never falls back. The business rating and review count still describe the whole business. The older `[grw id=22 keyword="..."]` tag works the same way.
+
 = Can I show only the rating without reviews? =
 Yes. The Rating layout shows the stars, the score and the number of reviews, and can open the reviews in a popup on click.
 
@@ -141,10 +146,6 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Changed: the plugin uses its own names (rsgp_ prefix, its own shortcode [rsgp_reviews] and block). Pages saved with [grw id=1] or the old block keep working, and the first load after an update copies the settings over without removing the old ones.
 * Changed: the admin and public scripts are built from readable source with npm run build; the bundled rpi library is readable source too.
 * Added: Minimum stars, to show only reviews at or above a rating while still keeping every review.
+* Added: a `keyword` option on the shortcode, to show only the reviews that mention a word on a given page, with `min` to say how many matches are needed before it filters.
 * Added: uninstall.php and an opt-in setting to remove all plugin data when the plugin is deleted. Off by default.
 * Fixed: the settings page no longer describes the removed key-free mode, and PHP 7.2 can parse every file.
-
-== Changelog ==
-
-= 1.0.0 =
-* First release.
