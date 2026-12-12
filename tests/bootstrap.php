@@ -3,7 +3,7 @@
 // wp_remote_get / wp_remote_post record their calls, and tests set $GLOBALS['grw_test_response'] to fake an answer.
 
 define('ABSPATH', __DIR__ . '/');
-define('RSGP_VERSION', '1.0.0');
+define('RSGP_VERSION', '1.1.0');
 define('RSGP_SCHEMA_VERSION', '7.2');
 define('RSGP_PLUGIN_PATH', dirname(__DIR__) . '/');
 define('RSGP_PLUGIN_URL', 'https://example.org/wp-content/plugins/reviews-showcase-google-places');

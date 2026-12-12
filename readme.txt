@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -138,6 +138,14 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 
 == Changelog ==
 
+= 1.1.0 =
+* Added: a `keyword` option on the shortcode, to show only the reviews that mention a word on a given page, with `min` to say how many matches are needed before it filters.
+* Added: after a scheduled refresh brings in changes, the plugin clears the SiteGround, WP Rocket and LiteSpeed page caches, so visitors see the new rating and reviews.
+* Added: a Settings link and a Create Widget button on the plugin's row of the Plugins page, and a new description.
+* Fixed: the Edit link in the widgets list opened a new widget instead of the one clicked.
+* Fixed: a corner badge no longer stretches across the whole line on a phone.
+* Changed: the help page is rewritten, with no screenshots of Google's old screens.
+
 = 1.0.0 =
 * First release of Reviews Showcase for Google Places, a rebuild of Rich Showcase for Google Reviews 7.2 (GPL-2.0-or-later).
 * Changed: a Google Places API key is required. The hosted key-free connection has been removed.
@@ -146,6 +154,5 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Changed: the plugin uses its own names (rsgp_ prefix, its own shortcode [rsgp_reviews] and block). Pages saved with [grw id=1] or the old block keep working, and the first load after an update copies the settings over without removing the old ones.
 * Changed: the admin and public scripts are built from readable source with npm run build; the bundled rpi library is readable source too.
 * Added: Minimum stars, to show only reviews at or above a rating while still keeping every review.
-* Added: a `keyword` option on the shortcode, to show only the reviews that mention a word on a given page, with `min` to say how many matches are needed before it filters.
 * Added: uninstall.php and an opt-in setting to remove all plugin data when the plugin is deleted. Off by default.
 * Fixed: the settings page no longer describes the removed key-free mode, and PHP 7.2 can parse every file.
