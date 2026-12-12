@@ -190,6 +190,8 @@ test('a keyword on the shortcode narrows the reviews, falls back when too few ma
     check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'x', 0)) === 0, 'a keyword matched inside an emoji entity');
     check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'service', 1)) === 1, 'a word after an emoji was missed');
     check(count($core::match_keywords(array($review("\u{2615}\u{FE0F}Coffee was great")), 'coffee', 0)) === 1, 'a word right after an emoji was missed');
+    check(count($core::match_keywords(array($review("I \u{2764}\u{FE0F} this")), "\u{2764}\u{FE0F}", 0)) === 1, 'an emoji keyword did not match its own emoji');
+    check(count($core::match_keywords(array($review('Great')), "\u{FE0F}", 0)) === 1, 'a keyword that is only a selector hid every review');
     check(count($core::match_keywords(array($review('किरण')), 'र', 0)) === 0, 'a keyword matched inside a word after a combining mark');
     check(count($core::match_keywords(array($review('किरण')), 'किर', 0)) === 1, 'the start of a word with combining marks was missed');
 });
