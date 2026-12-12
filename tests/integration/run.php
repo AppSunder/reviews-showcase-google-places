@@ -167,6 +167,35 @@ test('a shortcode for a widget that does not exist prints nothing', function () 
     check(trim(render(999999)) === '', 'something was printed');
 });
 
+test('a keyword on the shortcode narrows the reviews, falls back when too few match, and leaves the cache alone', function () {
+    connect();
+    $id = widget('list');
+    $show = function ($atts) use ($id) { return (string) do_shortcode('[rsgp_reviews id=' . $id . ' ' . $atts . ']'); };
+    $names = function ($html) { return array(strpos($html, 'Friendly staff') !== false, strpos($html, 'short wait at lunch') !== false, strpos($html, 'Would come again') !== false); };
+
+    check($names($show('keyword="coffee" min=1')) === array(true, false, false), 'one keyword with min=1 did not show only the match');
+    check($names($show('keyword="coffee"')) === array(true, true, true), 'too few matches did not fall back to every review');
+    check($names($show('keyword="LUNCH, again" min=2')) === array(false, true, true), 'two keywords, any case, did not match both reviews');
+    check($names($show('keyword="offee" min=1')) === array(true, true, true), 'a keyword matched in the middle of a word');
+    check($names($show('keyword="cof" min=1')) === array(true, false, false), 'a keyword did not match the start of a word');
+    check(trim(strip_tags($show('keyword="zzz" min=0'))) === '' || !array_filter($names($show('keyword="zzz" min=0'))), 'min=0 fell back although the keyword matched nothing');
+    check($names($show('keyword=""')) === array(true, true, true), 'an empty keyword hid reviews');
+    check($names(render($id)) === array(true, true, true), 'a filtered page changed what the same widget shows elsewhere');
+    check($names(render($id, 'grw')) === array(true, true, true), 'the old tag changed');
+    check(strpos($show('keyword="coffee" min=1'), 'TEST_KEY') === false, 'the key leaked');
+    check(!array_filter($names($show('keyword="0" min=0'))), 'a keyword of 0 was treated as no keyword');
+
+    $core = new RSGP\Includes\Core\Core();
+    $review = function ($text) { return (object) array('text' => $text); };
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'x', 0)) === 0, 'a keyword matched inside an emoji entity');
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'service', 1)) === 1, 'a word after an emoji was missed');
+    check(count($core::match_keywords(array($review("\u{2615}\u{FE0F}Coffee was great")), 'coffee', 0)) === 1, 'a word right after an emoji was missed');
+    check(count($core::match_keywords(array($review("I \u{2764}\u{FE0F} this")), "\u{2764}\u{FE0F}", 0)) === 1, 'an emoji keyword did not match its own emoji');
+    check(count($core::match_keywords(array($review('Great')), "\u{FE0F}", 0)) === 1, 'a keyword that is only a selector hid every review');
+    check(count($core::match_keywords(array($review('किरण')), 'र', 0)) === 0, 'a keyword matched inside a word after a combining mark');
+    check(count($core::match_keywords(array($review('किरण')), 'किर', 0)) === 1, 'the start of a word with combining marks was missed');
+});
+
 test('a hostile review is shown as text, never as markup', function () {
     connect('hostile');
     $html = render(widget());

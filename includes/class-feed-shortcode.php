@@ -43,7 +43,7 @@ class Feed_Shortcode {
             $feed = $this->feed_old->get_feed(esc_attr($atts['place_id']), $atts);
 
         } else {
-            $atts = shortcode_atts(array('id' => 0), $atts, $tag ?: self::TAG);
+            $atts = shortcode_atts(array('id' => 0, 'keyword' => '', 'min' => 3), $atts, $tag ?: self::TAG);
             $feed = $this->feed_deserializer->get_feed($atts['id']);
 
             if (!$feed) {
@@ -58,6 +58,10 @@ class Feed_Shortcode {
         }
 
         $data = $this->core->get_reviews($feed);
+        // Only the shown list is narrowed: the stored copy, the header's rating and the review count stay those of the whole place.
+        if (is_array($atts) && isset($atts['keyword']) && trim($atts['keyword']) !== '') {
+            $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3);
+        }
         return $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']);
     }
 }
