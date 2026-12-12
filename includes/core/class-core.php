@@ -331,8 +331,11 @@ class Core {
     public static function match_keywords($reviews, $keywords, $min = 3) {
         $words = array_slice(array_filter(array_map('trim', explode(',', (string) $keywords)), 'strlen'), 0, 10);
         if (!$words) return $reviews;
-        $rx = '/(?<![\p{L}\p{N}])(?:' . implode('|', array_map(function ($w) { return preg_quote(mb_substr($w, 0, 100), '/'); }, $words)) . ')/iu';
-        $found = array_values(array_filter($reviews, function ($r) use ($rx) { return !empty($r->text) && preg_match($rx, $r->text); }));
+        $rx = '/(?<![\p{L}\p{M}\p{N}])(?:' . implode('|', array_map(function ($w) { return preg_quote(mb_substr($w, 0, 100), '/'); }, $words)) . ')/iu';
+        $found = array_values(array_filter($reviews, function ($r) use ($rx) {
+            // Emoji are saved as entities such as &#x1f600;, which are no part of what a visitor reads.
+            return !empty($r->text) && preg_match($rx, html_entity_decode($r->text, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        }));
         return count($found) < max(0, (int) $min) ? $reviews : $found;
     }
 

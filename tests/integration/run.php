@@ -183,6 +183,14 @@ test('a keyword on the shortcode narrows the reviews, falls back when too few ma
     check($names(render($id)) === array(true, true, true), 'a filtered page changed what the same widget shows elsewhere');
     check($names(render($id, 'grw')) === array(true, true, true), 'the old tag changed');
     check(strpos($show('keyword="coffee" min=1'), 'TEST_KEY') === false, 'the key leaked');
+    check(!array_filter($names($show('keyword="0" min=0'))), 'a keyword of 0 was treated as no keyword');
+
+    $core = new RSGP\Includes\Core\Core();
+    $review = function ($text) { return (object) array('text' => $text); };
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'x', 0)) === 0, 'a keyword matched inside an emoji entity');
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'service', 1)) === 1, 'a word after an emoji was missed');
+    check(count($core::match_keywords(array($review('किरण')), 'र', 0)) === 0, 'a keyword matched inside a word after a combining mark');
+    check(count($core::match_keywords(array($review('किरण')), 'किर', 0)) === 1, 'the start of a word with combining marks was missed');
 });
 
 test('a hostile review is shown as text, never as markup', function () {
