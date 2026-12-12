@@ -167,6 +167,24 @@ test('a shortcode for a widget that does not exist prints nothing', function () 
     check(trim(render(999999)) === '', 'something was printed');
 });
 
+test('a keyword on the shortcode narrows the reviews, falls back when too few match, and leaves the cache alone', function () {
+    connect();
+    $id = widget('list');
+    $show = function ($atts) use ($id) { return (string) do_shortcode('[rsgp_reviews id=' . $id . ' ' . $atts . ']'); };
+    $names = function ($html) { return array(strpos($html, 'Friendly staff') !== false, strpos($html, 'short wait at lunch') !== false, strpos($html, 'Would come again') !== false); };
+
+    check($names($show('keyword="coffee" min=1')) === array(true, false, false), 'one keyword with min=1 did not show only the match');
+    check($names($show('keyword="coffee"')) === array(true, true, true), 'too few matches did not fall back to every review');
+    check($names($show('keyword="LUNCH, again" min=2')) === array(false, true, true), 'two keywords, any case, did not match both reviews');
+    check($names($show('keyword="offee" min=1')) === array(true, true, true), 'a keyword matched in the middle of a word');
+    check($names($show('keyword="cof" min=1')) === array(true, false, false), 'a keyword did not match the start of a word');
+    check(trim(strip_tags($show('keyword="zzz" min=0'))) === '' || !array_filter($names($show('keyword="zzz" min=0'))), 'min=0 fell back although the keyword matched nothing');
+    check($names($show('keyword=""')) === array(true, true, true), 'an empty keyword hid reviews');
+    check($names(render($id)) === array(true, true, true), 'a filtered page changed what the same widget shows elsewhere');
+    check($names(render($id, 'grw')) === array(true, true, true), 'the old tag changed');
+    check(strpos($show('keyword="coffee" min=1'), 'TEST_KEY') === false, 'the key leaked');
+});
+
 test('a hostile review is shown as text, never as markup', function () {
     connect('hostile');
     $html = render(widget());

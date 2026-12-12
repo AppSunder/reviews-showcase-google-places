@@ -326,6 +326,16 @@ class Core {
         return array('business' => $business, 'reviews' => $google_reviews);
     }
 
+    // Keeps the reviews that mention any of the comma separated keywords: a keyword matches where a word starts with it, in any case,
+    // so "drain" finds "drains" and "drainage" but "rain" does not find "drain". Fewer than $min matches shows the full list instead, and 0 never does.
+    public static function match_keywords($reviews, $keywords, $min = 3) {
+        $words = array_slice(array_filter(array_map('trim', explode(',', (string) $keywords)), 'strlen'), 0, 10);
+        if (!$words) return $reviews;
+        $rx = '/(?<![\p{L}\p{N}])(?:' . implode('|', array_map(function ($w) { return preg_quote(mb_substr($w, 0, 100), '/'); }, $words)) . ')/iu';
+        $found = array_values(array_filter($reviews, function ($r) use ($rx) { return !empty($r->text) && preg_match($rx, $r->text); }));
+        return count($found) < max(0, (int) $min) ? $reviews : $found;
+    }
+
     // The fewest stars a visitor sees, 0 for all. Applied when reviews are read, never when they are saved: the database keeps every review.
     // The admin list shows all of them, hidden ones included, so they can be managed.
     public static function min_rating($options, $is_admin = false) {
