@@ -4,7 +4,7 @@
 
 define('ABSPATH', __DIR__ . '/');
 if (!defined('MB_IN_BYTES')) define('MB_IN_BYTES', 1048576);
-define('RSGP_VERSION', '1.1.0');
+define('RSGP_VERSION', '1.2.0');
 define('RSGP_SCHEMA_VERSION', '7.2');
 define('RSGP_PLUGIN_PATH', dirname(__DIR__) . '/');
 define('RSGP_PLUGIN_URL', 'https://example.org/wp-content/plugins/reviews-showcase-google-places');

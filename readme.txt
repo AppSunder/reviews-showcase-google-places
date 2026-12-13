@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,12 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.2.0 =
+* Added: a health report on Settings, Google and a notice on the plugin's screens. It explains why Google refused a refresh (billing, a restricted key, quota, an invalid key, a network problem) and what to do next.
+* Added: places that have not refreshed on schedule, a refresh that is not scheduled, and one that is overdue are flagged.
+* Added: after a failed refresh the plugin waits longer before each retry (1 hour, doubling to a day), so a broken key does not use up quota.
+* Fixed: one place failing no longer stops the others from refreshing, and Google answers are capped at 1 MB.
 
 = 1.1.0 =
 * Added: a `keyword` option on the shortcode, to show only the reviews that mention a word on a given page, with `min` to say how many matches are needed before it filters.

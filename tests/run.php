@@ -435,11 +435,11 @@ test('Uninstall: removes nothing unless asked, never takes the original plugin\'
     check($U::run_site() === false && $GLOBALS['grw_deleted_posts'] === array() && $GLOBALS['grw_dropped'] === array() && isset($GLOBALS['grw_options']['rsgp_google_api_key']), 'with the setting off, deleting the plugin must remove nothing');
 
     $GLOBALS['grw_options']['rsgp_remove_data'] = '1';
-    $GLOBALS['grw_options']['_transient_rsgp_feed_1.1.0_5327_reviews'] = 'cached';
+    $GLOBALS['grw_options']['_transient_rsgp_feed_1.2.0_5327_reviews'] = 'cached';
     $report = $U::run_site();
     $o = $GLOBALS['grw_options'];
     check($report && $report['widgets'] === 2 && $GLOBALS['grw_deleted_posts'] === array(11, 12), 'the widgets were not deleted');
-    check(!isset($o['rsgp_google_api_key']) && !isset($o['rsgp_remove_data']) && !isset($o['_transient_rsgp_feed_1.1.0_5327_reviews']), 'the options or cached reviews were left behind');
+    check(!isset($o['rsgp_google_api_key']) && !isset($o['rsgp_remove_data']) && !isset($o['_transient_rsgp_feed_1.2.0_5327_reviews']), 'the options or cached reviews were left behind');
     check($o['grw_google_api_key'] === 'OLD' && $o['unrelated'] === 'x', 'an option the plugin does not own was removed');
     check(in_array('grw_revupd_schedule', $GLOBALS['grw_cleared'] ?? array(), true) || in_array('rsgp_revupd_schedule', $GLOBALS['grw_cleared'] ?? array(), true), 'the refresh schedule was not cleared');
     $dropped_tables = $report['tables'];
