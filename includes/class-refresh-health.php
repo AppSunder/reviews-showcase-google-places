@@ -1,0 +1,177 @@
+<?php
+
+namespace RSGP\Includes;
+
+use RSGP\Includes\Core\Database;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+// What the scheduled refresh has been doing, in words an owner can act on.
+//
+// Visitors are never told: a failed refresh leaves the saved reviews as they were. Only the admin screens of the plugin show
+// this, and a failing key is retried less and less often so it neither hammers Google nor burns quota.
+class Refresh_Health {
+
+    const OPTION = 'rsgp_refresh_health';
+
+    // A place that has not refreshed for 2 days is flagged, or for two rounds of the schedule when that is longer than a day.
+    public static function stale_after() {
+        $schedules = wp_get_schedules();
+        $freq      = get_option('rsgp_freq_revs_upd', 'daily');
+        $interval  = isset($schedules[$freq]['interval']) ? (int) $schedules[$freq]['interval'] : DAY_IN_SECONDS;
+        return max(2 * DAY_IN_SECONDS, 2 * $interval);
+    }
+
+    private static function state() {
+        $state = get_option(self::OPTION);
+        return is_array($state) ? array_merge(array('run' => 0, 'ok' => 0, 'fails' => 0, 'error' => '', 'next' => 0), $state) : array('run' => 0, 'ok' => 0, 'fails' => 0, 'error' => '', 'next' => 0);
+    }
+
+    // After one run of the schedule: $ok places refreshed, $failed not, $error what Google said about the last one that failed.
+    public static function record_run($ok, $failed, $error = '') {
+        $state = self::state();
+        $state['run'] = time();
+        if ($ok > 0) {
+            $state['ok'] = time();
+        }
+        if ($ok > 0 || $failed === 0) {
+            $state['fails'] = 0;
+            $state['error'] = '';
+            $state['next']  = 0;
+        } else {
+            $state['fails'] = $state['fails'] + 1;
+            $state['error'] = (string) $error;
+            // 1 hour, then 2, 4, 8 and at most a day between tries.
+            $state['next']  = time() + HOUR_IN_SECONDS * min(24, pow(2, min(5, $state['fails'] - 1)));
+        }
+        update_option(self::OPTION, $state, false);
+    }
+
+    // True while a failing key is being left alone.
+    public static function backing_off() {
+        $state = self::state();
+        return $state['next'] > time();
+    }
+
+    // A new key, or a person pressing connect, deserves an immediate try.
+    public static function reset() {
+        $state = self::state();
+        if ($state['fails'] === 0 && $state['next'] === 0) return;
+        $state['fails'] = 0;
+        $state['error'] = '';
+        $state['next']  = 0;
+        update_option(self::OPTION, $state, false);
+    }
+
+    // Which of the usual causes an error text is, and what to do about it.
+    public static function explain($error) {
+        $e = strtolower((string) $error);
+        if (strpos($e, 'billing') !== false) {
+            return array('billing', 'Billing is not switched on for the Google Cloud project that owns this key. In the Google Cloud Console open Billing, link a billing account to that project, then save the key again here to test it.');
+        }
+        if (preg_match('/referer|referrer/', $e)) {
+            return array('referrer', 'The key is restricted to certain websites and this one is not on its list. In the Google Cloud Console open Credentials, edit the key and under Website restrictions add ' . wp_parse_url(home_url('/'), PHP_URL_HOST) . '/*');
+        }
+        if (preg_match('/quota|over_query_limit|resource_exhausted|rate limit/', $e)) {
+            return array('quota', 'Google says the usage limit for this key is used up. It resets by itself; check the usage in the Google Cloud Console, or raise the limit there.');
+        }
+        if (preg_match('/api key|api_key|key not valid|invalid key|unauthenticated|not authorized|permission/', $e)) {
+            return array('key', 'Google does not accept this key. Check it was pasted in full and that the Places API (New) is enabled for its project in the Google Cloud Console.');
+        }
+        if (preg_match('/timed out|curl error|http [0-9]|empty or broken|could not connect|could not resolve|connection/', $e)) {
+            return array('network', 'This site could not reach Google, or Google did not answer properly. That is usually temporary and the refresh tries again by itself. If it lasts, ask your host to allow outgoing connections to places.googleapis.com and maps.googleapis.com.');
+        }
+        return array('other', 'Check the key under Settings, Google, and save it again to test it.');
+    }
+
+    // Places whose last good refresh is older than STALE: array of name => timestamp.
+    public static function stale_places() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, a table name made from the prefix and a constant
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT name, updated FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE . ' WHERE updated < %d', (time() - self::stale_after()) * 1000));
+        $stale = array();
+        foreach ((array) $rows as $row) {
+            $stale[$row->name] = (int) floor($row->updated / 1000);
+        }
+        return $stale;
+    }
+
+    // Everything wrong right now, as a list of array(headline, what to do). Empty when all is well.
+    public static function problems() {
+        $problems = array();
+        $state    = self::state();
+        $key      = get_option('rsgp_google_api_key');
+        $enabled  = get_option('rsgp_revupd_cron') !== '0';
+
+        if (!$key) {
+            $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.');
+            return $problems;
+        }
+
+        $error = $state['fails'] > 0 ? $state['error'] : '';
+        if ($error === '' && $state['fails'] > 0) {
+            $error = 'The last refresh failed.';
+        }
+        if ($state['fails'] > 0) {
+            $why = self::explain($error);
+            $problems[] = array(
+                'Google did not accept the last ' . ($state['fails'] > 1 ? $state['fails'] . ' refreshes' : 'refresh') . ', so the reviews on your site are getting older.',
+                $why[1],
+            );
+        } elseif ($error = get_option('rsgp_google_api_error')) {
+            $why = self::explain($error);
+            $problems[] = array('Google rejected the key when it was last used.', $why[1]);
+        }
+
+        if (!$enabled) {
+            $problems[] = array('The automatic refresh is switched off.', 'Reviews are only updated when you connect a place by hand. Switch it on under Settings, Advance.');
+        } else {
+            $next = wp_next_scheduled('rsgp_revupd_schedule');
+            if (!$next) {
+                $problems[] = array('The refresh is not scheduled.', 'Deactivate and activate the plugin to schedule it again.');
+            } elseif ($next < time() - 6 * HOUR_IN_SECONDS) {
+                $problems[] = array('The refresh is overdue, so WordPress is not running its scheduled tasks.', defined('DISABLE_WP_CRON') && DISABLE_WP_CRON ? 'WP-Cron is switched off in wp-config.php, so a real cron job must call wp-cron.php regularly. Ask your host.' : 'Visit the site, or ask your host to check that WordPress scheduled tasks can run.');
+            }
+        }
+
+        $stale = self::stale_places();
+        if ($stale && $state['fails'] === 0 && empty($problems)) {
+            $names = array_keys($stale);
+            $problems[] = array('Not refreshed on schedule: ' . implode(', ', array_slice($names, 0, 5)) . (count($names) > 5 ? ' and ' . (count($names) - 5) . ' more' : '') . '.', 'The reviews shown are the last ones Google gave. They refresh with the next scheduled run.');
+        }
+        return $problems;
+    }
+
+    // The health block for an admin screen: problems with their next step, and when each place last refreshed.
+    public static function render() {
+        $problems = self::problems();
+        $state    = self::state();
+        echo '<div class="grw-refresh-health">';
+        if ($problems) {
+            foreach ($problems as $p) {
+                echo '<div class="notice notice-error inline"><p><b>' . esc_html($p[0]) . '</b><br>' . esc_html($p[1]) . '</p></div>';
+            }
+        } else {
+            echo '<p>Reviews are refreshing normally.</p>';
+        }
+        if ($state['ok']) {
+            echo '<p>Last good refresh: ' . esc_html(wp_date('j M Y, g:i a', $state['ok'])) . '.</p>';
+        }
+        if (self::backing_off()) {
+            echo '<p>The next try is after ' . esc_html(wp_date('j M Y, g:i a', $state['next'])) . '.</p>';
+        }
+        echo '</div>';
+    }
+
+    // A short notice on the plugin's own screens, whatever tab is open.
+    public static function admin_notice() {
+        if (!current_user_can('manage_options')) return;
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        if (!$screen || strpos((string) $screen->id, 'grw') === false) return;
+        $problems = self::problems();
+        if (!$problems) return;
+        echo '<div class="notice notice-error"><p><b>Reviews Showcase: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a></p></div>';
+    }
+}

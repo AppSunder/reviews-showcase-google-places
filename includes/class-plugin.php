@@ -134,6 +134,8 @@ final class Plugin {
 
             $feed_serializer = new Feed_Serializer();
 
+            add_action('admin_notices', array('RSGP\\Includes\\Refresh_Health', 'admin_notice'));
+
             $admin_notice = new Admin_Notice();
             $admin_notice->register();
 

@@ -65,6 +65,7 @@ class Settings_Save {
                         update_option('rsgp_revupd_cron', '1');
 
                         delete_option('rsgp_google_api_error');
+                        Refresh_Health::reset();
 
                         // Test Google API key
                         $res = wp_remote_get(RSGP_GOOGLE_PLACE_API . 'details/json?placeid=ChIJ3TH9CwFZwokRIvNO1SP0WLg&key=' . rawurlencode($value), \RSGP\Includes\Core\Google_Http::args());

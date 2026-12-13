@@ -8,6 +8,7 @@ use RSGP\Includes\Core\Google_Api_New;
 use RSGP\Includes\Core\Google_Api_Old;
 use RSGP\Includes\Core\Google_Dao;
 use RSGP\Includes\Core\Google_Utils;
+use RSGP\Includes\Refresh_Health;
 
 const PID = 'ChIJfakeTestPlace000000001';
 
@@ -42,7 +43,7 @@ function reset_state() {
     foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1, 'post_status' => 'any')) as $post) {
         wp_delete_post($post->ID, true);
     }
-    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log') as $option) {
+    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health') as $option) {
         delete_option($option);
     }
     update_option('rsgp_google_api_key', 'TEST_KEY');
@@ -240,6 +241,62 @@ test('a successful fetch clears the recorded error', function () {
     check((bool) get_option('rsgp_google_api_error'), 'no error recorded first');
     connect();
     check(!get_option('rsgp_google_api_error'), 'error was not cleared');
+});
+
+test('every Google failure is put in plain words with the next step', function () {
+    connect();
+    connect('billing');
+    check(Refresh_Health::explain(get_option('rsgp_google_api_error'))[0] === 'billing', 'billing not recognised');
+    check(strpos(Refresh_Health::explain(get_option('rsgp_google_api_error'))[1], 'billing account') !== false, 'no next step for billing');
+    connect('referrer');
+    $why = Refresh_Health::explain(get_option('rsgp_google_api_error'));
+    check($why[0] === 'referrer', 'referrer not recognised: ' . get_option('rsgp_google_api_error'));
+    check(strpos($why[1], (string) wp_parse_url(home_url('/'), PHP_URL_HOST)) !== false, 'the referrer step does not name this site');
+    foreach (array('quota' => 'quota', 'timeout' => 'network', 'server_error' => 'network') as $mode => $kind) {
+        $res = connect($mode);
+        check(Refresh_Health::explain($res['result']['error_message'])[0] === $kind, $mode . ' not recognised: ' . wp_json_encode($res['result']['error_message']));
+    }
+});
+
+test('a failing refresh is reported to the admin, backs off, and never reaches a visitor', function () {
+    connect();
+    $id = widget();
+    check(!Refresh_Health::problems(), 'a healthy site reports a problem: ' . wp_json_encode(Refresh_Health::problems()));
+    update_option('rsgp_test_google', 'timeout');
+    do_action('rsgp_revupd_schedule');
+    check(Refresh_Health::backing_off(), 'a failed run did not back off');
+    $problems = Refresh_Health::problems();
+    check($problems && strpos($problems[0][0], 'getting older') !== false, 'the admin is not told: ' . wp_json_encode($problems));
+    $calls = count($GLOBALS['rsgp_fake_calls']);
+    do_action('rsgp_revupd_schedule');
+    check(count($GLOBALS['rsgp_fake_calls']) === $calls, 'asked Google again while backing off');
+    $html = render($id);
+    check(strpos($html, 'Alex Example') !== false, 'the widget went blank');
+    check(stripos($html, 'getting older') === false && stripos($html, 'google did not') === false, 'a visitor can see the problem');
+    update_option('rsgp_test_google', 'normal');
+    connect();
+    check(!Refresh_Health::backing_off() && !Refresh_Health::problems(), 'a working connection did not clear the problem: ' . wp_json_encode(Refresh_Health::problems()));
+});
+
+test('places that stopped refreshing, and a refresh that is not running, are flagged', function () {
+    global $wpdb;
+    connect();
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET updated = ' . ((time() - 3 * DAY_IN_SECONDS) * 1000));
+    check(count(Refresh_Health::stale_places()) === 1, 'a place 3 days old is not flagged');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'Not refreshed') !== false, 'stale place not reported');
+    update_option('rsgp_freq_revs_upd', 'weekly');
+    check(!Refresh_Health::stale_places(), 'a weekly schedule flagged a place after 3 days');
+    update_option('rsgp_freq_revs_upd', 'daily');
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET updated = ' . (time() * 1000));
+    check(!Refresh_Health::problems(), 'fresh place reported');
+
+    wp_clear_scheduled_hook('rsgp_revupd_schedule');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'not scheduled') !== false, 'missing schedule not reported');
+    wp_schedule_event(time() - 7 * HOUR_IN_SECONDS, 'daily', 'rsgp_revupd_schedule');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'overdue') !== false, 'overdue schedule not reported');
+    wp_clear_scheduled_hook('rsgp_revupd_schedule');
+    wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'rsgp_revupd_schedule');
+    check(!Refresh_Health::problems(), 'a restored schedule is still reported');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

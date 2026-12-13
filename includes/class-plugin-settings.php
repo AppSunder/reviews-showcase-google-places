@@ -121,6 +121,7 @@ class Plugin_Settings {
 
                 <div id="grw-google" class="tab-content" style="display:<?php echo $tab == 'google' ? 'block' : 'none'?>;">
                     <h3>Google</h3>
+                    <?php \RSGP\Includes\Refresh_Health::render(); ?>
                     <form method="post" action="<?php echo esc_url(admin_url('admin-post.php?action=grw_settings_save&grw_tab=google')); ?>">
                         <?php wp_nonce_field('grw-wpnonce_save', 'grw-form_nonce_save'); ?>
                         <div class="grw-field">

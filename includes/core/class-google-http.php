@@ -11,7 +11,7 @@ if (!defined('ABSPATH')) {
 class Google_Http {
 
     public static function args($extra = []) {
-        $args = array_merge(array('timeout' => 15), $extra);
+        $args = array_merge(array('timeout' => 15, 'limit_response_size' => MB_IN_BYTES), $extra);
         $args['headers'] = array_merge(
             array('Referer' => trailingslashit(home_url('/'))),
             isset($extra['headers']) ? $extra['headers'] : array()
