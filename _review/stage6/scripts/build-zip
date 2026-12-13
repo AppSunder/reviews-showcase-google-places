@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Build the release zip and refuse to if the release is not consistent. See RELEASING.md.
+
+  scripts/build-zip              build out/reviews-showcase-google-places-X.Y.Z.zip and its .sha256
+  scripts/build-zip --tag v1.0.0 also require the tag to name that version
+
+The same commit always gives the same bytes: files in a fixed order, with fixed dates and permissions.
+"""
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile
+
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+SLUG = 'reviews-showcase-google-places'
+DIST = os.path.join('out', 'dist', SLUG)
+
+# Everything a release may hold. Something new has to be added here on purpose.
+TOP = {'assets', 'build', 'includes', 'languages', 'scripts', 'LICENSE', 'autoloader.php', 'block.json', 'grw.php', 'index.php',
+       'package.json', 'package-lock.json', 'readme.txt', 'uninstall.php'}
+SCRIPTS = {'build-assets.mjs'}
+TYPES = {'.css', '.js', '.json', '.mjs', '.mo', '.php', '.png', '.po', '.pot', '.svg', '.txt'}
+
+
+def read(path):
+    with open(path, encoding='utf-8') as handle:
+        return handle.read()
+
+
+def found(pattern, text, what):
+    match = re.search(pattern, text, re.M)
+    if not match:
+        sys.exit('cannot find ' + what)
+    return match.group(1)
+
+
+def versions(tag):
+    plugin, readme = read('grw.php'), read('readme.txt')
+    seen = {
+        'plugin header': found(r'^Version:\s*(\S+)', plugin, 'the Version header'),
+        'RSGP_VERSION': found(r"define\('RSGP_VERSION'\s*,\s*'([^']+)'", plugin, 'RSGP_VERSION'),
+        'readme Stable tag': found(r'^Stable tag:\s*(\S+)', readme, 'Stable tag'),
+    }
+    if tag:
+        seen['git tag'] = tag[1:] if tag.startswith('v') else tag
+    version = seen['plugin header']
+    if len(set(seen.values())) != 1 or not re.fullmatch(r'\d+\.\d+\.\d+', version):
+        sys.exit('versions do not agree: ' + ', '.join('%s %s' % kv for kv in seen.items()))
+    if not re.search(r'^== Changelog ==[\s\S]*^= %s =' % re.escape(version), readme, re.M):
+        sys.exit('readme.txt has no changelog entry for ' + version)
+    return version, found(r'^Tested up to:\s*(\S+)', readme, 'Tested up to')
+
+
+def warn_if_wordpress_moved_on(tested):
+    try:
+        request = urllib.request.Request('https://api.wordpress.org/core/version-check/1.7/', headers={'User-Agent': 'release-check/1.0'})
+        latest = json.load(urllib.request.urlopen(request, timeout=15))['offers'][0]['version']
+    except Exception as error:
+        print('WARNING: could not ask for the latest WordPress version: %s' % error)
+        return
+    number = lambda v: [int(x) for x in v.split('.')[:2]]
+    if number(tested) < number(latest):
+        print('WARNING: readme says Tested up to %s, WordPress is at %s. Test on it, then update the readme.' % (tested, latest))
+
+
+def files():
+    out = []
+    for root, dirs, names in os.walk(DIST):
+        dirs.sort()
+        for name in names:
+            out.append(os.path.relpath(os.path.join(root, name), DIST).replace(os.sep, '/'))
+    return sorted(out)
+
+
+def verify(shipped):
+    stray = []
+    for path in shipped:
+        parts = path.split('/')
+        if parts[0] not in TOP or (parts[0] == 'scripts' and parts[-1] not in SCRIPTS) or any(p.startswith('.') for p in parts) \
+                or (os.path.splitext(path)[1] not in TYPES and path != 'LICENSE'):
+            stray.append(path)
+    if stray:
+        sys.exit('files that do not belong in a release:\n  ' + '\n  '.join(stray))
+    if shutil.which('php'):
+        for path in shipped:
+            if path.endswith('.php') and subprocess.run(['php', '-l', os.path.join(DIST, path)], capture_output=True).returncode:
+                sys.exit('PHP syntax error in ' + path)
+    else:
+        print('note: no PHP here, syntax is checked by CI')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--tag')
+    options = parser.parse_args()
+
+    version, tested = versions(options.tag)
+    # Only what is committed goes out.
+    if subprocess.check_output(['git', 'status', '--porcelain'], text=True).strip():
+        sys.exit('there are uncommitted changes')
+    subprocess.run(['bash', 'scripts/ci', 'dist'], check=True, stdout=subprocess.DEVNULL)
+    shipped = files()
+    verify(shipped)
+
+    target = os.path.join('out', '%s-%s.zip' % (SLUG, version))
+    with zipfile.ZipFile(target, 'w') as archive:
+        for path in shipped:
+            info = zipfile.ZipInfo('%s/%s' % (SLUG, path), date_time=(2000, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o100644 << 16
+            with open(os.path.join(DIST, path), 'rb') as handle:
+                archive.writestr(info, handle.read(), compresslevel=9)
+    with open(target, 'rb') as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    with open(target + '.sha256', 'w') as handle:
+        handle.write('%s  %s\n' % (digest, os.path.basename(target)))
+    warn_if_wordpress_moved_on(tested)
+    print('%s\n%d files, sha256 %s' % (target, len(shipped), digest))
+
+
+main()

@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  # The Release workflow runs the same checks on a tag.
+  workflow_call:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - run: scripts/ci lint
+      - run: scripts/ci test
+
+  assets:
+    name: Built assets match sources
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: scripts/ci build
+
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The release zip builds, and the same commit gives the same bytes
+        run: |
+          scripts/build-zip
+          cp out/*.zip /tmp/first.zip
+          sleep 2
+          scripts/build-zip
+          cmp /tmp/first.zip out/*.zip
+      - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: out/dist/reviews-showcase-google-places
+          # WordPress ships a release, this code turns red for every pull request at once.
+          # It is enforced at release time instead (APPS-44), after testing on the new version.
+          ignore-codes: outdated_tested_upto_header
+
+  integration:
+    name: WordPress ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: '6.0 on PHP 7.4', wp: '6.0-php7.4-apache', cli: 'cli-php7.4' }
+          - { name: 'latest on PHP 8.3', wp: 'php8.3-apache', cli: 'cli-php8.3' }
+          - { name: 'latest on PHP 8.5', wp: 'php8.5-apache', cli: 'cli-php8.5' }
+    env:
+      WP_IMAGE: ${{ matrix.wp }}
+      CLI_IMAGE: ${{ matrix.cli }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci integration
+
+  migration:
+    name: Migration from ${{ matrix.from }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 7.2 is where this plugin forked, 7.3.3 is what sites run today.
+        from: ['7.2', '7.3.3']
+    env:
+      MIGRATE_FROM: ${{ matrix.from }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The original plugin is read from the first commit.
+          fetch-depth: 0
+      - run: scripts/ci migration
+
+  browser:
+    name: Browser smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: scripts/ci e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: browser-failures
+          path: out/e2e/
+          if-no-files-found: ignore

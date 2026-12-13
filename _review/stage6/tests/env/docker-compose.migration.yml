@@ -1,0 +1,8 @@
+# Adds the original plugin, taken from the first commit of this repository, next to ours. Used by: scripts/ci migration
+services:
+  wordpress:
+    volumes:
+      - ../../out/upstream/widget-google-reviews:/var/www/html/wp-content/plugins/widget-google-reviews:ro
+  cli:
+    volumes:
+      - ../../out/upstream/widget-google-reviews:/var/www/html/wp-content/plugins/widget-google-reviews:ro

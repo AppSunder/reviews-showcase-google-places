@@ -1,0 +1,40 @@
+{
+  "id": "ChIJfakeTestPlace000000001",
+  "displayName": {
+    "text": "Example Test Cafe",
+    "languageCode": "en"
+  },
+  "rating": 4.6,
+  "userRatingCount": 128,
+  "googleMapsUri": "https://maps.google.com/?cid=1",
+  "websiteUri": "https://example.com/",
+  "formattedAddress": "1 Example Street, Sydney NSW 2000, Australia",
+  "photos": [
+    {
+      "name": "places/ChIJfakeTestPlace000000001/photos/fake"
+    }
+  ],
+  "addressComponents": [
+    {
+      "types": [
+        "country"
+      ],
+      "shortText": "AU"
+    }
+  ],
+  "reviews": [
+    {
+      "rating": 5,
+      "text": {
+        "text": "Answered by the new API.",
+        "languageCode": "en"
+      },
+      "publishTime": "2026-06-01T10:00:00.123456789Z",
+      "authorAttribution": {
+        "displayName": "Riley New",
+        "uri": "https://www.google.com/maps/contrib/200000000000000000001/reviews",
+        "photoUri": "https://lh3.googleusercontent.com/a/fake9=s128"
+      }
+    }
+  ]
+}

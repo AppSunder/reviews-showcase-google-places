@@ -1,0 +1,36 @@
+{
+  "status": "OK",
+  "result": {
+    "place_id": "ChIJfakeTestPlace000000001",
+    "name": "Example Test Cafe",
+    "rating": 4.6,
+    "user_ratings_total": 128,
+    "url": "https://maps.google.com/?cid=1",
+    "website": "https://example.com/",
+    "formatted_address": "1 Example Street, Sydney NSW 2000, Australia",
+    "photos": [
+      {
+        "photo_reference": "fakePhotoRef"
+      }
+    ],
+    "address_components": [
+      {
+        "types": [
+          "country"
+        ],
+        "short_name": "AU"
+      }
+    ],
+    "reviews": [
+      {
+        "author_name": "<script>alert(\"author\")</script>Eve",
+        "author_url": "javascript:alert(\"url\")",
+        "profile_photo_url": "https://lh3.googleusercontent.com/a/fake1=s128",
+        "rating": 5,
+        "text": "<img src=x onerror=alert(\"text\")> <b>bold</b> \"double\" 'single' 😀 مرحبا",
+        "time": 1780086400,
+        "language": "en"
+      }
+    ]
+  }
+}

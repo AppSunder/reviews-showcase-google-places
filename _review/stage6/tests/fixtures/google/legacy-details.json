@@ -1,0 +1,54 @@
+{
+  "status": "OK",
+  "result": {
+    "place_id": "ChIJfakeTestPlace000000001",
+    "name": "Example Test Cafe",
+    "rating": 4.6,
+    "user_ratings_total": 128,
+    "url": "https://maps.google.com/?cid=1",
+    "website": "https://example.com/",
+    "formatted_address": "1 Example Street, Sydney NSW 2000, Australia",
+    "photos": [
+      {
+        "photo_reference": "fakePhotoRef"
+      }
+    ],
+    "address_components": [
+      {
+        "types": [
+          "country"
+        ],
+        "short_name": "AU"
+      }
+    ],
+    "reviews": [
+      {
+        "author_name": "Alex Example",
+        "author_url": "https://www.google.com/maps/contrib/100000000000000000001/reviews",
+        "profile_photo_url": "https://lh3.googleusercontent.com/a/fake1=s128",
+        "rating": 5,
+        "text": "Friendly staff and great coffee.",
+        "time": 1780086400,
+        "language": "en"
+      },
+      {
+        "author_name": "Sam Sample",
+        "author_url": "https://www.google.com/maps/contrib/100000000000000000002/reviews",
+        "profile_photo_url": "https://lh3.googleusercontent.com/a/fake2=s128",
+        "rating": 4,
+        "text": "Good food, a short wait at lunch.",
+        "time": 1780172800,
+        "language": "en"
+      },
+      {
+        "author_name": "Jordan Test",
+        "author_url": "https://www.google.com/maps/contrib/100000000000000000003/reviews",
+        "profile_photo_url": "https://lh3.googleusercontent.com/a/fake3=s128",
+        "rating": 5,
+        "text": "Would come again.",
+        "time": 1780259200,
+        "language": "en"
+      }
+    ]
+  }
+}

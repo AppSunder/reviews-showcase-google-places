@@ -1,0 +1,322 @@
+<?php
+// Integration tests: real WordPress, real database, saved Google responses (tests/env/fake-google.php).
+// Run with: scripts/ci integration
+
+use RSGP\Includes\Core\Connect_Helper;
+use RSGP\Includes\Core\Database;
+use RSGP\Includes\Core\Google_Api_New;
+use RSGP\Includes\Core\Google_Api_Old;
+use RSGP\Includes\Core\Google_Dao;
+use RSGP\Includes\Core\Google_Utils;
+use RSGP\Includes\Refresh_Health;
+
+const PID = 'ChIJfakeTestPlace000000001';
+
+$GLOBALS['failures'] = array();
+
+function check($cond, $message) {
+    if (!$cond) $GLOBALS['failures'][] = $GLOBALS['current'] . ': ' . $message;
+}
+
+function test($name, callable $fn) {
+    $GLOBALS['current'] = $name;
+    $before = count($GLOBALS['failures']);
+    reset_state();
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        $GLOBALS['failures'][] = $name . ': threw ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    echo (count($GLOBALS['failures']) === $before ? 'PASS ' : 'FAIL ') . $name . "\n";
+}
+
+function table($name) {
+    global $wpdb;
+    return $wpdb->prefix . $name;
+}
+
+function reset_state() {
+    global $wpdb;
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $t) {
+        $wpdb->query('TRUNCATE TABLE ' . table($t));
+    }
+    foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1, 'post_status' => 'any')) as $post) {
+        wp_delete_post($post->ID, true);
+    }
+    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health') as $option) {
+        delete_option($option);
+    }
+    update_option('rsgp_google_api_key', 'TEST_KEY');
+    update_option('rsgp_test_google', 'normal');
+    $GLOBALS['rsgp_fake_calls'] = array();
+}
+
+// A new one for each fetch: it remembers within one request that the legacy API said no.
+function google() {
+    $helper = new Connect_Helper();
+    $dao = new Google_Dao($helper);
+    return new Google_Utils(new Google_Api_Old($dao, $helper), new Google_Api_New($dao, $helper), $dao);
+}
+
+function connect($mode = 'normal') {
+    update_option('rsgp_test_google', $mode);
+    return google()->call('connect', PID, null, 'TEST_KEY', false);
+}
+
+function review_count() {
+    global $wpdb;
+    return (int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::REVIEW_TABLE));
+}
+
+function widget($layout = 'list') {
+    $id = wp_insert_post(array(
+        'post_type'    => 'rsgp_feed',
+        'post_status'  => 'publish',
+        'post_title'   => 'Test widget',
+        'post_content' => wp_slash(wp_json_encode(array(
+            'connections' => array(array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google')),
+            'options'     => array('view_mode' => $layout),
+        ))),
+    ));
+    update_option('rsgp_feed_ids', (string) $id);
+    return $id;
+}
+
+function render($id, $tag = 'rsgp_reviews') {
+    return (string) do_shortcode('[' . $tag . ' id=' . $id . ']');
+}
+
+test('activation creates the tables, the defaults and the refresh schedule', function () {
+    global $wpdb;
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $t) {
+        check($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', table($t))) === table($t), 'table missing: ' . $t);
+    }
+    check(get_option('rsgp_active') === '1', 'rsgp_active is not set');
+    check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'refresh is not scheduled');
+});
+
+test('the plugins page links are on our row only: a green button and Settings', function () {
+    $row = function ($file) { return implode('', apply_filters('plugin_action_links', array(), $file)); };
+    wp_set_current_user(1);
+    $ours = $row(plugin_basename(RSGP_PLUGIN_FILE));
+    check(strpos($ours, 'Create Widget') !== false && strpos($ours, '#008a20') !== false, 'our row has no green button');
+    check(strpos($ours, 'page=grw-settings') !== false, 'our row has no Settings link');
+    $theirs = $row('widget-google-reviews/grw.php');
+    check(strpos($theirs, 'Create Widget') === false && strpos($theirs, 'page=grw-settings') === false, 'our links were added to the original plugin\'s row');
+    wp_set_current_user(0);
+    check(strpos($row(plugin_basename(RSGP_PLUGIN_FILE)), 'page=grw-settings') === false, 'Settings is offered to someone who cannot open it');
+});
+
+// Stand-ins for the caching plugins, counting what they are asked to do.
+$GLOBALS['purges'] = array('siteground' => 0, 'rocket' => 0, 'litespeed' => 0);
+function sg_cachepress_purge_cache() { $GLOBALS['purges']['siteground']++; }
+function rocket_clean_domain() { $GLOBALS['purges']['rocket']++; }
+add_action('litespeed_purge_all', function () { $GLOBALS['purges']['litespeed']++; });
+
+test('page caches are cleared when a refresh changes what visitors see, and only then', function () {
+    global $wpdb;
+    connect();
+    widget();
+    do_action('rsgp_revupd_schedule');
+    $count = function () { return array_values($GLOBALS['purges']); };
+
+    $before = $count();
+    do_action('rsgp_revupd_schedule');
+    check($count() === $before, 'cleared although nothing changed');
+
+    // A count that has fallen behind, which the next refresh corrects. No refused answer here: the plugin's own object would
+    // remember it for the rest of this run, and the tests after this one share it.
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET review_count = 1');
+    do_action('rsgp_revupd_schedule');
+    check($count() === array($before[0] + 1, $before[1] + 1, $before[2] + 1), 'not cleared once after a change: ' . wp_json_encode($GLOBALS['purges']));
+});
+
+test('connecting a place saves the place and its reviews', function () {
+    global $wpdb;
+    $res = connect();
+    check($res['status'] === 'success', 'connect failed: ' . wp_json_encode($res));
+    check($wpdb->get_var('SELECT name FROM ' . table(Database::BUSINESS_TABLE)) === 'Example Test Cafe', 'place not saved');
+    check(review_count() === 3, 'expected 3 reviews, got ' . review_count());
+});
+
+test('fetching again does not duplicate reviews', function () {
+    connect();
+    connect();
+    check(review_count() === 3, 'expected 3 reviews, got ' . review_count());
+});
+
+test('every request to Google carries the site address as Referer', function () {
+    connect();
+    check(count($GLOBALS['rsgp_fake_calls']) > 0, 'no requests were made');
+    foreach ($GLOBALS['rsgp_fake_calls'] as $call) {
+        check($call['referer'] === trailingslashit(home_url('/')), 'no Referer on ' . strtok($call['url'], '?'));
+    }
+});
+
+test('every layout shortcode shows the saved reviews, under the old tag too', function () {
+    connect();
+    foreach (array('list', 'grid', 'slider') as $layout) {
+        $html = render(widget($layout));
+        check(strpos($html, 'Alex Example') !== false && strpos($html, 'Friendly staff and great coffee.') !== false, $layout . ' does not show the review');
+        check(strpos($html, 'TEST_KEY') === false, $layout . ' leaks the API key');
+    }
+    check(strpos(render(widget(), 'grw'), 'Alex Example') !== false, '[grw] tag shows nothing');
+    check(strpos(render(widget('rating')), 'Example Test Cafe') !== false, 'rating layout does not name the place');
+});
+
+test('a shortcode for a widget that does not exist prints nothing', function () {
+    check(trim(render(999999)) === '', 'something was printed');
+});
+
+test('a keyword on the shortcode narrows the reviews, falls back when too few match, and leaves the cache alone', function () {
+    connect();
+    $id = widget('list');
+    $show = function ($atts) use ($id) { return (string) do_shortcode('[rsgp_reviews id=' . $id . ' ' . $atts . ']'); };
+    $names = function ($html) { return array(strpos($html, 'Friendly staff') !== false, strpos($html, 'short wait at lunch') !== false, strpos($html, 'Would come again') !== false); };
+
+    check($names($show('keyword="coffee" min=1')) === array(true, false, false), 'one keyword with min=1 did not show only the match');
+    check($names($show('keyword="coffee"')) === array(true, true, true), 'too few matches did not fall back to every review');
+    check($names($show('keyword="LUNCH, again" min=2')) === array(false, true, true), 'two keywords, any case, did not match both reviews');
+    check($names($show('keyword="offee" min=1')) === array(true, true, true), 'a keyword matched in the middle of a word');
+    check($names($show('keyword="cof" min=1')) === array(true, false, false), 'a keyword did not match the start of a word');
+    check(trim(strip_tags($show('keyword="zzz" min=0'))) === '' || !array_filter($names($show('keyword="zzz" min=0'))), 'min=0 fell back although the keyword matched nothing');
+    check($names($show('keyword=""')) === array(true, true, true), 'an empty keyword hid reviews');
+    check($names(render($id)) === array(true, true, true), 'a filtered page changed what the same widget shows elsewhere');
+    check($names(render($id, 'grw')) === array(true, true, true), 'the old tag changed');
+    check(strpos($show('keyword="coffee" min=1'), 'TEST_KEY') === false, 'the key leaked');
+    check(!array_filter($names($show('keyword="0" min=0'))), 'a keyword of 0 was treated as no keyword');
+
+    $core = new RSGP\Includes\Core\Core();
+    $review = function ($text) { return (object) array('text' => $text); };
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'x', 0)) === 0, 'a keyword matched inside an emoji entity');
+    check(count($core::match_keywords(array($review('Great &#x1f600; service')), 'service', 1)) === 1, 'a word after an emoji was missed');
+    check(count($core::match_keywords(array($review("\u{2615}\u{FE0F}Coffee was great")), 'coffee', 0)) === 1, 'a word right after an emoji was missed');
+    check(count($core::match_keywords(array($review("I \u{2764}\u{FE0F} this")), "\u{2764}\u{FE0F}", 0)) === 1, 'an emoji keyword did not match its own emoji');
+    check(count($core::match_keywords(array($review('Great')), "\u{FE0F}", 0)) === 1, 'a keyword that is only a selector hid every review');
+    check(count($core::match_keywords(array($review('किरण')), 'र', 0)) === 0, 'a keyword matched inside a word after a combining mark');
+    check(count($core::match_keywords(array($review('किरण')), 'किर', 0)) === 1, 'the start of a word with combining marks was missed');
+});
+
+test('a hostile review is shown as text, never as markup', function () {
+    connect('hostile');
+    $html = render(widget());
+    check(strpos($html, 'Eve') !== false, 'the review is not shown at all');
+    check(stripos($html, '<script>alert') === false, 'script tag came through');
+    check(stripos($html, '<img src=x') === false, 'injected img came through');
+    check(stripos($html, 'href="javascript:alert') === false, 'javascript: link came through');
+});
+
+test('when the legacy API is off, Places (New) is used and no error is left behind', function () {
+    $res = connect('legacy_off');
+    check($res['status'] === 'success', 'connect failed: ' . wp_json_encode($res));
+    check(review_count() === 1, 'expected the new API review');
+    check(!get_option('rsgp_google_api_error'), 'an API error was recorded');
+});
+
+test('billing not enabled: nothing is lost and the reason is recorded', function () {
+    connect();
+    $id = widget();
+    $res = connect('billing');
+    check($res['status'] === 'failed', 'expected failure');
+    check(review_count() === 3, 'reviews were lost');
+    $error = (string) get_option('rsgp_google_api_error');
+    check(strpos($error, 'Billing') !== false && strpos($error, 'permission') !== false, 'error not recorded: ' . $error);
+    check(strpos(render($id), 'Alex Example') !== false, 'widget went blank');
+});
+
+test('referrer blocked, quota, server error and timeout all fail safely', function () {
+    connect();
+    $id = widget();
+    foreach (array('referrer', 'quota', 'server_error', 'timeout') as $mode) {
+        $res = connect($mode);
+        check($res['status'] === 'failed', $mode . ': expected failure');
+        check(!empty($res['result']['error_message']), $mode . ': no message for the admin');
+        check(review_count() === 3, $mode . ': reviews were lost');
+        check(strpos(render($id), 'Alex Example') !== false, $mode . ': widget went blank');
+    }
+});
+
+test('a successful fetch clears the recorded error', function () {
+    connect('billing');
+    check((bool) get_option('rsgp_google_api_error'), 'no error recorded first');
+    connect();
+    check(!get_option('rsgp_google_api_error'), 'error was not cleared');
+});
+
+test('every Google failure is put in plain words with the next step', function () {
+    connect();
+    connect('billing');
+    check(Refresh_Health::explain(get_option('rsgp_google_api_error'))[0] === 'billing', 'billing not recognised');
+    check(strpos(Refresh_Health::explain(get_option('rsgp_google_api_error'))[1], 'billing account') !== false, 'no next step for billing');
+    connect('referrer');
+    $why = Refresh_Health::explain(get_option('rsgp_google_api_error'));
+    check($why[0] === 'referrer', 'referrer not recognised: ' . get_option('rsgp_google_api_error'));
+    check(strpos($why[1], (string) wp_parse_url(home_url('/'), PHP_URL_HOST)) !== false, 'the referrer step does not name this site');
+    foreach (array('quota' => 'quota', 'timeout' => 'network', 'server_error' => 'network') as $mode => $kind) {
+        $res = connect($mode);
+        check(Refresh_Health::explain($res['result']['error_message'])[0] === $kind, $mode . ' not recognised: ' . wp_json_encode($res['result']['error_message']));
+    }
+});
+
+test('a failing refresh is reported to the admin, backs off, and never reaches a visitor', function () {
+    connect();
+    $id = widget();
+    check(!Refresh_Health::problems(), 'a healthy site reports a problem: ' . wp_json_encode(Refresh_Health::problems()));
+    update_option('rsgp_test_google', 'timeout');
+    do_action('rsgp_revupd_schedule');
+    check(Refresh_Health::backing_off(), 'a failed run did not back off');
+    check(wp_next_scheduled('rsgp_revupd_schedule', array()) !== false, 'no retry is scheduled');
+    $problems = Refresh_Health::problems();
+    check($problems && strpos($problems[0][0], 'getting older') !== false, 'the admin is not told: ' . wp_json_encode($problems));
+    $calls = count($GLOBALS['rsgp_fake_calls']);
+    do_action('rsgp_revupd_schedule');
+    check(count($GLOBALS['rsgp_fake_calls']) === $calls, 'asked Google again while backing off');
+    $html = render($id);
+    check(strpos($html, 'Alex Example') !== false, 'the widget went blank');
+    check(stripos($html, 'getting older') === false && stripos($html, 'google did not') === false, 'a visitor can see the problem');
+    update_option('rsgp_test_google', 'normal');
+    connect();
+    check(!Refresh_Health::backing_off() && !Refresh_Health::problems(), 'a working connection did not clear the problem: ' . wp_json_encode(Refresh_Health::problems()));
+});
+
+test('places that stopped refreshing, and a refresh that is not running, are flagged', function () {
+    global $wpdb;
+    connect();
+    widget();
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET updated = ' . ((time() - 3 * DAY_IN_SECONDS) * 1000));
+    check(count(Refresh_Health::stale_places()) === 1, 'a place 3 days old is not flagged');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'Not refreshed') !== false, 'stale place not reported');
+    update_option('rsgp_freq_revs_upd', 'weekly');
+    check(!Refresh_Health::stale_places(), 'a weekly schedule flagged a place after 3 days');
+    update_option('rsgp_freq_revs_upd', 'daily');
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET refresh = 0');
+    check(!Refresh_Health::stale_places(), 'a place with refresh switched off was flagged');
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET refresh = NULL, updated = ' . (time() * 1000));
+    check(!Refresh_Health::problems(), 'fresh place reported');
+
+    wp_clear_scheduled_hook('rsgp_revupd_schedule');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'not scheduled') !== false, 'missing schedule not reported');
+    wp_schedule_event(time() - 7 * HOUR_IN_SECONDS, 'daily', 'rsgp_revupd_schedule');
+    check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'overdue') !== false, 'overdue schedule not reported');
+    wp_clear_scheduled_hook('rsgp_revupd_schedule');
+    wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'rsgp_revupd_schedule');
+    check(!Refresh_Health::problems(), 'a restored schedule is still reported');
+});
+
+test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
+    connect();
+    widget();
+    do_action('rsgp_revupd_schedule');
+    check(count($GLOBALS['rsgp_fake_calls']) > 0, 'cron made no request');
+    check(strpos((string) get_option('rsgp_revupd_cron_log'), 'Executed at') === 0, 'cron left no log');
+    update_option('rsgp_test_google', 'billing');
+    do_action('rsgp_revupd_schedule');
+    check(review_count() === 3, 'reviews were lost');
+    check((bool) get_option('rsgp_google_api_error'), 'cron failure was not recorded');
+});
+
+if ($GLOBALS['failures']) {
+    echo "\n" . count($GLOBALS['failures']) . " failure(s):\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";
+    exit(1);
+}
+echo "\nAll integration tests passed.\n";

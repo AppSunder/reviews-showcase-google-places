@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Every automated check in one place. GitHub Actions calls these steps and so can you:
+#   scripts/ci lint    syntax check every PHP file with the PHP on your path
+#   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
+#   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
+#   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
+#   scripts/ci all     lint, test and build
+#   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
+#   scripts/ci migration     from the original plugin to this one and back (needs the full git history)
+#   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SLUG=reviews-showcase-google-places
+
+step_lint() {
+    echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
+    find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './.git/*' -print0 \
+        | xargs -0 -n1 php -l > /dev/null
+    echo "ok"
+}
+
+step_test() {
+    echo "== Unit tests ($(php -r 'echo PHP_VERSION;'))"
+    php tests/run.php
+    echo "== Golden markup"
+    php tests/golden.php
+}
+
+step_build() {
+    echo "== Rebuild assets and compare with the committed files"
+    npm ci --no-audit --no-fund
+    npm run build
+    if ! git diff --exit-code --stat -- assets/dist || [ -n "$(git status --porcelain -- assets/dist)" ]; then
+        echo "assets/dist does not match assets/src. Run npm run build and commit the result." >&2
+        exit 1
+    fi
+    echo "ok"
+}
+
+step_dist() {
+    echo "== Shipped file set"
+    local out="out/dist/$SLUG" f
+    rm -rf out/dist
+    mkdir -p "$out"
+    rsync -a --exclude-from=.distignore ./ "$out/"
+    # A file the plugin loads that is left out of the release is a fatal error on the customer's site.
+    # build/ is committed source for the editor block, not scratch output.
+    for f in grw.php autoloader.php uninstall.php readme.txt block.json build/index.js build/index.asset.php; do
+        [ -f "$out/$f" ] || { echo "missing from the release: $f" >&2; exit 1; }
+    done
+    if grep -rIlE 'AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[0-9A-Za-z]{36}' "$out"; then
+        echo "The files above hold what looks like a secret." >&2
+        exit 1
+    fi
+    echo "$out"
+}
+
+COMPOSE_FILES=(-f tests/env/docker-compose.yml)
+compose() { docker compose "${COMPOSE_FILES[@]}" "$@"; }
+wp() { compose run --rm -T cli wp "$@"; }
+
+# A fresh WordPress with the shipped plugin active, removed again when the script ends.
+env_up() {
+    step_dist
+    trap 'compose --profile cli down -v --remove-orphans > /dev/null 2>&1' EXIT
+    compose up -d --wait db
+    compose up -d wordpress
+    for _ in $(seq 60); do
+        compose exec -T wordpress test -f wp-config.php -a -f wp-includes/version.php && break
+        sleep 2
+    done
+    # Docker made the mount points as root; WordPress needs to write uploads and the debug log.
+    compose exec -T wordpress sh -c 'mkdir -p wp-content/uploads && chown www-data:www-data wp-content wp-content/uploads'
+    wp core install --url=http://localhost:8080 --title=Test --admin_user=admin --admin_password=test --admin_email=admin@example.com --skip-email
+    echo "== WordPress $(wp core version), PHP $(wp eval 'echo PHP_VERSION;')"
+    wp plugin activate "${1:-$SLUG}"
+}
+
+check_notices() {
+    echo "== PHP notices from the plugin"
+    if compose exec -T wordpress sh -c 'cat wp-content/debug.log 2>/dev/null || true' \
+        | grep -E "(PHP (Fatal|Parse|Warning|Notice|Deprecated).*plugins/$SLUG|WordPress database error)"; then
+        echo "The plugin raised PHP errors or notices, listed above." >&2
+        exit 1
+    fi
+    echo "none"
+}
+
+step_integration() {
+    env_up
+    wp eval-file /var/www/rsgp-tests/integration/run.php
+    echo "== Security"
+    wp eval-file /var/www/rsgp-tests/security/ssrf.php
+    wp user create subscriber_user subscriber@example.com --role=subscriber --user_pass=test > /dev/null
+    wp user create editor_user editor@example.com --role=editor --user_pass=test > /dev/null
+    wp option update rsgp_test_google normal > /dev/null
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    python3 tests/security/run.py
+    check_notices
+}
+
+# The first commit of this repository is the original plugin 7.2, unmodified (see ORIGIN.md). Later versions of the original, which
+# are what sites actually run, come from wordpress.org and must match the checksum recorded here.
+UPSTREAM_COMMIT=ab03996
+declare -A UPSTREAM_SHA256=( [7.3.3]=f34c3788ae893e9f3cfbfff94a359bad87fb4b9f0ab15a71d8d5b49ce0bbdbe3 )
+
+fetch_original() {
+    local original=widget-google-reviews from="${MIGRATE_FROM:-7.2}" zip got
+    rm -rf out/upstream && mkdir -p out/upstream
+    if [ "$from" = 7.2 ]; then
+        mkdir "out/upstream/$original"
+        git archive "$UPSTREAM_COMMIT" | tar -x -C "out/upstream/$original"
+        return
+    fi
+    zip="out/upstream/$original.$from.zip"
+    curl -fsSL -o "$zip" "https://downloads.wordpress.org/plugin/$original.$from.zip"
+    got=$(sha256sum "$zip" | cut -d' ' -f1)
+    if [ "$got" != "${UPSTREAM_SHA256[$from]:-}" ]; then
+        echo "$original $from has checksum $got, expected ${UPSTREAM_SHA256[$from]:-none recorded}" >&2
+        exit 1
+    fi
+    unzip -q "$zip" -d out/upstream
+}
+
+step_migration() {
+    local original=widget-google-reviews
+    fetch_original
+    echo "== Migrating from $original ${MIGRATE_FROM:-7.2}"
+    COMPOSE_FILES+=(-f tests/env/docker-compose.migration.yml)
+    env_up "$original"
+    # Every phase runs even after a failure, so one run reports everything.
+    local failed=0
+    phase() { wp eval-file /var/www/rsgp-tests/migration/run.php "$1" || failed=1; }
+    phase seed
+    phase before
+    wp plugin activate "$SLUG"
+    phase both
+    wp plugin deactivate "$original"
+    phase upgraded
+    phase repeat
+    wp plugin deactivate "$SLUG"
+    wp plugin activate "$original"
+    phase rolledback
+    wp plugin deactivate "$original"
+    wp plugin activate "$SLUG"
+    phase upgraded
+    [ "$failed" = 0 ] || { echo "Migration tests failed, see above." >&2; exit 1; }
+    check_notices
+}
+
+step_e2e() {
+    (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
+    env_up
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    if ! node tests/e2e/smoke.mjs out/e2e-pages.json; then
+        echo "== PHP log"
+        compose exec -T wordpress sh -c 'grep -A12 -E "PHP (Fatal|Parse)" wp-content/debug.log 2>/dev/null | tail -n 40 || true'
+        compose logs --no-log-prefix wordpress | grep -A8 -E 'PHP (Fatal|Parse)' | tail -n 20 || true
+        exit 1
+    fi
+    smoke_live_self_test
+    wp eval-file /var/www/rsgp-tests/e2e/ports.php > out/e2e-ports.json
+    local ports_ok=1 settings_feed
+    node tests/e2e/ports.mjs "$PWD/out/e2e-ports.json" || ports_ok=0
+    settings_feed=$(node -p 'require("./out/e2e-ports.json").settings.feed')
+    wp eval-file /var/www/rsgp-tests/e2e/ports-check.php "$settings_feed" || ports_ok=0
+    [ "$ports_ok" = 1 ] || exit 1
+    wp eval-file /var/www/rsgp-tests/security/hostile.php
+    node tests/e2e/hostile.mjs "$PWD/out/e2e-pages.json"
+    check_notices
+}
+
+# scripts/smoke-live is run against client sites, so it has to pass a healthy one and fail a page without reviews.
+smoke_live_self_test() {
+    echo "== Live smoke script"
+    local pages
+    mapfile -t pages < <(node -e 'for (const p of require("./out/e2e-pages.json")) console.log("http://localhost:8080" + p.path)')
+    scripts/smoke-live "${pages[@]}" --wp "docker compose -f tests/env/docker-compose.yml run --rm -T cli wp"
+    if scripts/smoke-live http://localhost:8080/?page_id=2; then
+        echo "smoke-live passed a page with no widget" >&2
+        exit 1
+    fi
+}
+
+case "${1:-all}" in
+    lint)  step_lint ;;
+    test)  step_test ;;
+    build) step_build ;;
+    dist)  step_dist ;;
+    integration) step_integration ;;
+    migration) step_migration ;;
+    e2e)   step_e2e ;;
+    all)   step_lint; step_test; step_build ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|e2e|all" >&2; exit 2 ;;
+esac
