@@ -1,4 +1,5 @@
 <?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own table: the only text put into the query is a table name made from $wpdb->prefix and a constant, and the value goes through a placeholder
 
 namespace RSGP\Includes;
 
@@ -89,7 +90,6 @@ class Refresh_Health {
     // Places whose last good refresh is older than STALE: array of name => timestamp.
     public static function stale_places() {
         global $wpdb;
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own table, a table name made from the prefix and a constant
         $rows = $wpdb->get_results($wpdb->prepare("SELECT name, updated FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE . ' WHERE updated < %d', (time() - self::stale_after()) * 1000));
         $stale = array();
         foreach ((array) $rows as $row) {
@@ -175,3 +175,5 @@ class Refresh_Health {
         echo '<div class="notice notice-error"><p><b>Reviews Showcase: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a></p></div>';
     }
 }
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery
