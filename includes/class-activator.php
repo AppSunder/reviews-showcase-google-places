@@ -40,6 +40,7 @@ class Activator {
             'rsgp_notice_type',
             'rsgp_rev_notice_hide',
             'rsgp_last_error',
+            'rsgp_refresh_health',
             'rsgp_inlinecss',
             'rsgp_rucss_safelist',
             'rsgp_badge_id',

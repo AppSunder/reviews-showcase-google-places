@@ -46,7 +46,7 @@ Settings:
     if ($opt == 'rsgp_google_api_key' && $val) {
         echo esc_html($opt . ': ' . 'saved' . "\n");
     } else {
-        echo esc_html($opt . ': ' . $val . "\n");
+        echo esc_html($opt . ': ' . (is_array($val) ? wp_json_encode($val) : $val) . "\n");
     }
 }
 ?>

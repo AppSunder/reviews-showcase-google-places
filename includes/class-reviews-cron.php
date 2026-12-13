@@ -53,11 +53,19 @@ class Reviews_Cron {
 
     public function update_schedule() {
 
+        // A key Google keeps refusing is left alone for a while, so it does not hammer the API or burn quota.
+        if (Refresh_Health::backing_off()) {
+            return;
+        }
+
         $start_time       = floor(microtime(true) * 1000);
         $end_time         = 0;
         $place_ids        = array();
         $denied           = '';
         $last             = 0;
+        $ok               = 0;
+        $failed           = 0;
+        $why              = '';
 
         $widgets = Core::place_connections();
         $shown   = $this->dao->shown_fingerprint();
@@ -81,14 +89,25 @@ class Reviews_Cron {
 
                 $res = null;
                 foreach ($langs ? array_keys($langs) : array($this->dao->place_lang($place)) as $lang) {
-                    $res = $this->google_utils->refresh($place, $lang, $local_img);
+                    // Whatever goes wrong with one place must not stop the others, or reach a visitor.
+                    try {
+                        $res = $this->google_utils->refresh($place, $lang, $local_img);
+                    } catch (\Throwable $e) {
+                        $res = array('status' => 'failed', 'result' => array('error_message' => 'Could not connect: ' . $e->getMessage()));
+                    }
                     if ($res === null) break 2;
+                    if (isset($res['status']) && $res['status'] !== 'success') {
+                        $failed++;
+                        $why = isset($res['result']['error_message']) ? (is_object($res['result']['error_message']) ? 'Google returned an error.' : (string) $res['result']['error_message']) : 'The last refresh failed.';
+                    }
                     if (!empty($res['result']['denied'])) {
                         $denied = get_option('rsgp_google_api_error');
+                        $why = $denied ? $denied : $why;
                         break 2;
                     }
                 }
                 if ($res !== null) {
+                    if (isset($res['status']) && $res['status'] === 'success') $ok++;
                     array_push($place_ids, $place->id);
                     foreach ($own['feeds'] as $id) {
                         delete_transient('rsgp_feed_' . RSGP_VERSION . '_' . $id . '_reviews');
@@ -105,6 +124,8 @@ class Reviews_Cron {
         }
 
         if ($last) update_option('rsgp_revupd_cron_last', $last);
+
+        Refresh_Health::record_run($ok, $failed, $why);
 
         // A run stopped part way, by a denied answer or the time limit, may still have saved something.
         if ($this->dao->shown_fingerprint() !== $shown) {
