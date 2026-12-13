@@ -3,7 +3,9 @@
 
 namespace RSGP\Includes;
 
+use RSGP\Includes\Core\Core;
 use RSGP\Includes\Core\Database;
+use RSGP\Includes\Core\Place_Settings;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -37,15 +39,18 @@ class Refresh_Health {
         if ($ok > 0) {
             $state['ok'] = time();
         }
+        // What went wrong stays reported until a run has nothing to report; only a run where nothing worked slows the retries.
+        $state['error'] = $failed > 0 ? (string) $error : '';
+        $state['part']  = $failed > 0 && $ok > 0;
         if ($ok > 0 || $failed === 0) {
             $state['fails'] = 0;
-            $state['error'] = '';
             $state['next']  = 0;
         } else {
             $state['fails'] = $state['fails'] + 1;
-            $state['error'] = (string) $error;
             // 1 hour, then 2, 4, 8 and at most a day between tries.
             $state['next']  = time() + HOUR_IN_SECONDS * min(24, pow(2, min(5, $state['fails'] - 1)));
+            // The schedule's own next run may be a week away; this one is the retry.
+            wp_schedule_single_event($state['next'], 'rsgp_revupd_schedule');
         }
         update_option(self::OPTION, $state, false);
     }
@@ -90,10 +95,15 @@ class Refresh_Health {
     // Places whose last good refresh is older than STALE: array of name => timestamp.
     public static function stale_places() {
         global $wpdb;
-        $rows = $wpdb->get_results($wpdb->prepare("SELECT name, updated FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE . ' WHERE updated < %d', (time() - self::stale_after()) * 1000));
-        $stale = array();
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE . ' WHERE updated < %d', (time() - self::stale_after()) * 1000));
+        // Only places the schedule is meant to refresh: one switched off, or on no widget, is not "late".
+        $widgets = Core::place_connections();
+        $stale   = array();
         foreach ((array) $rows as $row) {
-            $stale[$row->name] = (int) floor($row->updated / 1000);
+            $conns = isset($widgets[$row->place_id]['conns']) ? $widgets[$row->place_id]['conns'] : array();
+            if (Place_Settings::refresh($row, $conns)) {
+                $stale[$row->name] = (int) floor($row->updated / 1000);
+            }
         }
         return $stale;
     }
@@ -110,14 +120,12 @@ class Refresh_Health {
             return $problems;
         }
 
-        $error = $state['fails'] > 0 ? $state['error'] : '';
-        if ($error === '' && $state['fails'] > 0) {
-            $error = 'The last refresh failed.';
-        }
-        if ($state['fails'] > 0) {
-            $why = self::explain($error);
+        if ($state['fails'] > 0 || $state['error'] !== '') {
+            $why = self::explain($state['error'] !== '' ? $state['error'] : 'The last refresh failed.');
             $problems[] = array(
-                'Google did not accept the last ' . ($state['fails'] > 1 ? $state['fails'] . ' refreshes' : 'refresh') . ', so the reviews on your site are getting older.',
+                $state['fails'] > 0
+                    ? 'Google did not accept the last ' . ($state['fails'] > 1 ? $state['fails'] . ' refreshes' : 'refresh') . ', so the reviews on your site are getting older.'
+                    : 'The last refresh worked for some places but not all, so some reviews on your site are getting older.',
                 $why[1],
             );
         } elseif ($error = get_option('rsgp_google_api_error')) {
@@ -137,7 +145,7 @@ class Refresh_Health {
         }
 
         $stale = self::stale_places();
-        if ($stale && $state['fails'] === 0 && empty($problems)) {
+        if ($stale && empty($problems)) {
             $names = array_keys($stale);
             $problems[] = array('Not refreshed on schedule: ' . implode(', ', array_slice($names, 0, 5)) . (count($names) > 5 ? ' and ' . (count($names) - 5) . ' more' : '') . '.', 'The reviews shown are the last ones Google gave. They refresh with the next scheduled run.');
         }

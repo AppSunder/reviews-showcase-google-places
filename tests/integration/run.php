@@ -265,6 +265,7 @@ test('a failing refresh is reported to the admin, backs off, and never reaches a
     update_option('rsgp_test_google', 'timeout');
     do_action('rsgp_revupd_schedule');
     check(Refresh_Health::backing_off(), 'a failed run did not back off');
+    check(wp_next_scheduled('rsgp_revupd_schedule', array()) !== false, 'no retry is scheduled');
     $problems = Refresh_Health::problems();
     check($problems && strpos($problems[0][0], 'getting older') !== false, 'the admin is not told: ' . wp_json_encode($problems));
     $calls = count($GLOBALS['rsgp_fake_calls']);
@@ -281,13 +282,16 @@ test('a failing refresh is reported to the admin, backs off, and never reaches a
 test('places that stopped refreshing, and a refresh that is not running, are flagged', function () {
     global $wpdb;
     connect();
+    widget();
     $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET updated = ' . ((time() - 3 * DAY_IN_SECONDS) * 1000));
     check(count(Refresh_Health::stale_places()) === 1, 'a place 3 days old is not flagged');
     check(Refresh_Health::problems() && strpos(Refresh_Health::problems()[0][0], 'Not refreshed') !== false, 'stale place not reported');
     update_option('rsgp_freq_revs_upd', 'weekly');
     check(!Refresh_Health::stale_places(), 'a weekly schedule flagged a place after 3 days');
     update_option('rsgp_freq_revs_upd', 'daily');
-    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET updated = ' . (time() * 1000));
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET refresh = 0');
+    check(!Refresh_Health::stale_places(), 'a place with refresh switched off was flagged');
+    $wpdb->query('UPDATE ' . table(Database::BUSINESS_TABLE) . ' SET refresh = NULL, updated = ' . (time() * 1000));
     check(!Refresh_Health::problems(), 'fresh place reported');
 
     wp_clear_scheduled_hook('rsgp_revupd_schedule');
