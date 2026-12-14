@@ -11,6 +11,9 @@ class Feed_Deserializer {
     }
 
     public function get_feed($post_id, $args = array()) {
+        if (!is_numeric($post_id) || intval($post_id) <= 0) {
+            return false;
+        }
         $default_args = array(
             'post_type'      => Post_Types::FEED_POST_TYPE,
             'p'              => $post_id,
