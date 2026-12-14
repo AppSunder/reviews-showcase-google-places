@@ -76,7 +76,7 @@ class Feed_Widget extends \WP_Widget {
         $wp_query = new \WP_Query();
         $wp_query->query(array(
             'post_type'      => Post_Types::FEED_POST_TYPE,
-            'posts_per_page' => 100,
+            'posts_per_page' => -1,
             'no_found_rows'  => true,
         ));
         $feeds = $wp_query->posts;
