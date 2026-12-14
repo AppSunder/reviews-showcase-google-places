@@ -47,8 +47,13 @@ class Connect_Helper {
         }
 
         $upload = wp_upload_bits($filename, null, $bits);
-        if (!empty($upload['error'])) {
-            $this->log_error('upload_bits: ' . $upload['error']);
+        // WordPress may store it under another name, so the file to check is the one it reports.
+        $written = !empty($upload['file']) ? $upload['file'] : $full_filepath;
+        if (!empty($upload['error']) || !file_exists($written) || filesize($written) !== strlen($bits)) {
+            if (file_exists($written)) {
+                wp_delete_file($written);
+            }
+            $this->log_error('upload_bits: ' . (!empty($upload['error']) ? $upload['error'] : 'Incomplete write'));
             return $url;
         }
 
