@@ -330,7 +330,7 @@ class View {
             'stars' => function($d, $o) use ($rating, $options, $provider, $attr) {
                 $stars = '<span class="' . trim('rpi-stars ' . ($attr($o, 'first') ? 'rpi-stars-first ' : '') . ($o['logo'] ? '' : $o['cls'])) . '"' . $this->grw_rating_label($options, $rating) .
                     ' style="--rating:' . esc_attr($rating) . ($attr($o, 'one') ? ';--stars:1' : '') . '">' . ($attr($o, 'nonum') ? '' : esc_html($rating)) . '</span>';
-                return $o['logo'] ? '<span class="' . trim('rpi-logo rpi-logo-' . esc_attr($provider) . ' ' . $o['cls']) . '" aria-hidden="true">' . $stars . '</span>' : $stars;
+                return $o['logo'] ? '<span class="' . trim('rpi-logo rpi-logo-' . esc_attr($provider) . ' ' . $o['cls']) . '">' . $stars . '</span>' : $stars;
             },
             'based' => function($d, $o) use ($place, $options, $count, $cls, $attr) {
                 // The badge's '%1 reviews' is already translated into every plugin language.
