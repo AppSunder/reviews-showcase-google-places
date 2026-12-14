@@ -78,19 +78,20 @@ class Assets {
 
         if (strpos($tag, 'rel=\'preload\'') !== false || strpos($tag, 'rel="preload"') !== false) return $tag;
 
+        // The plain stylesheet stays in a noscript tag, so visitors without JavaScript still get styled.
         if (strpos($tag, "rel='stylesheet'") !== false) {
             return str_replace(
                 "rel='stylesheet'",
                 "rel='preload' as='style' onload='this.onload=null;this.rel=\"stylesheet\";window.dispatchEvent(new Event(\"resize\"))'",
                 $tag
-            );
+            ) . '<noscript>' . $tag . '</noscript>';
         }
         if (strpos($tag, 'rel="stylesheet"') !== false) {
             return str_replace(
                 'rel="stylesheet"',
                 'rel="preload" as="style" onload="this.onload=null;this.rel=\'stylesheet\';window.dispatchEvent(new Event(\'resize\'))"',
                 $tag
-            );
+            ) . '<noscript>' . $tag . '</noscript>';
         }
         return $tag;
     }
@@ -158,6 +159,10 @@ class Assets {
     public function enqueue_public_styles() {
 
         $handle = 'rsgp-public-main-css';
+        // A block theme renders the block before wp_enqueue_scripts, so register now or the RTL data below is dropped.
+        if (!wp_style_is($handle, 'registered')) {
+            $this->register_styles();
+        }
         $inlinecss = get_option('rsgp_inlinecss');
         if ($inlinecss === 'true') {
             $css = $this->get_css_content('public-main');
@@ -194,7 +199,12 @@ class Assets {
 
     public function get_css_asset($asset) {
         $css = self::$css_assets[$asset];
-        return $this->url . ($this->debug ? 'src/' : 'dist/') . $css . '.css';
+        return $this->url . $this->css_dir() . $css . '.css';
+    }
+
+    // The build writes the right-to-left stylesheets only to dist, so an RTL page reads dist even in debug mode.
+    private function css_dir() {
+        return $this->debug && !is_rtl() ? 'src/' : 'dist/';
     }
 
     public function get_js_asset($asset) {
@@ -213,7 +223,7 @@ class Assets {
             return $this->css_cache[$key];
         }
 
-        $file = RSGP_PLUGIN_PATH . '/assets/' . ($this->debug ? 'src/' : 'dist/') . 'css/' . $key . '.css';
+        $file = RSGP_PLUGIN_PATH . '/assets/' . $this->css_dir() . 'css/' . $key . '.css';
         if (!file_exists($file) || !is_readable($file)) {
             return $this->css_cache[$key] = '';
         }

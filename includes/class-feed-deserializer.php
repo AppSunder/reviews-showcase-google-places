@@ -51,7 +51,8 @@ class Feed_Deserializer {
 
     public function get_all_feeds_short($args = array()) {
         $short = array();
-        $feeds = $this->get_all_feeds($args);
+        // A picker has to list every widget, or a saved one past the limit can no longer be chosen or edited.
+        $feeds = $this->get_all_feeds(wp_parse_args($args, array('posts_per_page' => -1)));
         if (is_array($feeds) || is_object($feeds)) {
             foreach ($feeds as $feed) {
                 $item = ['id' => $feed->ID, 'name' => $feed->post_title];
