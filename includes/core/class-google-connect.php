@@ -44,11 +44,13 @@ class Google_Connect {
                 }
 
                 $hide = $review->hide == '' ? 'y' : '';
-                $wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id));
+                if ($wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id)) === false) {
+                    $response = array('error' => __('Unable to update review.', 'reviews-showcase-google-places'));
+                } else {
+                    Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
 
-                Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
-
-                $response = array('hide' => $hide);
+                    $response = array('hide' => $hide);
+                }
             }
             header('Content-type: text/javascript');
             echo wp_json_encode($response);
