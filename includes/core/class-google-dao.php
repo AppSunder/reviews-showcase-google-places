@@ -204,7 +204,7 @@ class Google_Dao {
             $update_params['photo'] = $place->photo;
         }
 
-        // Update map URL and URL
+        // Update the map URL and the place URL
         if (isset($place->map_url) && strlen($place->map_url) > 0) {
             $update_params['map_url'] = $place->map_url;
         }
