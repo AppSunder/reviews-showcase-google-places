@@ -618,8 +618,8 @@ class View {
         ?><a class="wp-google-url" href="#" onclick="return rsgp_next_reviews.call(this, 'wp-google', <?php echo (int) $pagination; ?>);"><?php
             echo esc_html__('More reviews', 'reviews-showcase-google-places');
         ?></a><?php
-        } else {
-            $reviews_link = $options->google_def_rev_link ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
+        } elseif (!empty($place_id)) {
+            $reviews_link = $options->google_def_rev_link && !empty($place_url) ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
             $this->grw_anchor($reviews_link, 'wp-google-url', __('See All Reviews', 'reviews-showcase-google-places'), $options, __('All reviews', 'reviews-showcase-google-places'));
         }
     }
