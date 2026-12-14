@@ -92,6 +92,8 @@ class Google_Connect {
                 }
 
                 Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
+                // A connect writes new rating, reviews and links, which cached pages would keep showing.
+                \RSGP\Includes\Page_Cache::purge();
             }
 
             header('Content-type: text/javascript');
@@ -135,6 +137,9 @@ class Google_Connect {
                         if ($status == 'OK') {
                             $predictions = array();
                             foreach (isset($result->suggestions) ? $result->suggestions : array() as $s) {
+                                // Without the primary-type restriction the list can hold addresses and regions, which have no reviews to show.
+                                $types = isset($s->placePrediction->types) ? (array) $s->placePrediction->types : array();
+                                if ($types && !array_intersect($types, array('establishment', 'point_of_interest'))) continue;
                                 $f = $s->placePrediction->structuredFormat;
                                 $predictions[] = array(
                                     'place_id'              => $s->placePrediction->placeId,
