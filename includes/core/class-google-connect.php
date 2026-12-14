@@ -48,6 +48,7 @@ class Google_Connect {
                     $response = array('error' => __('Unable to update review.', 'reviews-showcase-google-places'));
                 } else {
                     Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
+                    \RSGP\Includes\Page_Cache::purge();
 
                     $response = array('hide' => $hide);
                 }
