@@ -125,7 +125,7 @@ class Google_Connect {
                     if ($status == 'REQUEST_DENIED') {
                         $res = wp_remote_post('https://places.googleapis.com/v1/places:autocomplete', Google_Http::args(array(
                             'headers' => array('Content-Type' => 'application/json', 'X-Goog-Api-Key' => $key),
-                            'body'    => wp_json_encode(array('input' => $input, 'includedPrimaryTypes' => array('establishment'))),
+                            'body'    => wp_json_encode(array('input' => $input)),
                         )));
                         $result = json_decode(wp_remote_retrieve_body($res));
                         $status = isset($result->error->status) ? $result->error->status : (is_object($result) ? 'OK' : '');
