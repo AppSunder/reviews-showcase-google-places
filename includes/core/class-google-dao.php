@@ -204,9 +204,12 @@ class Google_Dao {
             $update_params['photo'] = $place->photo;
         }
 
-        // Update map URL
+        // Update map URL and URL
         if (isset($place->map_url) && strlen($place->map_url) > 0) {
             $update_params['map_url'] = $place->map_url;
+        }
+        if (isset($place->url)) {
+            $update_params['url'] = $place->url;
         }
 
         $wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, $update_params, array('ID' => $db_place_id));
@@ -364,7 +367,7 @@ class Google_Dao {
 
         // Hidden reviews count too: an extra clear costs little, and telling which translation belongs to a hidden row risks missing one.
         $tables = array(
-            Database::BUSINESS_TABLE => 'id, name, photo, custom_photo, rating, review_count',
+            Database::BUSINESS_TABLE => 'id, name, photo, custom_photo, rating, review_count, url',
             Database::REVIEW_TABLE   => 'id, rating, text, time, author_name, author_url, profile_photo_url, images, reply, reply_time, hide',
             Database::TEXT_TABLE     => 'review_id, lang, text',
         );
