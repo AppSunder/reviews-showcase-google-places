@@ -145,7 +145,7 @@ class Activator {
             if (!function_exists('drop_index') || !function_exists('dbDelta')) {
                 require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
             }
-            if (!function_exists('maybe_drop_column')) {
+            if (!function_exists(__NAMESPACE__ . '\\maybe_drop_column')) {
                 // Define 'maybe_drop_column' function without including install-helper.php due to error:
                 // Fatal error: Cannot redeclare maybe_create_table()
                 // (previously declared in /wp-admin/install-helper.php:52) in /wp-admin/includes/upgrade.php on line 1616
