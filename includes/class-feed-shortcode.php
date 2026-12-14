@@ -60,7 +60,15 @@ class Feed_Shortcode {
         $data = $this->core->get_reviews($feed);
         // Only the shown list is narrowed: the stored copy, the header's rating and the review count stay those of the whole place.
         if (is_array($atts) && isset($atts['keyword']) && trim($atts['keyword']) !== '') {
-            $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3);
+            $min = isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3;
+            $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], $min);
+            // The badge popup asks for its reviews again, so it needs the same narrowing.
+            // On a clone: with an object cache the options object is shared by later renders of this feed.
+            $data['options'] = clone $data['options'];
+            // Only what match_keywords reads (ten words of a hundred characters) goes into the popup URL, so it stays short.
+            $words = array_slice(array_filter(array_map('trim', explode(',', (string) $atts['keyword'])), 'strlen'), 0, 10);
+            $data['options']->popup_kw  = implode(',', array_map(function ($w) { return mb_substr($w, 0, 100); }, $words));
+            $data['options']->popup_min = (int) $min;
         }
         return $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']);
     }

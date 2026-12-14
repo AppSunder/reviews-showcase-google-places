@@ -33,6 +33,11 @@ class Reviews_Ajax {
             wp_die('', '', 404);
         }
         $data = $this->core->get_reviews($feed);
+        // A badge shortcode with a keyword shows only matching reviews, and its popup keeps that narrowing.
+        $kw = isset($_GET['kw']) ? trim(wp_strip_all_tags(wp_unslash($_GET['kw']))) /* not sanitize_text_field, which would strip an encoded %20 the shortcode keeps */ : '';
+        if ($kw !== '') {
+            $data['reviews'] = Core::match_keywords($data['reviews'], $kw, isset($_GET['min']) ? (int) $_GET['min'] : 3);
+        }
         if (!$this->view->badge_popup($data['reviews'], $data['options'])) {
             wp_die('', '', 404);
         }
