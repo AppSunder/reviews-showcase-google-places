@@ -863,7 +863,7 @@ class View {
     }
 
     function grw_anchor($url, $class, $text, $options, $aria_label = '', $onclick = '', $after_raw = '') {
-        $al = $this->grw_aria_label($options, $aria_label . ' - ' . __('opens in a new window', 'reviews-showcase-google-places'));
+        $al = $this->grw_aria_label($options, $aria_label . ($options->open_link || !empty($onclick) ? ' - ' . __('opens in a new window', 'reviews-showcase-google-places') : ''));
         echo '<a href="' . esc_url($url) . '"' . ($class ? ' class="' . esc_attr($class) . '"' : '') . ($options->open_link ? ' target="_blank"' : '') . ' rel="' . ($options->nofollow_link ? 'nofollow ' : '') . 'noopener"' . $al . (empty($onclick) ? '' : ' onclick="' . esc_attr($onclick) . '"') . '>' . esc_html($text) . $after_raw . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
     }
 
