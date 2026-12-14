@@ -144,10 +144,7 @@ class Reviews_Cron {
     }
 
     public function deactivate() {
-        $next_scheduled = wp_next_scheduled('rsgp_revupd_schedule');
-        if ($next_scheduled) {
-            wp_unschedule_event($next_scheduled, 'rsgp_revupd_schedule');
-            update_option('rsgp_revupd_cron_timeout', '');
-        }
+        wp_clear_scheduled_hook('rsgp_revupd_schedule');
+        update_option('rsgp_revupd_cron_timeout', '');
     }
 }
