@@ -45,7 +45,7 @@ class View {
         $cls = $this->root_cls($options);
         self::$rendered[] = (string) $feed_id;
 
-        ?><div class="wp-gr rpi<?php echo esc_attr($cls); ?>"<?php if ($style) { ?> style="<?php echo esc_attr($style); ?>"<?php } ?> data-id="<?php echo esc_attr($feed_id); ?>" data-layout="<?php echo esc_attr($options->view_mode); ?>" data-exec="false" data-options='<?php echo esc_attr($this->options($options)); ?>'<?php if ($this->badge_popup($reviews, $options)) { ?> data-reviews="<?php echo esc_url(admin_url('admin-ajax.php?action=grw_reviews&id=' . (int) $feed_id)); ?>"<?php } ?>><?php
+        ?><div class="wp-gr rpi<?php echo esc_attr($cls); ?>"<?php if ($style) { ?> style="<?php echo esc_attr($style); ?>"<?php } ?> data-id="<?php echo esc_attr($feed_id); ?>" data-layout="<?php echo esc_attr($options->view_mode); ?>" data-exec="false" data-options='<?php echo esc_attr($this->options($options)); ?>'<?php if ($this->badge_popup($reviews, $options)) { ?> data-reviews="<?php echo esc_url(admin_url('admin-ajax.php?action=grw_reviews&id=' . (int) $feed_id) . (empty($options->popup_kw) ? '' : '&kw=' . rawurlencode($options->popup_kw) . '&min=' . (int) $options->popup_min)); ?>"<?php } ?>><?php
             $rows = false;
             switch ($options->view_mode) {
                 case 'slider':

@@ -60,7 +60,11 @@ class Feed_Shortcode {
         $data = $this->core->get_reviews($feed);
         // Only the shown list is narrowed: the stored copy, the header's rating and the review count stay those of the whole place.
         if (is_array($atts) && isset($atts['keyword']) && trim($atts['keyword']) !== '') {
-            $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3);
+            $min = isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3;
+            $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], $min);
+            // The badge popup asks for its reviews again, so it needs the same narrowing.
+            $data['options']->popup_kw  = (string) $atts['keyword'];
+            $data['options']->popup_min = (int) $min;
         }
         return $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']);
     }
