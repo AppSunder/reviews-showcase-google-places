@@ -98,43 +98,30 @@ class Post_Types {
         register_post_type(self::FEED_POST_TYPE, $args);
     }
 
-    // Two widgets saved at once would each read the same list and the second write would drop the first id,
-    // so the read, change and write run under a short lock (add_option is atomic).
-    private function change_ids($change) {
-        $locked = false;
-        for ($i = 0; $i < 40 && !$locked; $i++) {
-            $locked = add_option('rsgp_feed_ids_lock', time(), '', 'no');
-            if (!$locked) {
-                if ((int) get_option('rsgp_feed_ids_lock') < time() - 10) {
-                    delete_option('rsgp_feed_ids_lock');
-                } else {
-                    usleep(50000);
-                }
-            }
-        }
-        // Read the stored list, not this request's cached copy, which another request may already have changed.
-        global $wpdb;
-        $stored = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", 'rsgp_feed_ids')); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- the stored value is wanted, not the cached one
-        $ids = array_filter(explode(',', (string) $stored), 'strlen');
-        $ids = $change($ids);
+    // The list is rebuilt from the published widgets themselves, so two saved at once can never drop each other's id:
+    // whichever write lands last still holds the whole set.
+    private function sync_ids($add = 0, $drop = 0) {
+        $ids = get_posts(array(
+            'post_type'        => self::FEED_POST_TYPE,
+            'post_status'      => 'publish',
+            'fields'           => 'ids',
+            'posts_per_page'   => -1,
+            'no_found_rows'    => true,
+            'orderby'          => 'ID',
+            'order'            => 'ASC',
+            'suppress_filters' => true,
+        ));
+        if ($add) $ids[] = (int) $add;
+        $ids = array_diff(array_unique(array_map('intval', $ids)), array((int) $drop));
+        sort($ids);
         update_option('rsgp_feed_ids', implode(',', $ids));
-        if ($locked) {
-            delete_option('rsgp_feed_ids_lock');
-        }
     }
 
     public function trash($ID) {
-        $this->change_ids(function ($ids) use ($ID) {
-            return array_values(array_diff($ids, array((string) $ID)));
-        });
+        $this->sync_ids(0, $ID);
     }
 
     public function publish($ID) {
-        $this->change_ids(function ($ids) use ($ID) {
-            if (!in_array((string) $ID, $ids, true)) {
-                $ids[] = (string) $ID;
-            }
-            return $ids;
-        });
+        $this->sync_ids($ID, 0);
     }
 }

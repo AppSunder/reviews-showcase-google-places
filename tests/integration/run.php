@@ -303,18 +303,18 @@ test('places that stopped refreshing, and a refresh that is not running, are fla
     check(!Refresh_Health::problems(), 'a restored schedule is still reported');
 });
 
-test('publishing and trashing widgets keeps the registry whole, even from a stale copy', function () {
+test('publishing and trashing widgets keeps the registry whole, whatever the stored copy says', function () {
     $types = new \RSGP\Includes\Post_Types();
-    update_option('rsgp_feed_ids', '11,12');
-    $types->publish(13);
-    $types->publish(13);
-    check(get_option('rsgp_feed_ids') === '11,12,13', 'publish did not add the id once: ' . get_option('rsgp_feed_ids'));
-    // Another request adds 14 behind this request's cached copy.
-    global $wpdb;
-    $wpdb->update($wpdb->options, array('option_value' => '11,12,13,14'), array('option_name' => 'rsgp_feed_ids'));
-    $types->trash(11);
-    check(get_option('rsgp_feed_ids') === '12,13,14', 'a stale copy lost an id: ' . get_option('rsgp_feed_ids'));
-    check(get_option('rsgp_feed_ids_lock') === false, 'the lock was left behind');
+    $make = function () { return wp_insert_post(array('post_type' => \RSGP\Includes\Post_Types::FEED_POST_TYPE, 'post_status' => 'publish', 'post_title' => 'w', 'post_content' => '{}')); };
+    $a = $make();
+    $b = $make();
+    // A request that read the list before another one changed it holds a copy missing $b.
+    update_option('rsgp_feed_ids', (string) $a);
+    $types->publish($b);
+    $types->publish($b);
+    check(get_option('rsgp_feed_ids') === $a . ',' . $b, 'publish lost an id: ' . get_option('rsgp_feed_ids'));
+    $types->trash($a);
+    check(get_option('rsgp_feed_ids') === (string) $b, 'trash kept or lost the wrong id: ' . get_option('rsgp_feed_ids'));
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
