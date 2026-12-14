@@ -64,7 +64,7 @@ class Refresh_Health {
     // A new key, or a person pressing connect, deserves an immediate try.
     public static function reset() {
         $state = self::state();
-        if ($state['fails'] === 0 && $state['next'] === 0) return;
+        if ($state['fails'] === 0 && $state['next'] === 0 && $state['error'] === '') return;
         $state['fails'] = 0;
         $state['error'] = '';
         $state['next']  = 0;
