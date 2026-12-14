@@ -35,7 +35,7 @@ final class Place_Settings {
     }
 
     public static function photo($place, $conn = null) {
-        return !empty($place->custom_photo) ? $place->custom_photo : self::clean(!empty($conn->photo) ? $conn->photo : $place->photo);
+        return !empty($place->custom_photo) ? $place->custom_photo : (!empty($conn->photo) && strpos($conn->photo, 'key=') === false ? $conn->photo : self::clean($place->photo));
     }
 
     // Google's own photo, apart from the custom one (the Places form's "Google's photo").
