@@ -63,6 +63,8 @@ class Feed_Shortcode {
             $min = isset($atts['min']) && is_numeric($atts['min']) ? $atts['min'] : 3;
             $data['reviews'] = Core::match_keywords($data['reviews'], $atts['keyword'], $min);
             // The badge popup asks for its reviews again, so it needs the same narrowing.
+            // On a clone: with an object cache the options object is shared by later renders of this feed.
+            $data['options'] = clone $data['options'];
             $data['options']->popup_kw  = (string) $atts['keyword'];
             $data['options']->popup_min = (int) $min;
         }
