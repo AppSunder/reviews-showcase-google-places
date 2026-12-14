@@ -36,19 +36,16 @@ class Feed_Widget extends \WP_Widget {
             return;
         }
 
-        if (isset($instance['place_id']) && strlen($instance['place_id']) > 0) {
-            $feed = $this->feed_old->get_feed($this->id, $instance);
-
-        } else {
-            if (!isset($instance['feed_id']) || strlen($instance['feed_id']) < 1) {
-                return null;
-            }
-
+        if (isset($instance['feed_id']) && strlen($instance['feed_id']) > 0) {
             $feed = $this->feed_deserializer->get_feed($instance['feed_id']);
 
             if (!$feed) {
                 return null;
             }
+        } elseif (isset($instance['place_id']) && strlen($instance['place_id']) > 0) {
+            $feed = $this->feed_old->get_feed($this->id, $instance);
+        } else {
+            return null;
         }
 
         $rsgp_demand_assets = get_option('rsgp_demand_assets');
