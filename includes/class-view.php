@@ -184,7 +184,7 @@ class View {
         ?><div class="wp-google-list"><?php
             if ($biz) $this->grw_place($biz->rating, $biz, $biz->photo, $reviews, $options);
             if (!$options->hide_reviews) {
-                $this->grw_place_reviews($reviews, $options, $is_admin);
+                $this->grw_place_reviews($reviews, $options, $is_admin, $biz);
             }
         ?></div><?php
     }
@@ -593,7 +593,7 @@ class View {
         ?><div class="wp-google-powered<?php if ($cls) echo ' ' . esc_attr($cls); ?>" role="img" aria-label="<?php echo esc_attr($label); ?>"><?php if (!$logo_only) echo 'powered by '; ?><span class="rpi-goog" aria-hidden="true"></span></div><?php
     }
 
-    function grw_place_reviews($reviews, $options, $is_admin = false) {
+    function grw_place_reviews($reviews, $options, $is_admin = false, $header = null) {
         $pagination = max(0, (int) $options->pagination);
         ?><div class="rpi-flx rpi-col16"><?php
         $place_id = null;
@@ -613,13 +613,18 @@ class View {
                 $this->grw_place_review($review, $hr, $options, $is_admin);
             }
         }
+        if (!$place_id && $header) {
+            // A feed whose filter matched no review still links to its header place.
+            $place_id = self::place_id($header);
+            $place_url = empty($header->url) ? null : $header->url;
+        }
         ?></div><?php
         if ($pagination > 0 && $hr) {
         ?><a class="wp-google-url" href="#" onclick="return rsgp_next_reviews.call(this, 'wp-google', <?php echo (int) $pagination; ?>);"><?php
             echo esc_html__('More reviews', 'reviews-showcase-google-places');
         ?></a><?php
-        } else {
-            $reviews_link = $options->google_def_rev_link ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
+        } elseif (!empty($place_id)) {
+            $reviews_link = $options->google_def_rev_link && !empty($place_url) ? $place_url : 'https://search.google.com/local/reviews?placeid=' . $place_id;
             $this->grw_anchor($reviews_link, 'wp-google-url', __('See All Reviews', 'reviews-showcase-google-places'), $options, __('All reviews', 'reviews-showcase-google-places'));
         }
     }
