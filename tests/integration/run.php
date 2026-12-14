@@ -303,6 +303,18 @@ test('places that stopped refreshing, and a refresh that is not running, are fla
     check(!Refresh_Health::problems(), 'a restored schedule is still reported');
 });
 
+test('async stylesheets keep a no-JavaScript fallback, and a block rendered early still registers its styles', function () {
+    $assets = new \RSGP\Includes\Assets('http://example.org/', '1', false);
+    $tag = "<link rel='stylesheet' id='rsgp-public-main-css' href='x.css' media='all' />";
+    $out = $assets->style_async($tag, 'rsgp-public-main-css');
+    check(strpos($out, "rel='preload'") !== false, 'stylesheet was not made async');
+    check(strpos($out, '<noscript>' . $tag . '</noscript>') !== false, 'no noscript fallback');
+    check($assets->style_async($tag, 'other-css') === $tag, 'an unrelated stylesheet was changed');
+    wp_deregister_style('rsgp-public-main-css');
+    $assets->enqueue_public_styles();
+    check(wp_style_is('rsgp-public-main-css', 'registered'), 'styles were not registered on early render');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();
