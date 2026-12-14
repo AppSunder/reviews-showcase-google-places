@@ -303,6 +303,20 @@ test('places that stopped refreshing, and a refresh that is not running, are fla
     check(!Refresh_Health::problems(), 'a restored schedule is still reported');
 });
 
+test('publishing and trashing widgets keeps the registry whole, whatever the stored copy says', function () {
+    $types = new \RSGP\Includes\Post_Types();
+    $make = function () { return wp_insert_post(array('post_type' => \RSGP\Includes\Post_Types::FEED_POST_TYPE, 'post_status' => 'publish', 'post_title' => 'w', 'post_content' => '{}')); };
+    $a = $make();
+    $b = $make();
+    // A request that read the list before another one changed it holds a copy missing $b.
+    update_option('rsgp_feed_ids', (string) $a);
+    $types->publish($b);
+    $types->publish($b);
+    check(get_option('rsgp_feed_ids') === $a . ',' . $b, 'publish lost an id: ' . get_option('rsgp_feed_ids'));
+    $types->trash($a);
+    check(get_option('rsgp_feed_ids') === (string) $b, 'trash kept or lost the wrong id: ' . get_option('rsgp_feed_ids'));
+});
+
 test('async stylesheets keep a no-JavaScript fallback, and a block rendered early still registers its styles', function () {
     $assets = new \RSGP\Includes\Assets('http://example.org/', '1', false);
     $tag = "<link rel='stylesheet' id='rsgp-public-main-css' href='x.css' media='all' />";

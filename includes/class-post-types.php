@@ -98,23 +98,29 @@ class Post_Types {
         register_post_type(self::FEED_POST_TYPE, $args);
     }
 
+    // The list is rebuilt from the published widgets themselves, so two saved at once can never drop each other's id:
+    // whichever write lands last still holds the whole set.
+    private function sync_ids($add = 0, $drop = 0) {
+        $ids = get_posts(array(
+            'post_type'        => self::FEED_POST_TYPE,
+            'post_status'      => 'publish',
+            'fields'           => 'ids',
+            'posts_per_page'   => -1,
+            'no_found_rows'    => true,
+            'orderby'          => 'ID',
+            'order'            => 'ASC',
+        ));
+        if ($add) $ids[] = (int) $add;
+        $ids = array_diff(array_unique(array_map('intval', $ids)), array((int) $drop));
+        sort($ids);
+        update_option('rsgp_feed_ids', implode(',', $ids));
+    }
+
     public function trash($ID) {
-        $feed_ids = get_option('rsgp_feed_ids');
-        if (!empty($feed_ids)) {
-            $ids = explode(",", $feed_ids);
-            if (in_array($ID, $ids)) {
-                $ids = array_diff($ids, [$ID]);
-                update_option('rsgp_feed_ids', implode(",", $ids));
-            }
-        }
+        $this->sync_ids(0, $ID);
     }
 
     public function publish($ID) {
-        $feed_ids = get_option('rsgp_feed_ids');
-        $ids = empty($feed_ids) ? array($ID) : explode(",", $feed_ids);
-        if (!in_array($ID, $ids)) {
-            array_push($ids, $ID);
-        }
-        update_option('rsgp_feed_ids', implode(",", $ids));
+        $this->sync_ids($ID, 0);
     }
 }
