@@ -57,9 +57,14 @@ final class Plugin {
         }
 
         if (wp_doing_ajax() || !get_option('rsgp_do_activation', false)) return;
+        if (!current_user_can('manage_options')) {
+            // The bulk activation return is not redirected, so it consumes the flag whoever lands on it.
+            if (isset($_GET['activate-multi'])) delete_option('rsgp_do_activation');
+            return;
+        }
         delete_option('rsgp_do_activation');
         // A bulk activation lands back on its plugin list.
-        if (current_user_can('manage_options') && !isset($_GET['activate-multi'])) {
+        if (!isset($_GET['activate-multi'])) {
             wp_safe_redirect(admin_url('admin.php?page=grw'));
             exit;
         }
