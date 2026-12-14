@@ -109,7 +109,6 @@ class Post_Types {
             'no_found_rows'    => true,
             'orderby'          => 'ID',
             'order'            => 'ASC',
-            'suppress_filters' => true,
         ));
         if ($add) $ids[] = (int) $add;
         $ids = array_diff(array_unique(array_map('intval', $ids)), array((int) $drop));
