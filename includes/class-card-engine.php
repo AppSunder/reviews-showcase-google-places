@@ -25,8 +25,8 @@ class Card_Engine {
     );
     const SECTION_ATTRS = array('center', 'band', 'sep', 'bubble', 'gap');
     const GROUP_ATTRS = array('center', 'band', 'sep', 'gap');
-    // Every element takes these, after the kind's own.
-    const ITEM_ATTRS = array('band', 'sep', 'gap');
+    // Every element takes these, after the kind's own. gap is a box's spacing, so only sections and groups take it.
+    const ITEM_ATTRS = array('band', 'sep');
     const MAX_DEPTH = 16;
     // What JavaScript's \s matches; PCRE's \s differs (U+0085, U+180E, U+FEFF).
     const SPACE = '/[\t\n\x0b\f\r \x{a0}\x{1680}\x{2000}-\x{200a}\x{2028}\x{2029}\x{202f}\x{205f}\x{3000}\x{feff}]+/u';
@@ -137,7 +137,11 @@ class Card_Engine {
             if ($this->at() !== ')') $this->fail('missing )');
             $this->i++;
             $this->depth--;
-            $node = isset($inner['dir']) && $inner['dir'] === 'col' ? $inner : array('dir' => 'col', 'items' => array($inner));
+            $a = $this->attrs();
+            $parsed = true;
+            // A group holding only a group opens into it, unless both carry attributes: then both stay.
+            $nested = !empty($inner['group']) && isset($inner['attrs']) && $a !== null;
+            $node = !$nested && isset($inner['dir']) && $inner['dir'] === 'col' ? $inner : array('dir' => 'col', 'items' => array($inner));
             $node['group'] = true;
         } elseif ($this->at() === '~') {
             $this->i++;
@@ -148,7 +152,7 @@ class Card_Engine {
             $node = array('el' => substr($this->s, $this->i, $n));
             $this->i += $n;
         }
-        $a = $this->attrs();
+        if (empty($parsed)) $a = $this->attrs();
         if ($a !== null) $node['attrs'] = $a;
         if ($hidden) $node['hidden'] = true;
         return $node;
@@ -220,7 +224,7 @@ class Card_Engine {
         // Serialize writes a one-item row as a group, and parse merges a group that holds only a group: undo both here.
         $only = count($n['items']) === 1 ? $n['items'][0] : null;
         if ($only && empty($n['group'])) return $only;
-        if ($only && !empty($only['group'])) {
+        if ($only && !empty($only['group']) && !(isset($n['attrs']) && isset($only['attrs']))) {
             if (isset($n['attrs'])) $only['attrs'] = $n['attrs'];
             return $only;
         }
