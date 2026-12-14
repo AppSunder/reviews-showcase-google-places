@@ -65,7 +65,9 @@ class Feed_Shortcode {
             // The badge popup asks for its reviews again, so it needs the same narrowing.
             // On a clone: with an object cache the options object is shared by later renders of this feed.
             $data['options'] = clone $data['options'];
-            $data['options']->popup_kw  = (string) $atts['keyword'];
+            // Only what match_keywords reads (ten words of a hundred characters) goes into the popup URL, so it stays short.
+            $words = array_slice(array_filter(array_map('trim', explode(',', (string) $atts['keyword'])), 'strlen'), 0, 10);
+            $data['options']->popup_kw  = implode(',', array_map(function ($w) { return mb_substr($w, 0, 100); }, $words));
             $data['options']->popup_min = (int) $min;
         }
         return $this->view->render($feed->ID, $data['businesses'], $data['reviews'], $data['options']);
