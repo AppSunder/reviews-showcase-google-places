@@ -452,6 +452,17 @@ test('Uninstall: removes nothing unless asked, never takes the original plugin\'
     check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-settings-save.php'), "'remove_data' => 'remove_data'") !== false, 'the remove-data button has no nonce check');
 });
 
+test('the card layout keeps both groups when both carry attributes, and refuses a gap on an element', function () {
+    require_once RSGP_PLUGIN_PATH . 'includes/class-card-engine.php';
+    $m = \RSGP\Includes\Card_Engine::parse('((name,text){band}){center}');
+    $text = \RSGP\Includes\Card_Engine::serialize($m);
+    check(strpos($text, 'band') !== false && strpos($text, 'center') !== false, 'a nested group lost an attribute set: ' . $text);
+    $m = \RSGP\Includes\Card_Engine::parse('((name,text)){center}');
+    check(strpos(\RSGP\Includes\Card_Engine::serialize($m), 'center') !== false, 'a plain outer group lost its attributes');
+    $m = \RSGP\Includes\Card_Engine::parse('name{gap:24}+text');
+    check(strpos(\RSGP\Includes\Card_Engine::serialize($m), 'gap') === false, 'an element kept a gap that nothing renders');
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {
