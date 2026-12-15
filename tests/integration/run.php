@@ -460,12 +460,17 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     connect();
 });
 
-test('the settings say whether WordPress runs scheduled tasks, and give the system cron line', function () {
-    check(Refresh_Health::cron_disabled() === false, 'the test site has WP-Cron switched off');
+test('the settings say when WordPress does not run scheduled tasks, and give the system cron line', function () {
+    // The test environment sets DISABLE_WP_CRON, so this is the switched off case.
+    check(Refresh_Health::cron_disabled() === true, 'the test site does not have WP-Cron switched off');
     ob_start(); Refresh_Health::render(); $html = ob_get_clean();
-    check(strpos($html, 'WordPress runs them when someone visits') !== false && strpos($html, 'wp-cron.php') === false, 'a normal site is told to add a cron job');
+    check(strpos($html, 'switched off') !== false && strpos($html, 'wp-cron.php?doing_wp_cron') !== false, 'the settings do not tell a site with WP-Cron off what to add');
     $line = Refresh_Health::system_cron_line();
-    check(strpos($line, 'wp-cron.php?doing_wp_cron') !== false && strpos($line, home_url()) === false || strpos($line, site_url('wp-cron.php')) !== false, 'the cron line does not call this site: ' . $line);
+    check(strpos($line, site_url('wp-cron.php')) !== false && substr($line, 0, 13) === '*/15 * * * * ', 'the cron line does not call this site: ' . $line);
+    $filter = function () { return 'https://example.com/client%20site'; };
+    add_filter('site_url', $filter);
+    check(strpos(Refresh_Health::system_cron_line(), 'client\\%20site') !== false, 'a percent sign in the address is not escaped for cron');
+    remove_filter('site_url', $filter);
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

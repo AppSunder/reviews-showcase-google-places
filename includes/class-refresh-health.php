@@ -228,7 +228,8 @@ class Refresh_Health {
 
     // The line to put in the host's crontab when WordPress's own scheduler is off.
     public static function system_cron_line() {
-        return '*/15 * * * * curl -fsS ' . escapeshellarg(site_url('wp-cron.php?doing_wp_cron')) . ' > /dev/null';
+        // Cron treats a percent sign as a line break, before the shell sees the command, even inside quotes.
+        return '*/15 * * * * curl -fsS ' . str_replace('%', '\\%', escapeshellarg(site_url('wp-cron.php?doing_wp_cron'))) . ' > /dev/null';
     }
 
     private static function render_scheduler() {
