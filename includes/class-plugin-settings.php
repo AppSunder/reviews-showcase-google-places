@@ -60,6 +60,7 @@ class Plugin_Settings {
                             </div>
                             <div class="wp-review-field-option">
                                 <?php wp_nonce_field('grw-wpnonce_active', 'grw-form_nonce_active'); ?>
+                                <?php wp_nonce_field('grw-wpnonce_save', 'grw-form_nonce_save', false); ?>
                                 <input type="submit" name="active" class="button" value="<?php echo $grw_enabled ? 'Disable' : 'Enable'; ?>" />
                             </div>
                         </div>

@@ -18,13 +18,14 @@ class Plugin_Overview {
         add_action('rsgp_admin_page_grw', array($this, 'render'));
     }
 
-    // Until the first widget an administrator starts on Create Widget; a site with businesses keeps Overview and Places, one with an API key Settings.
+    // Until the first widget an administrator starts on Create Widget; a site with businesses keeps Overview and Places.
     public function first_run() {
         global $pagenow, $plugin_page;
         $page = $pagenow === 'edit.php' && sanitize_key(wp_unslash($_GET['post_type'] ?? '')) === Post_Types::FEED_POST_TYPE ? 'widgets' : $plugin_page;
-        if (!in_array($page, array('grw', 'grw-places', 'grw-settings', 'widgets'), true) || count($_GET) > 1
+        // Settings is never redirected: the API key is saved there before a widget can be made.
+        if (!in_array($page, array('grw', 'grw-places', 'widgets'), true) || count($_GET) > 1
             || !current_user_can('manage_options') || self::has_widgets()) return;
-        if ($page === 'grw-settings' ? get_option('rsgp_google_api_key') : $page !== 'widgets' && $this->dao->get_places()) return;
+        if ($page !== 'widgets' && $this->dao->get_places()) return;
         wp_safe_redirect(admin_url('admin.php?page=grw-widget'));
         exit;
     }

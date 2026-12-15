@@ -107,13 +107,24 @@ abstract class Plugin_Step_Page {
     // The block is matched up to its id: the editor appends its own attributes (className, lock, metadata) after it.
     protected static function page_of($feed_id) {
         global $wpdb;
+        $id = (int) $feed_id;
+        // The shortcode may carry other attributes and quoted values ([rsgp_reviews id="22" keyword="drain"]), so the query only
+        // narrows to pages with the block or a tag, and the exact id is checked below.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finds the page holding a widget's block or shortcode, admin only and rare
-        $page = $wpdb->get_row($wpdb->prepare(
-            "SELECT ID, post_status, post_title FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC LIMIT 1",
-            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews id=' . (int) $feed_id . ']') . '%',
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT ID, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC",
+            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews') . '%',
             // Pages saved before the rename hold the old block name and the old tag.
-            '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[grw id=' . (int) $feed_id . ']') . '%'
+            '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[grw ') . '%'
         ));
+        $page = null;
+        foreach ((array) $rows as $row) {
+            $has_block = strpos($row->post_content, 'reviews/reviews {"id":"' . $id . '"') !== false;
+            if ($has_block || preg_match('/\[(?:rsgp_reviews|grw)\s[^\]]*?\bid=(["\']?)' . $id . '\1[\s\]]/', $row->post_content)) {
+                $page = $row;
+                break;
+            }
+        }
         if (!$page) return null;
         $live = in_array($page->post_status, array('publish', 'private'), true);
         return array(

@@ -32,7 +32,15 @@ class Plugin_Places {
     }
 
     public function fetch_pairs($place) {
-        $local_img = Place_Settings::local_img($place, function() use ($place) { return $this->dao->has_local_images($place->id); });
+        // The default follows the order the refresh uses: the widgets' own flags first, then whether images are already stored.
+        $local_img = Place_Settings::local_img($place, function() use ($place) {
+            $flags = array();
+            $conns = Core::place_connections();
+            foreach (isset($conns[$place->place_id]['conns']) ? $conns[$place->place_id]['conns'] : array() as $conn) {
+                if (isset($conn->local_img)) $flags[] = Place_Settings::on($conn->local_img);
+            }
+            return $flags ? in_array(true, $flags, true) : $this->dao->has_local_images($place->id);
+        });
         return array(array('lang' => $this->dao->place_lang($place), 'local_img' => $local_img));
     }
 

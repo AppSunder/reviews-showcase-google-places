@@ -329,6 +329,20 @@ test('async stylesheets keep a no-JavaScript fallback, and a block rendered earl
     check(wp_style_is('rsgp-public-main-css', 'registered'), 'styles were not registered on early render');
 });
 
+test('the page holding a widget is found whatever attributes its shortcode carries', function () {
+    $page_of = new ReflectionMethod(\RSGP\Includes\Plugin_Step_Page::class, 'page_of');
+    $page_of->setAccessible(true);
+    $make = function ($content) { return wp_insert_post(array('post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'p' . wp_rand(), 'post_content' => $content)); };
+    $make('[rsgp_reviews id=225]');
+    check($page_of->invoke(null, 22) === null, 'id 22 matched a page that holds id 225');
+    $with_keyword = $make('[rsgp_reviews id=22 keyword="blocked drain, sewer"]');
+    $found = $page_of->invoke(null, 22);
+    check($found && strpos($found['edit'], 'post=' . $with_keyword) !== false, 'a shortcode with a keyword was not found');
+    $quoted = $make('[rsgp_reviews keyword="x" id="23"]');
+    $found = $page_of->invoke(null, 23);
+    check($found && strpos($found['edit'], 'post=' . $quoted) !== false, 'a quoted id was not found');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

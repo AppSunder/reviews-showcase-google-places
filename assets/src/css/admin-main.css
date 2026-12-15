@@ -2013,10 +2013,10 @@
 }
 
 /* Quick Edit renames a widget; the date, password and status fields come with every post type. */
-.inline-edit-grw_feed .inline-edit-date,
-.inline-edit-grw_feed .inline-edit-date + .clear,
-.inline-edit-grw_feed .inline-edit-col-left .inline-edit-group,
-.inline-edit-grw_feed .inline-edit-col-right {
+.inline-edit-rsgp_feed .inline-edit-date,
+.inline-edit-rsgp_feed .inline-edit-date + .clear,
+.inline-edit-rsgp_feed .inline-edit-col-left .inline-edit-group,
+.inline-edit-rsgp_feed .inline-edit-col-right {
     display: none;
 }
 
