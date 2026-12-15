@@ -60,13 +60,18 @@ jQuery(document).ready(function($) {
                 data     : data,
                 error    : function() {
                     if (mine !== requests) return;
+                    if (chart) {
+                        chart.destroy();
+                        chart = null;
+                    }
                     $rating.html('<div class="wp-google-powered">The overview could not be loaded. Reload the page to try again.</div>');
                     $reviews.html('');
                     $('#grw-overview-stats').html('');
                 },
                 success  : function(res) {
 
-                    if (mine !== requests) return;
+                    // A newer request has taken over the panels, but the initial load still fills the place selector.
+                    if (mine !== requests) { if (cb && res && res.places && res.places.length) cb(res); return; }
 
                     // No business with a rating left (the last one was deleted, a widget kept): settle the page rather than throw.
                     if (!res || !res.places || !res.places.length) {
