@@ -101,7 +101,15 @@ class Settings_Save {
             $notice_code = 'settings_create_db';
         }
 
-        if (isset($_POST['install'])) {
+        // The tables are shared with the original plugin, so while it is installed they must not be dropped.
+        $shared = Migration::original_installed() && (isset($_POST['install']) || isset($_POST['reset_all']));
+        if ($shared) {
+            update_option('rsgp_notice_msg', 'Nothing was erased: the original Google Reviews plugin is installed and uses the same tables. Delete the original plugin first if you want to erase the data.');
+            update_option('rsgp_notice_type', 'error');
+            $notice_code = 'custom_msg';
+        }
+
+        if (isset($_POST['install']) && !$shared) {
             $install_multisite = isset($_POST['install_multisite']) ? sanitize_text_field(wp_unslash($_POST['install_multisite'])) : null;
             $this->activator->drop_db($install_multisite);
             $this->activator->delete_all_options($install_multisite);
@@ -111,7 +119,7 @@ class Settings_Save {
             $notice_code = 'settings_install';
         }
 
-        if (isset($_POST['reset_all'])) {
+        if (isset($_POST['reset_all']) && !$shared) {
             $reset_all_multisite = isset($_POST['reset_all_multisite']) ? sanitize_text_field(wp_unslash($_POST['reset_all_multisite'])) : false;
             $this->activator->drop_db($reset_all_multisite);
             $this->activator->delete_all_options($reset_all_multisite);

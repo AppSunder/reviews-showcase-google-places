@@ -64,10 +64,23 @@ class Uninstaller {
 
         $dropped = false;
         if (!Migration::original_installed()) {
+            self::delete_photos();
             (new Core\Database())->drop();
             $dropped = true;
         }
 
         return array('widgets' => count($feed_ids), 'options' => count($names), 'tables' => $dropped);
+    }
+
+    // The review photos kept on this site live in uploads and are named after their place; once the tables go nothing says which they are.
+    private static function delete_photos() {
+        try {
+            $dao = new Core\Google_Dao(new Core\Connect_Helper());
+            foreach ((array) $dao->get_places() as $place) {
+                $dao->delete_place((int) $place->id);
+            }
+        } catch (\Throwable $e) {
+            // The tables go anyway; a photo left behind is only a file.
+        }
     }
 }
