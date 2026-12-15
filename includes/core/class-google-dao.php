@@ -318,14 +318,20 @@ class Google_Dao {
             $urls = array_merge($urls, explode(';', (string) $row->images));
         }
         $this->delete_local_files($urls);
-        $wpdb->query(
-            $wpdb->prepare(
-                "DELETE FROM " . $wpdb->prefix . Database::TEXT_TABLE .
-                " WHERE review_id IN (SELECT review_id FROM " . $review_table . " WHERE google_place_id = %d)", $db_place_id
-            )
+        // The business row goes last: if a step before it fails the place stays listed and the delete can be run again.
+        $steps = array(
+            $wpdb->query(
+                $wpdb->prepare(
+                    "DELETE FROM " . $wpdb->prefix . Database::TEXT_TABLE .
+                    " WHERE review_id IN (SELECT review_id FROM " . $review_table . " WHERE google_place_id = %d)", $db_place_id
+                )
+            ),
+            $wpdb->delete($review_table, array("google_place_id" => $db_place_id)),
+            $wpdb->delete($wpdb->prefix . Database::STATS_TABLE, array("google_place_id" => $db_place_id)),
         );
-        $wpdb->delete($review_table, array("google_place_id" => $db_place_id));
-        $wpdb->delete($wpdb->prefix . Database::STATS_TABLE, array("google_place_id" => $db_place_id));
+        if (in_array(false, $steps, true)) {
+            return false;
+        }
         return $wpdb->delete($wpdb->prefix . Database::BUSINESS_TABLE, array("id" => $db_place_id)) !== false;
     }
 
