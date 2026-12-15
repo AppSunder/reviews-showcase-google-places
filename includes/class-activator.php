@@ -75,9 +75,7 @@ class Activator {
     }
 
     private function activate_multisite() {
-        global $wpdb;
-
-        $site_ids = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
@@ -274,9 +272,7 @@ class Activator {
     }
 
     private function create_db_multisite() {
-        global $wpdb;
-
-        $site_ids = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
@@ -304,9 +300,7 @@ class Activator {
     }
 
     private function drop_db_multisite() {
-        global $wpdb;
-
-        $site_ids = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
@@ -338,9 +332,7 @@ class Activator {
     }
 
     private function delete_all_options_multisite() {
-        global $wpdb;
-
-        $site_ids = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
@@ -370,9 +362,7 @@ class Activator {
     }
 
     private function delete_all_feeds_multisite() {
-        global $wpdb;
-
-        $site_ids = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
@@ -445,9 +435,19 @@ class Activator {
         }
     }
 
+    // Only a plugin that is network activated now works network-wide: the flag alone is left over when it was later activated per site.
     private function is_multisite_flag() {
         if (!is_multisite()) return false;
-        return get_option('rsgp_is_multisite') == '1';
+        if (get_option('rsgp_is_multisite') != '1') return false;
+        if (!function_exists('is_plugin_active_for_network') && defined('ABSPATH') && is_readable(ABSPATH . 'wp-admin/includes/plugin.php')) {
+            require_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        return !function_exists('is_plugin_active_for_network') || !defined('RSGP_PLUGIN_FILE') || is_plugin_active_for_network(plugin_basename(RSGP_PLUGIN_FILE));
+    }
+
+    // The sites of this network only: a multisite install can hold several networks, and the wp_blogs table holds them all.
+    private function site_ids() {
+        return get_sites(array('network_id' => get_current_network_id(), 'fields' => 'ids', 'number' => 0));
     }
 
 }
