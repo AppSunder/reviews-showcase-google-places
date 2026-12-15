@@ -380,10 +380,13 @@ class Google_Dao {
         $base_dir = trailingslashit($upload_dir['basedir']);
         $left = false;
         foreach (array_unique(array_filter($urls)) as $url) {
-            if (strpos($url, $base_url) !== 0) {
+            // The same uploads folder whether the site was http or https when the file was saved.
+            $same = preg_replace('#^https?:#i', '', $url);
+            $base = preg_replace('#^https?:#i', '', $base_url);
+            if (strpos($same, $base) !== 0) {
                 continue;
             }
-            $path = $base_dir . str_replace('..', '', substr($url, strlen($base_url)));
+            $path = $base_dir . str_replace('..', '', substr($same, strlen($base)));
             if (is_file($path)) {
                 wp_delete_file($path);
                 // wp_delete_file has no result on older WordPress: look.
