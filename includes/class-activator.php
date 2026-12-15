@@ -319,6 +319,10 @@ class Activator {
     }
 
     private function drop_db_single_site() {
+        // Whatever calls this, the original plugin's tables stay while it is installed.
+        if (Migration::original_installed()) {
+            return;
+        }
         $this->database->drop();
     }
 

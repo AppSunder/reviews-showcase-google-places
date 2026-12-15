@@ -475,6 +475,18 @@ test('the card layout keeps both groups when both carry attributes, and refuses 
     check(strpos(\RSGP\Includes\Card_Engine::serialize($m), 'gap') === false, 'an element kept a gap that nothing renders');
 });
 
+test('the original plugin is found by its header as well as its folder, and protects the shared tables', function () {
+    check(RSGP\Includes\Migration::original_installed() === is_dir((defined('WP_PLUGIN_DIR') ? WP_PLUGIN_DIR : dirname(RSGP_PLUGIN_PATH)) . '/widget-google-reviews'), 'detection without the original disagrees with its folder');
+    // A copy installed under another folder name, known only by its header.
+    if (!function_exists('get_plugins')) { function get_plugins() { return array('grw-renamed/grw.php' => array('TextDomain' => 'widget-google-reviews'), 'other/other.php' => array('TextDomain' => 'other')); } }
+    check(RSGP\Includes\Migration::original_installed() === true, 'a renamed copy of the original was not found by its header');
+});
+
+test('an active original plugin always counts as installed', function () {
+    if (!defined('GRW_VERSION')) define('GRW_VERSION', '7.2');
+    check(RSGP\Includes\Migration::original_installed() === true, 'the active original was not noticed');
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {
