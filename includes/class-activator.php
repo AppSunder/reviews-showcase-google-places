@@ -66,8 +66,9 @@ class Activator {
     /**
 	 * Activates the plugin on a multisite
 	 */
-    public function activate() {
-        if ($this->is_multisite_flag()) {
+    // WordPress runs the activation hook before it records a network activation, so the hook says so itself.
+    public function activate($network_wide = null) {
+        if ($network_wide === null ? $this->is_multisite_flag() : (is_multisite() && $network_wide)) {
             $this->activate_multisite();
         } else {
             $this->activate_single_site();
