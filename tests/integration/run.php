@@ -337,10 +337,10 @@ test('the page holding a widget is found whatever attributes its shortcode carri
     check($page_of->invoke(null, 22) === null, 'id 22 matched a page that holds id 225');
     $with_keyword = $make('[rsgp_reviews id=22 keyword="blocked drain, sewer"]');
     $found = $page_of->invoke(null, 22);
-    check($found && strpos($found['edit'], 'post=' . $with_keyword) !== false, 'a shortcode with a keyword was not found');
+    check($found && $found['title'] === get_the_title($with_keyword), 'a shortcode with a keyword was not found');
     $quoted = $make('[rsgp_reviews keyword="x" id="23"]');
     $found = $page_of->invoke(null, 23);
-    check($found && strpos($found['edit'], 'post=' . $quoted) !== false, 'a quoted id was not found');
+    check($found && $found['title'] === get_the_title($quoted), 'a quoted id was not found');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
