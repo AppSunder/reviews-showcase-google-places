@@ -217,6 +217,7 @@ class Plugin_Places {
         $deleted = $id > 0 && $this->dao->get_place_by_id($id) && $this->dao->delete_place($id);
         if ($deleted) {
             Core::clear_feed_cache();
+            Page_Cache::purge();
         }
 
         wp_send_json(array('status' => $deleted ? 'success' : 'failed', 'result' => array('id' => $id)));
