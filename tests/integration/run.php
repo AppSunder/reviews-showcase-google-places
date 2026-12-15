@@ -371,7 +371,6 @@ test('the administrator is emailed once about a failing refresh, and told again 
     do_action('rsgp_revupd_schedule');
     check(count($sent) === 1 && !Refresh_Health::problems(), 'recovery sent an email or left a problem');
     update_option('rsgp_test_google', 'timeout');
-    delete_option(Refresh_Health::OPTION);
     do_action('rsgp_revupd_schedule');
     check(count($sent) === 2, 'a new failure after recovery was not emailed');
     update_option('rsgp_test_google', 'normal');
