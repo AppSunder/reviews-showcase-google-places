@@ -319,8 +319,8 @@ function rsgp_themes_page() {
         // Two scopes: this widget (the hidden option, saved with it) and all widgets (the review's own flag, by grw_hide_review).
         // An emptied list keeps the key only when the saved widget holds it: either way a hide and its undo leave the widget as saved.
         const setHidden = (id, on) => { const ids = (o.hidden || '').split(',').filter(x => x && x !== String(id)); if (on) ids.push(id); if (ids.length || 'hidden' in (W.savedOptions() || {})) o.hidden = ids.join(','); else delete o.hidden; refocus = id; };
-        const toggleSite = id => { refocus = id; W.post('grw_hide_review', {id, feed_id: state.feedId || ''}, res => { if (!('hide' in res)) return W.toast(res.error || W.errorOf(res) || 'Could not change the review.', 'error'); load(); }); };
-        const show = r => { if (r.widget) setHidden(r.id, false); if (r.site) toggleSite(r.id); else load(); };
+        const toggleSite = (id, hide) => { refocus = id; W.post('grw_hide_review', {id, hide, feed_id: state.feedId || ''}, res => { if (!('hide' in res)) return W.toast(res.error || W.errorOf(res) || 'Could not change the review.', 'error'); load(); }); };
+        const show = r => { if (r.widget) setHidden(r.id, false); if (r.site) toggleSite(r.id, 'n'); else load(); };
         let menu = null;
         const closeMenu = () => { const m = menu; if (!m) return; menu = null; m.remove(); ['click', 'scroll'].forEach(ev => document.removeEventListener(ev, away, true)); document.removeEventListener('keydown', onKey); };
         const away = e => { if (menu && (e.type === 'scroll' || !menu.contains(e.target) && e.target !== menu.btn)) closeMenu(); };
@@ -331,7 +331,7 @@ function rsgp_themes_page() {
             menu = h('div', {class: 'grw-rv-menu', role: 'menu'});
             menu.btn = btn;
             menu.addEventListener('focusout', e => { if (menu && !menu.contains(e.relatedTarget) && e.relatedTarget !== btn) closeMenu(); });
-            [['Hide in this widget', () => { setHidden(btn.dataset.id, true); load(); }], ['Hide on all widgets', () => toggleSite(btn.dataset.id)]].forEach(([t, f]) => {
+            [['Hide in this widget', () => { setHidden(btn.dataset.id, true); load(); }], ['Hide on all widgets', () => toggleSite(btn.dataset.id, 'y')]].forEach(([t, f]) => {
                 const b = h('button', {type: 'button', role: 'menuitem'}, t);
                 b.onclick = () => { closeMenu(); f(); };
                 menu.append(b);

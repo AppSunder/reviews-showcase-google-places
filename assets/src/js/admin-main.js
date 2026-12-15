@@ -388,7 +388,7 @@ jQuery(document).ready(function($) {
                         if (!$('[name=photo]', $form).val()) $('.grw-place img', $row).add($('img', $form)).attr('src', last.photo);
                     }
                 }
-                $('.grw-place-updated', $row).text('just now');
+                $('.grw-place-updated', $row).text('just now').attr('title', new Date().toLocaleString());
                 RSGP_TOAST.show({msg: 'Reviews updated successfully.', type: 'success'});
             }
 
@@ -431,7 +431,11 @@ jQuery(document).ready(function($) {
                     $row.removeClass('grw-place-busy');
                     RSGP_TOAST.show({msg: rsgp_get_error(res) || 'Delete failed', type: 'error'});
                 }
-            }, 'json');
+            }, 'json').fail(function() {
+                // The request never got an answer: free the row, or Update stays blocked for every place until a reload.
+                $row.removeClass('grw-place-busy');
+                RSGP_TOAST.show({msg: 'Request failed, please try again.', type: 'error'});
+            });
             return false;
         });
     }
@@ -475,7 +479,8 @@ function rsgp_review(review) {
     const text = document.createElement('span');
     text.className = slg + '-text';
     text.textContent = review.text;
-    text.innerHTML = text.innerHTML.replace(/\n/g, '<br>');
+    // Line breaks by style: the reader rewrites the node's text, which would drop <br> elements.
+    text.style.whiteSpace = 'pre-line';
     feedback.appendChild(text);
 
     const toggle = document.createElement('a');
@@ -492,11 +497,15 @@ function rsgp_review_hide_global($this) {
     jQuery.post(ajaxurl, {
 
         id          : $this.attr('data-id'),
+        // The state asked for, read from what this page shows, so a review changed in another tab is not flipped back.
+        hide        : $this.parent().parent().hasClass('wp-review-hidden') ? 'n' : 'y',
         grw_wpnonce : jQuery('#grw_nonce').val(),
         action      : 'grw_hide_review'
 
     }, function(res) {
         var parent = $this.parent().parent();
+        // An error (the review is gone, nothing saved) leaves the control as it was.
+        if (!res || typeof res.hide === 'undefined') return;
         if (res.hide) {
             $this.text('show review');
             parent.addClass('wp-review-hidden');
@@ -568,15 +577,27 @@ document.addEventListener('DOMContentLoaded', function() {
             refresh: field('refresh').checked ? 1 : 0, local_img: field('local_img').checked ? 1 : 0, photo: field('photo').value});
         // Stored reviews keep their image links until the place is fetched again, so a change runs the row's Update.
         const refetch = field('local_img').checked !== field('local_img').defaultChecked;
+        // What was sent, not what the boxes show once the answer comes: one could have been toggled meanwhile.
+        const sent = {};
+        form.querySelectorAll('input[type=checkbox]').forEach(i => { sent[i.name] = i.checked; });
+        const sentPhoto = field('photo').value;
         fetch(ajaxurl, {method: 'POST', credentials: 'same-origin', body}).then(r => r.json()).then(res => {
             if (!res || res.status !== 'success') return done(rsgp_get_error(res) || 'Could not save the settings.');
             row.querySelector('.grw-place img').src = res.result.photo;
             // What is saved becomes the form's defaults: Cancel and the next open start from them.
-            form.querySelectorAll('input[type=checkbox]').forEach(i => { i.defaultChecked = i.checked; });
-            field('photo').defaultValue = field('photo').value;
+            form.querySelectorAll('input[type=checkbox]').forEach(i => { i.defaultChecked = sent[i.name]; });
+            field('photo').defaultValue = sentPhoto;
             done();
             RSGP_TOAST.show({msg: 'Settings saved.', type: 'success'});
-            if (refetch) row.querySelector('.grw-place-update').click();
+            if (refetch) {
+                // Update does nothing while another row is updating, so wait for it rather than lose the refetch.
+                const update = row.querySelector('.grw-place-update');
+                const wait = setInterval(() => {
+                    if (table.querySelector('.grw-place-busy')) return;
+                    clearInterval(wait);
+                    update.click();
+                }, 500);
+            }
         }).catch(() => done('Request failed, please try again.'));
     }
 
