@@ -96,6 +96,9 @@ final class Plugin {
 
         $plugin_places = new Plugin_Places($google_dao);
 
+        $privacy = new Privacy($google_dao);
+        $privacy->register();
+
         $feed_page = new Feed_Page();
         $feed_page->register();
 

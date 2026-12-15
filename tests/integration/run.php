@@ -405,6 +405,60 @@ test('the failing refresh shows on every admin screen until dismissed, and in Si
     connect();
 });
 
+test('a reviewer is found, exported and erased with their photo, text and the cached widget', function () {
+    global $wpdb;
+    connect();
+    $id  = widget();
+    $dao = new Google_Dao(new Connect_Helper());
+    $privacy = new RSGP\Includes\Privacy($dao);
+    $uid = wp_insert_user(array('user_login' => 'privacy_user_9000', 'user_pass' => 'x', 'user_email' => 'privacy9000@example.com', 'display_name' => 'Sam Sample'));
+    $reviews = table(Database::REVIEW_TABLE);
+    $texts   = table(Database::TEXT_TABLE);
+    $total   = (int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews");
+    check($total >= 3, 'the fixture has fewer than three reviews');
+    check(strpos(render($id), 'Sam Sample') !== false, 'the reviewer is not on the widget to begin with');
+
+    $none = $privacy->export('nobody9000@example.com');
+    check($none['data'] === array() && $none['done'] === true, 'an email that is nobody found data');
+    $out = $privacy->export('privacy9000@example.com');
+    check(count($out['data']) === 1 && $out['done'] === true, 'the account name found ' . count($out['data']) . ' reviews');
+    $flat = wp_json_encode($out['data']);
+    check(strpos($flat, 'Sam Sample') !== false && strpos($flat, 'short wait') !== false, 'the export lacks the reviewer or what they wrote');
+
+    $alex = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name = 'Alex Example'");
+    $add  = function ($ids) use ($alex) { $ids['urls'][] = $alex->author_url; return $ids; };
+    add_filter('rsgp_privacy_identifiers', $add);
+    check(count($privacy->export('privacy9000@example.com')['data']) === 2, 'a profile link added by a filter was not exported');
+    remove_filter('rsgp_privacy_identifiers', $add);
+
+    // A stored photo file goes with the review.
+    $up   = wp_upload_dir();
+    $file = $up['basedir'] . '/rsgp-privacy-9000.jpg';
+    file_put_contents($file, 'x');
+    $sam = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name = 'Sam Sample'");
+    $wpdb->update($reviews, array('profile_photo_url' => $up['baseurl'] . '/rsgp-privacy-9000.jpg'), array('id' => $sam->id));
+    $wpdb->insert($texts, array('review_id' => $sam->review_id, 'lang' => 'fr', 'text' => 'translated'));
+
+    $res = $privacy->erase('privacy9000@example.com');
+    check($res['items_removed'] === 1 && $res['items_retained'] === false && $res['done'] === true, 'the eraser answered ' . wp_json_encode($res));
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews") === $total - 1, 'the review row is still there');
+    check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $texts WHERE review_id = %s", $sam->review_id)) === 0, 'the review texts are still there');
+    check(!file_exists($file), 'the photo file is still there');
+    check(strpos(render($id), 'Sam Sample') === false, 'the widget still shows the erased reviewer');
+    check(count($privacy->export('privacy9000@example.com')['data']) === 0, 'the erased reviewer is still found');
+
+    // The site owner's exact removal, by name or by profile link.
+    $rows = $privacy->find(array('names' => array($alex->author_url), 'urls' => array($alex->author_url)));
+    check(count($rows) >= 1 && $rows[0]->author_name === 'Alex Example', 'a profile link did not find the reviewer');
+    check($privacy->find(array('names' => array('Alex'), 'urls' => array('Alex'))) === array(), 'a part of a name matched');
+    $gone = $privacy->remove($rows);
+    check($gone['removed'] === count($rows) && $gone['failed'] === 0, 'the removal reported ' . wp_json_encode($gone));
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE author_name = 'Alex Example'") === 0, 'the removed reviewer is still stored');
+
+    wp_delete_user($uid);
+    connect();
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

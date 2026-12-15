@@ -335,6 +335,37 @@ class Google_Dao {
         return $wpdb->delete($wpdb->prefix . Database::BUSINESS_TABLE, array("id" => $db_place_id)) !== false;
     }
 
+    // Reviews by their rows (id, review_id, profile_photo_url, images): the files, then the texts, then the rows. Returns how many rows
+    // went; a failed step leaves the rows in place so the same call can be made again.
+    public function delete_reviews($rows) {
+        global $wpdb;
+
+        $rows = array_values((array) $rows);
+        if (!$rows) {
+            return 0;
+        }
+        $ids  = array_map('intval', wp_list_pluck($rows, 'id'));
+        $urls = array();
+        foreach ($rows as $row) {
+            $urls[] = $row->profile_photo_url;
+            $urls   = array_merge($urls, explode(';', (string) $row->images));
+        }
+        $this->delete_local_files($urls);
+
+        $review_ids = array_values(array_unique(array_filter(array_map('strval', wp_list_pluck($rows, 'review_id')))));
+        if ($review_ids) {
+            $wpdb->query($wpdb->prepare(
+                "DELETE FROM " . $wpdb->prefix . Database::TEXT_TABLE . " WHERE review_id IN (" . implode(',', array_fill(0, count($review_ids), '%s')) . ")",
+                $review_ids
+            ));
+        }
+        $done = $wpdb->query($wpdb->prepare(
+            "DELETE FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN (" . implode(',', array_fill(0, count($ids), '%d')) . ")",
+            $ids
+        ));
+        return $done === false ? 0 : (int) $done;
+    }
+
     // Images saved by Connect_Helper::upload_image live in uploads and are named after the place, so nothing else refers to them.
     private function delete_local_files($urls) {
         $upload_dir = wp_upload_dir(null, false);

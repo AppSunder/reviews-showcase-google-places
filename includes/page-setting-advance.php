@@ -30,6 +30,17 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 
     <div class="grw-field">
         <div class="grw-field-label">
+            <label>Remove a reviewer's data</label>
+            <p class="description">For a reviewer who asks to be removed. Type their name as shown on the review, or the link to their Google profile. Every stored review by exactly that name or link goes, with their photo and the pictures they added. Cannot be undone, and Google will bring a review back at the next refresh only if it still returns it.</p>
+        </div>
+        <div class="wp-review-field-option">
+            <?php wp_nonce_field('grw-wpnonce_remove_reviewer', 'grw-form_nonce_remove_reviewer'); ?>
+            <input type="text" name="reviewer" class="regular-text" placeholder="Name or Google profile link" />
+            <input type="submit" value="Remove reviewer" name="remove_reviewer" onclick="return confirm('Remove every stored review by this reviewer? This cannot be undone.')" class="button" />
+        </div>
+    </div>
+    <div class="grw-field">
+        <div class="grw-field-label">
             <label>Create any of the plugin's database tables that are missing</label>
         </div>
         <div class="wp-review-field-option">
