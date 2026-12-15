@@ -62,6 +62,10 @@ jQuery(document).ready(function($) {
                         $rating.html('<div class="wp-google-powered">No reviews to show yet.</div>');
                         $reviews.html('');
                         $('#grw-overview-stats').html('');
+                        if (chart) {
+                            chart.destroy();
+                            chart = null;
+                        }
                         return;
                     }
 

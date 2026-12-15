@@ -105,6 +105,20 @@ abstract class Plugin_Step_Page {
 
     // The page holding the widget (its block or shortcode), a live one first: title, links and whether it is live; null when there is none.
     // The block is matched up to its id: the editor appends its own attributes (className, lock, metadata) after it.
+    // Whether a shortcode of ours in $content has this id, read the way WordPress reads it (not an id= inside another attribute).
+    private static function shortcode_has_id($content, $id) {
+        if (!preg_match_all('/' . get_shortcode_regex(array('rsgp_reviews', 'grw')) . '/', $content, $found, PREG_SET_ORDER)) {
+            return false;
+        }
+        foreach ($found as $m) {
+            $atts = shortcode_parse_atts($m[3]);
+            if (is_array($atts) && isset($atts['id']) && (int) $atts['id'] === (int) $id && (string) (int) $atts['id'] === trim((string) $atts['id'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected static function page_of($feed_id) {
         global $wpdb;
         $id = (int) $feed_id;
@@ -119,8 +133,9 @@ abstract class Plugin_Step_Page {
         ));
         $page = null;
         foreach ((array) $rows as $row) {
-            $has_block = strpos($row->post_content, 'reviews/reviews {"id":"' . $id . '"') !== false;
-            if ($has_block || preg_match('/\[(?:rsgp_reviews|grw)\s[^\]]*?\bid=(["\']?)' . $id . '\1[\s\]]/', $row->post_content)) {
+            $has_block = strpos($row->post_content, 'wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') !== false
+                || strpos($row->post_content, 'wp:widget-google-reviews/reviews {"id":"' . $id . '"') !== false;
+            if ($has_block || self::shortcode_has_id($row->post_content, $id)) {
                 $page = $row;
                 break;
             }
