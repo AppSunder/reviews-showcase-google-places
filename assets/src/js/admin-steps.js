@@ -168,7 +168,9 @@ function rsgp_steps(root, cfg) {
     });
     window.addEventListener('popstate', e => {
         const to = e.state && e.state.step || parseInt(new URLSearchParams(location.search).get('step'), 10) || 1;
-        if (to !== state.step && reached(to)) go(to, true);
+        // Forward onto Publish is held to the same rule as the step indicator: only a widget that is as saved.
+        const held = to === 3 && state.feedId && !state.saving && (blocked() || unsaved());
+        if (to !== state.step && reached(to) && !held) go(to, true);
         else history.replaceState({step: state.step}, '', urlFor(state.step));
     });
 
@@ -208,7 +210,9 @@ function rsgp_steps(root, cfg) {
 
     /* Edit mode: changes are the user's until "Save changes", Ctrl+S or the auto save; the browser asks before the page is left with them. */
     const unsaved = () => !!state.feedId && state.saved !== undefined && snapshot() !== state.saved;
-    const dirty = () => unsaved() && !state.saving;
+    // While a save is in flight an edit made after it started is still unsaved: it is not in what was sent.
+    let inflight = null;
+    const dirty = () => state.saving ? !!state.feedId && inflight !== null && snapshot() !== inflight : unsaved();
     // After a change or a save the button follows the unsaved state.
     let foot = () => {};
     W.changed = () => foot();
@@ -243,6 +247,7 @@ function rsgp_steps(root, cfg) {
         if (why) return warn(why);
         if (state.saving) return;
         state.saving = true;
+        inflight = snapshot();
         foot();
         W.save(null, res => {
             state.saving = false;
@@ -265,6 +270,7 @@ function rsgp_steps(root, cfg) {
         state.saving = true;
         if (state.stage) state.stage.classList.add('grw-busy');
         const sent = snapshot();
+        inflight = sent;
         // Published again from step 3 (changes made while the first save ran): the step is drawn anew, not entered anew.
         const entered = state.step !== 3;
         if (entered) go(3); else editorMode(3);
@@ -517,17 +523,22 @@ function rsgp_steps(root, cfg) {
         foldSearch = () => { list.hidden = true; };
         input.addEventListener('keydown', e => { if (e.key === 'Escape') list.hidden = true; });
         if (focus && !touch()) input.focus();
-        let timer = 0, last = '';
+        let timer = 0, last = '', seq = 0;
         input.addEventListener('input', () => {
             clearTimeout(timer);
+            // Whatever is typed from here on makes an answer already on its way out of date.
+            seq++;
             const v = input.value.trim();
             list.hidden = true;
             if (v.length < 3) return;
             if (/^ChIJ\S+$/.test(v)) return pick(v);
             timer = setTimeout(() => {
                 if (v === last) { list.hidden = !list.children.length; return; }
-                last = v;
+                const mine = ++seq;
                 post('grw_place_autocomplete', {input: v}, res => {
+                    if (mine !== seq) return;
+                    // Remembered only once it worked, so the same words can be tried again after a failure.
+                    if (res && !res.error_message && !errorOf(res)) last = v;
                     list.innerHTML = '';
                     searchNote(host, res && (res.error_message || errorOf(res)));
                     const preds = (res && res.predictions) || [];

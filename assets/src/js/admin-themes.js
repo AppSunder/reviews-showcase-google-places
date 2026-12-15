@@ -660,7 +660,7 @@ function rsgp_themes_page() {
     // except a floating badge, which its own button shows on every page.
     function resultSide(side) {
         const badge = !theme(), floating = badge && state.options.badge_pos !== 'embed';
-        const sc = '[grw id=' + state.feedId + ']';
+        const sc = '[rsgp_reviews id=' + state.feedId + ']';
         const put = h('section', {class: 'grw-pl-card grw-themes-put'});
         put.append(h('h3', null, 'Add it to your site'));
         // A floating badge goes on the site by its own button, and the shortcode is for one page only.
@@ -689,9 +689,14 @@ function rsgp_themes_page() {
         const copy = h('button', {type: 'button', class: floating ? 'button' : 'button button-primary'}, 'Copy');
         copy.onclick = () => {
             field.select();
-            (navigator.clipboard ? navigator.clipboard.writeText(sc) : Promise.reject()).catch(() => document.execCommand('copy'));
-            copy.textContent = 'Copied';
-            setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+            // "Copied" only once something was copied: the fallback reports whether it worked.
+            (navigator.clipboard ? navigator.clipboard.writeText(sc).then(() => true) : Promise.reject())
+                .catch(() => { try { return document.execCommand('copy'); } catch (e) { return false; } })
+                .then(ok => {
+                    if (!ok) { field.select(); return W.toast('Could not copy. The shortcode is selected: copy it by hand.', 'error'); }
+                    copy.textContent = 'Copied';
+                    setTimeout(() => { copy.textContent = 'Copy'; }, 2000);
+                });
         };
         const line = h('div', {class: 'grw-themes-sc-row'});
         line.append(field, copy);
@@ -719,7 +724,7 @@ function rsgp_themes_page() {
             make.onclick = () => {
                 make.disabled = true;
                 W.post('grw_theme_page', {post_id: state.feedId}, res => {
-                    if (res.status !== 'success') { make.disabled = false; return W.toast(W.errorOf(res) || 'Could not create the page.', 'error'); }
+                    if (res.status !== 'success' || !res.result) { make.disabled = false; return W.toast(W.errorOf(res) || 'Could not create the page.', 'error'); }
                     state.page = res.result;
                     ready(res.result);
                     W.toast(res.result.live ? 'This widget is already on a page.' : 'The draft page is ready.');
