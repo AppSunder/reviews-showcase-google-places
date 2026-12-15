@@ -538,7 +538,7 @@ function rsgp_steps(root, cfg) {
                 post('grw_place_autocomplete', {input: v}, res => {
                     if (mine !== seq) return;
                     // Remembered only once it worked, so the same words can be tried again after a failure.
-                    if (res && !res.error_message && !errorOf(res)) last = v;
+                    last = res && !res.error_message && !errorOf(res) ? v : '';
                     list.innerHTML = '';
                     searchNote(host, res && (res.error_message || errorOf(res)));
                     const preds = (res && res.predictions) || [];
