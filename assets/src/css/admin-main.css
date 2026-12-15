@@ -2050,6 +2050,22 @@
     margin-right: 12px;
 }
 
+.grw-themes-darknote {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0 0 10px;
+    padding: 8px 12px;
+    border-left: 4px solid #dba617;
+    background: #fff8e5;
+    color: #1d2327;
+}
+
+.grw-themes-darknote[hidden] {
+    display: none;
+}
+
 .grw-themes-tools {
     display: inline-flex;
     flex-wrap: wrap;

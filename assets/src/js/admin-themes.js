@@ -288,11 +288,27 @@ function rsgp_themes_page() {
         const pageBg = h('div', {class: 'grw-themes-page-bg'});
         const pages = h('div', {class: 'grw-pl-seg', role: 'group', 'aria-label': 'Page background'});
         const custom = h('input', {type: 'color', class: 'grw-badge-color', list: 'grw-badge-colors', 'aria-label': 'Page background color', title: 'Your page color'});
-        const setPage = (c, b) => { stage.style.background = c; W.press(pages, b); };
+        // A widget with the light look on a dark page cannot be read: say so, and offer the dark look in one click.
+        const note = h('div', {class: 'grw-themes-darknote', hidden: true});
+        const useDark = h('button', {type: 'button', class: 'button button-small'}, 'Use the dark look');
+        note.append(h('span', null, 'This widget has the light look, so its text is hard to read on a dark page.'), useDark);
+        useDark.onclick = () => {
+            const l = [...ctx.side.querySelectorAll('.grw-pl-toggle')].find(t => /Dark site background/.test(t.textContent));
+            const c = l && l.querySelector('input');
+            if (c) { c.checked = true; c.dispatchEvent(new Event('change')); }
+        };
+        let pageColor = '#ffffff';
+        const hint = () => {
+            const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(pageColor);
+            const dim = m && (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) < 110;
+            note.hidden = !(dim && !o.dark_theme);
+        };
+        const setPage = (c, b) => { pageColor = c; stage.style.background = c; W.press(pages, b); hint(); };
         PAGES.forEach(([c, t]) => { const b = h('button', {type: 'button'}, esc(t)); b.onclick = () => { setPage(c, b); custom.value = c; }; pages.append(b); });
         custom.oninput = () => setPage(custom.value, null);
         pageBg.append(h('span', null, 'Page'), pages, custom);
         stage.closest('.grw-badge-cols').querySelector('.grw-badge-devices').before(pageBg);
+        stage.before(note);
         const pageFor = dark => { const i = dark ? 2 : 0; custom.value = PAGES[i][0]; setPage(PAGES[i][0], pages.children[i]); };
         pageFor(o.dark_theme);
         // Dark at once on what is drawn; the render that follows confirms it.
@@ -301,6 +317,7 @@ function rsgp_themes_page() {
             pageFor(v);
             const r = stage.querySelector('.wp-gr');
             if (r) r.classList.toggle('wp-dark', v);
+            hint();
         };
 
         let sync, hiddenList = [], refocus = null;

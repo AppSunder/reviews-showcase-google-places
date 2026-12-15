@@ -413,7 +413,9 @@
     align-self: stretch!important;
     width: 100%!important;
     max-width: 720px!important;
-    height: 100%!important;
+    height: auto!important;
+    max-height: 100vh!important;
+    max-height: 100dvh!important;
     padding: 16px!important;
     overflow-y: auto!important;
     overscroll-behavior: contain!important;
@@ -454,12 +456,14 @@
 }
 
 /*
- * lightbox.css keeps 80px of backdrop above and below; the reviews panel runs edge to edge.
- * Matched through the content so the shared lightbox goes back to its centred window as soon
- * as another consumer -- a review photo, the connect wizard -- takes it over.
+ * lightbox.css keeps 80px of backdrop above and below; the reviews panel may use the full height, and is only as tall as its
+ * reviews, so a few of them do not stand in a screen of empty white. Matched through the content so the shared lightbox goes back
+ * to its centred window as soon as another consumer -- a review photo, the connect wizard -- takes it over.
  */
-.rpi-lightbox-inner:has(.grw-popup) {
-    height: 100%!important;
+.rpi-lightbox-inner:has(.grw-popup),
+.rpi-lightbox-inner:has(.grw-popup) .rpi-lightbox-xxx,
+.rpi-lightbox-inner:has(.grw-popup) .rpi-lightbox-content {
+    height: auto!important;
     max-height: 100%!important;
 }
 
