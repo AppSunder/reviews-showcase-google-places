@@ -164,6 +164,22 @@ class Settings_Save {
             $notice_code = 'settings_revupd_cron_' . $revupd_cron;
         }
 
+        if (isset($_POST['remove_reviewer'])) {
+            $who = isset($_POST['reviewer']) ? trim(sanitize_text_field(wp_unslash($_POST['reviewer']))) : '';
+            $privacy = new Privacy(new \RSGP\Includes\Core\Google_Dao(new \RSGP\Includes\Core\Connect_Helper()));
+            $rows = $who === '' ? array() : $privacy->find(array('names' => array($who), 'urls' => array($who)));
+            if (!$rows) {
+                $message = $who === '' ? 'Type the reviewer\'s name or the link to their Google profile.' : 'No stored review matches that name or link exactly.';
+                update_option('rsgp_notice_type', 'error');
+            } else {
+                $res = $privacy->remove($rows);
+                $message = 'Removed ' . $res['removed'] . ' review' . ($res['removed'] === 1 ? '' : 's') . ' by that reviewer, with their photos.' . ($res['failed'] ? ' ' . $res['failed'] . ' could not be removed; try again.' : '');
+                update_option('rsgp_notice_type', $res['failed'] ? 'error' : 'success');
+            }
+            update_option('rsgp_notice_msg', $message);
+            $notice_code = 'custom_msg';
+        }
+
         if (isset($_POST['remove_data'])) {
             $remove_data = $_POST['remove_data'] == 'Enable' ? '1' : '0';
             update_option(Uninstaller::FLAG, $remove_data);
@@ -198,7 +214,7 @@ class Settings_Save {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
             'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
-            'remove_data' => 'remove_data'
+            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {

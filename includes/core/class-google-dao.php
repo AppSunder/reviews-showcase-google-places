@@ -335,20 +335,66 @@ class Google_Dao {
         return $wpdb->delete($wpdb->prefix . Database::BUSINESS_TABLE, array("id" => $db_place_id)) !== false;
     }
 
+    // Reviews by their rows (id, review_id, profile_photo_url, images): the files, then the texts, then the rows. Returns how many rows
+    // went; a failed step leaves the rows in place so the same call can be made again.
+    public function delete_reviews($rows) {
+        global $wpdb;
+
+        $rows = array_values((array) $rows);
+        if (!$rows) {
+            return 0;
+        }
+        $ids  = array_map('intval', wp_list_pluck($rows, 'id'));
+        $urls = array();
+        foreach ($rows as $row) {
+            $urls[] = $row->profile_photo_url;
+            $urls   = array_merge($urls, explode(';', (string) $row->images));
+        }
+        // A file that is still there keeps its rows, so the removal can be run again.
+        if (!$this->delete_local_files($urls)) {
+            return 0;
+        }
+
+        $review_ids = array_values(array_unique(array_filter(array_map('strval', wp_list_pluck($rows, 'review_id')))));
+        if ($review_ids) {
+            $text_done = $wpdb->query($wpdb->prepare(
+                "DELETE FROM " . $wpdb->prefix . Database::TEXT_TABLE . " WHERE review_id IN (" . implode(',', array_fill(0, count($review_ids), '%s')) . ")",
+                $review_ids
+            ));
+            if ($text_done === false) {
+                return 0;
+            }
+        }
+        $done = $wpdb->query($wpdb->prepare(
+            "DELETE FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN (" . implode(',', array_fill(0, count($ids), '%d')) . ")",
+            $ids
+        ));
+        return $done === false ? 0 : (int) $done;
+    }
+
     // Images saved by Connect_Helper::upload_image live in uploads and are named after the place, so nothing else refers to them.
+    // Whether none of them is left.
     private function delete_local_files($urls) {
         $upload_dir = wp_upload_dir(null, false);
         $base_url = trailingslashit($upload_dir['baseurl']);
         $base_dir = trailingslashit($upload_dir['basedir']);
+        $left = false;
         foreach (array_unique(array_filter($urls)) as $url) {
-            if (strpos($url, $base_url) !== 0) {
+            // The same uploads folder whether the site was http or https when the file was saved.
+            $same = preg_replace('#^https?:#i', '', $url);
+            $base = preg_replace('#^https?:#i', '', $base_url);
+            if (strpos($same, $base) !== 0) {
                 continue;
             }
-            $path = $base_dir . str_replace('..', '', substr($url, strlen($base_url)));
+            $path = $base_dir . str_replace('..', '', substr($same, strlen($base)));
             if (is_file($path)) {
                 wp_delete_file($path);
+                // wp_delete_file has no result on older WordPress: look.
+                clearstatcache(true, $path);
+                $left = $left || is_file($path);
             }
         }
+        return !$left;
     }
 
     public function get_place_photo($place, $local_img) {
