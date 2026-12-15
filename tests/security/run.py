@@ -84,6 +84,7 @@ def endpoints(ids):
         ajax('grw_badge_save', [('pids[]', PID)], changes=True),
         ('grw_settings_save', '/wp-admin/admin-post.php?action=grw_settings_save', [('save', 'Save'), ('rsgp_freq_revs_upd', 'weekly')],
             'grw-form_nonce_save', 'grw-wpnonce_save', admin, True),
+        ('rsgp_dismiss_health', '/wp-admin/admin-post.php?action=rsgp_dismiss_health&print=abc123', [], '_wpnonce', 'rsgp_dismiss_health', admin, False),
         # Last: it removes the place the others work on.
         ajax('grw_delete_place', [('id', str(ids['place']))], changes=True),
     ]

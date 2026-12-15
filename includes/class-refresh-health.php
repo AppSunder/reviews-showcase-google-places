@@ -29,7 +29,8 @@ class Refresh_Health {
 
     private static function state() {
         $state = get_option(self::OPTION);
-        return is_array($state) ? array_merge(array('run' => 0, 'ok' => 0, 'fails' => 0, 'error' => '', 'next' => 0), $state) : array('run' => 0, 'ok' => 0, 'fails' => 0, 'error' => '', 'next' => 0);
+        $base  = array('run' => 0, 'ok' => 0, 'fails' => 0, 'error' => '', 'next' => 0, 'mailed' => '');
+        return is_array($state) ? array_merge($base, $state) : $base;
     }
 
     // After one run of the schedule: $ok places refreshed, $failed not, $error what Google said about the last one that failed.
@@ -53,6 +54,51 @@ class Refresh_Health {
             wp_schedule_single_event($state['next'], 'rsgp_revupd_schedule');
         }
         update_option(self::OPTION, $state, false);
+        self::notify();
+    }
+
+    // The first thing wrong, by its cause and not by its wording: the headline counts the failed tries, which must not look like a new
+    // problem to the email or to a dismissed notice.
+    public static function fingerprint($problems) {
+        return $problems ? md5($problems[0][2]) : '';
+    }
+
+    // Email the administrator once per problem. Runs after each scheduled refresh; a problem that is still the same next time is
+    // not sent again, and a clean run forgets it so the next failure is told again.
+    public static function notify() {
+        $problems = self::problems();
+        $state    = self::state();
+        $print    = self::fingerprint($problems);
+        if ($state['mailed'] === $print) {
+            return;
+        }
+        if (!$problems) {
+            $state['mailed'] = '';
+            update_option(self::OPTION, $state, false);
+            return;
+        }
+        $to = apply_filters('rsgp_health_email_to', get_option('admin_email'));
+        if (!$to) {
+            return;
+        }
+        $site = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
+        $body = "The Google reviews on " . home_url('/') . " need attention.\n\n";
+        foreach ($problems as $p) {
+            $body .= $p[0] . "\n" . $p[1] . "\n\n";
+        }
+        $body .= "Details: " . admin_url('admin.php?page=grw-settings&grw_tab=google') . "\n\n";
+        $body .= "The reviews already saved keep showing to your visitors. You get this email once for each problem, and again if a different one appears later.";
+        // Remembered only once it went out, so a mail server that was down gets another try on the next run.
+        if (wp_mail($to, '[' . $site . '] Google reviews need attention', $body)) {
+            $state['mailed'] = $print;
+            update_option(self::OPTION, $state, false);
+        }
+    }
+
+    // True while a refresh is failing, as opposed to merely late.
+    public static function failing() {
+        $state = self::state();
+        return $state['fails'] > 0 || $state['error'] !== '';
     }
 
     // True while a failing key is being left alone.
@@ -116,7 +162,7 @@ class Refresh_Health {
         $enabled  = get_option('rsgp_revupd_cron') !== '0';
 
         if (!$key) {
-            $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.');
+            $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.', 'nokey');
             return $problems;
         }
 
@@ -127,27 +173,28 @@ class Refresh_Health {
                     ? 'Google did not accept the last ' . ($state['fails'] > 1 ? $state['fails'] . ' refreshes' : 'refresh') . ', so the reviews on your site are getting older.'
                     : 'The last refresh worked for some places but not all, so some reviews on your site are getting older.',
                 $why[1],
+                ($state['fails'] > 0 ? 'fail:' : 'partial:') . $why[0],
             );
         } elseif ($error = get_option('rsgp_google_api_error')) {
             $why = self::explain($error);
-            $problems[] = array('Google rejected the key when it was last used.', $why[1]);
+            $problems[] = array('Google rejected the key when it was last used.', $why[1], 'rejected:' . $why[0]);
         }
 
         if (!$enabled) {
-            $problems[] = array('The automatic refresh is switched off.', 'Reviews are only updated when you connect a place by hand. Switch it on under Settings, Advance.');
+            $problems[] = array('The automatic refresh is switched off.', 'Reviews are only updated when you connect a place by hand. Switch it on under Settings, Advance.', 'off');
         } else {
             $next = wp_next_scheduled('rsgp_revupd_schedule');
             if (!$next) {
-                $problems[] = array('The refresh is not scheduled.', 'Deactivate and activate the plugin to schedule it again.');
+                $problems[] = array('The refresh is not scheduled.', 'Deactivate and activate the plugin to schedule it again.', 'unscheduled');
             } elseif ($next < time() - 6 * HOUR_IN_SECONDS) {
-                $problems[] = array('The refresh is overdue, so WordPress is not running its scheduled tasks.', defined('DISABLE_WP_CRON') && DISABLE_WP_CRON ? 'WP-Cron is switched off in wp-config.php, so a real cron job must call wp-cron.php regularly. Ask your host.' : 'Visit the site, or ask your host to check that WordPress scheduled tasks can run.');
+                $problems[] = array('The refresh is overdue, so WordPress is not running its scheduled tasks.', defined('DISABLE_WP_CRON') && DISABLE_WP_CRON ? 'WP-Cron is switched off in wp-config.php, so a real cron job must call wp-cron.php regularly. Ask your host.' : 'Visit the site, or ask your host to check that WordPress scheduled tasks can run.', 'overdue');
             }
         }
 
         $stale = self::stale_places();
         if ($stale && empty($problems)) {
             $names = array_keys($stale);
-            $problems[] = array('Not refreshed on schedule: ' . implode(', ', array_slice($names, 0, 5)) . (count($names) > 5 ? ' and ' . (count($names) - 5) . ' more' : '') . '.', 'The reviews shown are the last ones Google gave. They refresh with the next scheduled run.');
+            $problems[] = array('Not refreshed on schedule: ' . implode(', ', array_slice($names, 0, 5)) . (count($names) > 5 ? ' and ' . (count($names) - 5) . ' more' : '') . '.', 'The reviews shown are the last ones Google gave. They refresh with the next scheduled run.', 'stale');
         }
         return $problems;
     }
@@ -173,14 +220,57 @@ class Refresh_Health {
         echo '</div>';
     }
 
-    // A short notice on the plugin's own screens, whatever tab is open.
+    const DISMISSED = 'rsgp_health_dismissed';
+
+    // A short notice for administrators on every admin screen. On the plugin's own screens it stays; elsewhere it can be dismissed,
+    // until a different problem appears.
     public static function admin_notice() {
         if (!current_user_can('manage_options')) return;
-        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
-        if (!$screen || strpos((string) $screen->id, 'grw') === false) return;
         $problems = self::problems();
         if (!$problems) return;
-        echo '<div class="notice notice-error"><p><b>Reviews Showcase: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a></p></div>';
+        $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+        $own    = $screen && \RSGP\Includes\Admin\Admin_Menu::is_plugin_screen($screen->id);
+        $print  = self::fingerprint($problems);
+        if (!$own && get_user_meta(get_current_user_id(), self::DISMISSED, true) === $print) return;
+        echo '<div class="notice notice-error"><p><b>Reviews Showcase: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a>';
+        if (!$own) {
+            echo ' <a href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=rsgp_dismiss_health&print=' . $print), 'rsgp_dismiss_health')) . '">Dismiss</a>';
+        }
+        echo '</p></div>';
+    }
+
+    public static function dismiss() {
+        if (!current_user_can('manage_options')) wp_die('You do not have permission to do that.', '', array('response' => 403));
+        check_admin_referer('rsgp_dismiss_health');
+        $print = isset($_GET['print']) ? preg_replace('/[^a-f0-9]/', '', sanitize_text_field(wp_unslash($_GET['print']))) : '';
+        update_user_meta(get_current_user_id(), self::DISMISSED, $print);
+        wp_safe_redirect(wp_get_referer() ?: admin_url());
+        exit;
+    }
+
+    // The WordPress Site Health screen: its own line for the refresh.
+    public static function site_health_tests($tests) {
+        $tests['direct']['rsgp_refresh'] = array('label' => 'Google reviews refresh', 'test' => array(__CLASS__, 'site_health_test'));
+        return $tests;
+    }
+
+    public static function site_health_test() {
+        $problems = self::problems();
+        $result   = array(
+            'label'       => 'Google reviews are refreshing',
+            'status'      => 'good',
+            'badge'       => array('label' => 'Reviews', 'color' => 'blue'),
+            'description' => '<p>The scheduled refresh of the Google reviews is working.</p>',
+            'actions'     => '',
+            'test'        => 'rsgp_refresh',
+        );
+        if ($problems) {
+            $result['label']       = 'Google reviews are not refreshing';
+            $result['status']      = self::failing() ? 'critical' : 'recommended';
+            $result['description'] = '<p>' . esc_html($problems[0][0]) . '</p><p>' . esc_html($problems[0][1]) . '</p>';
+            $result['actions']     = '<p><a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Open the Google settings</a></p>';
+        }
+        return $result;
     }
 }
 

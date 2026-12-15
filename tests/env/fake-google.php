@@ -3,6 +3,9 @@
 // and refuses every other outbound request, so no test can reach the network. Which answers it gives is set by the option
 // rsgp_test_google. Never part of the shipped plugin.
 
+// No test sends a real email; the ones that look at emails collect them with their own pre_wp_mail filter.
+add_filter('pre_wp_mail', '__return_true');
+
 add_filter('pre_http_request', function ($pre, $args, $url) {
     $GLOBALS['rsgp_fake_calls'][] = array('url' => $url, 'referer' => isset($args['headers']['Referer']) ? $args['headers']['Referer'] : '');
 

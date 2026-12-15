@@ -351,6 +351,60 @@ test('the page holding a widget is found whatever attributes its shortcode carri
     foreach ($made as $id) wp_delete_post($id, true);
 });
 
+test('the administrator is emailed once about a failing refresh, and told again only about a new problem', function () {
+    $sent = array();
+    $collector = function ($pre, $atts) use (&$sent) { $sent[] = $atts; return true; };
+    add_filter('pre_wp_mail', $collector, 10, 2);
+    try {
+    connect();
+    widget();
+    delete_option(Refresh_Health::OPTION);
+    update_option('rsgp_test_google', 'timeout');
+    do_action('rsgp_revupd_schedule');
+    check(count($sent) === 1, 'a failing refresh sent ' . count($sent) . ' emails');
+    check(isset($sent[0]['to']) && $sent[0]['to'] === get_option('admin_email'), 'the email did not go to the administrator');
+    check(strpos($sent[0]['message'], 'getting older') !== false && strpos($sent[0]['message'], 'grw_tab=google') !== false, 'the email lacks the problem or the link');
+    Refresh_Health::notify();
+    check(count($sent) === 1, 'the same problem was emailed twice');
+    update_option('rsgp_test_google', 'normal');
+    connect();
+    do_action('rsgp_revupd_schedule');
+    check(count($sent) === 1 && !Refresh_Health::problems(), 'recovery sent an email or left a problem');
+    update_option('rsgp_test_google', 'timeout');
+    do_action('rsgp_revupd_schedule');
+    check(count($sent) === 2, 'a new failure after recovery was not emailed');
+    update_option('rsgp_test_google', 'normal');
+    connect();
+    } finally {
+        // Only this test's collector: the test environment's own mail blocker stays.
+        remove_filter('pre_wp_mail', $collector, 10);
+    }
+});
+
+test('the failing refresh shows on every admin screen until dismissed, and in Site Health', function () {
+    connect();
+    widget();
+    delete_option(Refresh_Health::OPTION);
+    wp_set_current_user(1);
+    $health = Refresh_Health::site_health_test();
+    check($health['status'] === 'good' && $health['test'] === 'rsgp_refresh', 'a healthy site is not good in Site Health: ' . $health['status']);
+    ob_start(); Refresh_Health::admin_notice(); check(ob_get_clean() === '', 'a healthy site shows a notice');
+    update_option('rsgp_test_google', 'timeout');
+    do_action('rsgp_revupd_schedule');
+    $health = Refresh_Health::site_health_test();
+    check($health['status'] === 'critical', 'a failing refresh is not critical in Site Health: ' . $health['status']);
+    check(isset(Refresh_Health::site_health_tests(array())['direct']['rsgp_refresh']), 'the Site Health test is not registered');
+    ob_start(); Refresh_Health::admin_notice(); $html = ob_get_clean();
+    check(strpos($html, 'Reviews Showcase:') !== false && strpos($html, 'rsgp_dismiss_health') !== false, 'the notice or its dismiss link is missing outside the plugin screens');
+    update_user_meta(1, Refresh_Health::DISMISSED, Refresh_Health::fingerprint(Refresh_Health::problems()));
+    ob_start(); Refresh_Health::admin_notice(); check(ob_get_clean() === '', 'a dismissed notice came back');
+    wp_set_current_user(0);
+    ob_start(); Refresh_Health::admin_notice(); check(ob_get_clean() === '', 'a visitor sees the notice');
+    delete_user_meta(1, Refresh_Health::DISMISSED);
+    update_option('rsgp_test_google', 'normal');
+    connect();
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

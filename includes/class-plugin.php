@@ -140,6 +140,8 @@ final class Plugin {
             $feed_serializer = new Feed_Serializer();
 
             add_action('admin_notices', array('RSGP\\Includes\\Refresh_Health', 'admin_notice'));
+            add_action('admin_post_rsgp_dismiss_health', array('RSGP\\Includes\\Refresh_Health', 'dismiss'));
+            add_filter('site_status_tests', array('RSGP\\Includes\\Refresh_Health', 'site_health_tests'));
 
             $admin_notice = new Admin_Notice();
             $admin_notice->register();
