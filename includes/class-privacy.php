@@ -89,11 +89,11 @@ class Privacy {
         $where = array();
         $args  = array();
         if ($names) {
-            $where[] = 'r.author_name IN (' . implode(',', array_fill(0, count($names), '%s')) . ')';
+            $where[] = 'BINARY r.author_name IN (' . implode(',', array_fill(0, count($names), 'BINARY %s')) . ')';
             $args    = array_merge($args, $names);
         }
         if ($urls) {
-            $where[] = 'r.author_url IN (' . implode(',', array_fill(0, count($urls), '%s')) . ')';
+            $where[] = 'BINARY r.author_url IN (' . implode(',', array_fill(0, count($urls), 'BINARY %s')) . ')';
             $args    = array_merge($args, $urls);
         }
         if (!$where) {
