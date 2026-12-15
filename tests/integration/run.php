@@ -329,6 +329,28 @@ test('async stylesheets keep a no-JavaScript fallback, and a block rendered earl
     check(wp_style_is('rsgp-public-main-css', 'registered'), 'styles were not registered on early render');
 });
 
+test('the page holding a widget is found whatever attributes its shortcode carries', function () {
+    $page_of = new ReflectionMethod(\RSGP\Includes\Plugin_Step_Page::class, 'page_of');
+    $page_of->setAccessible(true);
+    $made = array();
+    $make = function ($content) use (&$made) { return $made[] = wp_insert_post(array('post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'p' . wp_rand(), 'post_content' => $content)); };
+    $make('[rsgp_reviews id=90000225]');
+    check($page_of->invoke(null, 9000022) === null, 'id 9000022 matched a page that holds id 90000225');
+    $with_keyword = $make('[rsgp_reviews id=9000022 keyword="blocked drain, sewer"]');
+    $found = $page_of->invoke(null, 9000022);
+    check($found && $found['title'] === get_the_title($with_keyword), 'a shortcode with a keyword was not found');
+    $quoted = $make('[rsgp_reviews keyword="x" id="9000023"]');
+    $found = $page_of->invoke(null, 9000023);
+    check($found && $found['title'] === get_the_title($quoted), 'a quoted id was not found');
+    $make('[rsgp_reviews data-id=9000024 keyword="x id=9000024" id=90000225]');
+    check($page_of->invoke(null, 9000024) === null, 'an id inside another attribute was taken for the id');
+    $block = $make('<!-- wp:reviews-showcase-google-places/reviews {"id":"9000025"} /-->');
+    $found = $page_of->invoke(null, 9000025);
+    check($found && $found['title'] === get_the_title($block), 'the current block was not found');
+    // The pages are the integration run's own; the security run shares this database and must not find them.
+    foreach ($made as $id) wp_delete_post($id, true);
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

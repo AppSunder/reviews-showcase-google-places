@@ -105,15 +105,41 @@ abstract class Plugin_Step_Page {
 
     // The page holding the widget (its block or shortcode), a live one first: title, links and whether it is live; null when there is none.
     // The block is matched up to its id: the editor appends its own attributes (className, lock, metadata) after it.
+    // Whether a shortcode of ours in $content has this id, read the way WordPress reads it (not an id= inside another attribute).
+    private static function shortcode_has_id($content, $id) {
+        if (!preg_match_all('/' . get_shortcode_regex(array('rsgp_reviews', 'grw')) . '/', $content, $found, PREG_SET_ORDER)) {
+            return false;
+        }
+        foreach ($found as $m) {
+            $atts = shortcode_parse_atts($m[3]);
+            if (is_array($atts) && isset($atts['id']) && (int) $atts['id'] === (int) $id && (string) (int) $atts['id'] === trim((string) $atts['id'])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     protected static function page_of($feed_id) {
         global $wpdb;
+        $id = (int) $feed_id;
+        // The shortcode may carry other attributes and quoted values ([rsgp_reviews id="22" keyword="drain"]), so the query only
+        // narrows to pages with the block or a tag, and the exact id is checked below.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finds the page holding a widget's block or shortcode, admin only and rare
-        $page = $wpdb->get_row($wpdb->prepare(
-            "SELECT ID, post_status, post_title FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC LIMIT 1",
-            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews id=' . (int) $feed_id . ']') . '%',
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT ID, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC",
+            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews') . '%',
             // Pages saved before the rename hold the old block name and the old tag.
-            '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . (int) $feed_id . '"') . '%', '%' . $wpdb->esc_like('[grw id=' . (int) $feed_id . ']') . '%'
+            '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[grw ') . '%'
         ));
+        $page = null;
+        foreach ((array) $rows as $row) {
+            $has_block = strpos($row->post_content, 'wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') !== false
+                || strpos($row->post_content, 'wp:widget-google-reviews/reviews {"id":"' . $id . '"') !== false;
+            if ($has_block || self::shortcode_has_id($row->post_content, $id)) {
+                $page = $row;
+                break;
+            }
+        }
         if (!$page) return null;
         $live = in_array($page->post_status, array('publish', 'private'), true);
         return array(

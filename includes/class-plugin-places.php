@@ -31,8 +31,16 @@ class Plugin_Places {
         }
     }
 
-    public function fetch_pairs($place) {
-        $local_img = Place_Settings::local_img($place, function() use ($place) { return $this->dao->has_local_images($place->id); });
+    public function fetch_pairs($place, $widgets = null) {
+        // The default follows the order the refresh uses: the widgets' own flags first, then whether images are already stored.
+        $local_img = Place_Settings::local_img($place, function() use ($place, $widgets) {
+            $flags = array();
+            $conns = $widgets === null ? Core::place_connections() : $widgets;
+            foreach (isset($conns[$place->place_id]['conns']) ? $conns[$place->place_id]['conns'] : array() as $conn) {
+                if (isset($conn->local_img)) $flags[] = Place_Settings::on($conn->local_img);
+            }
+            return $flags ? in_array(true, $flags, true) : $this->dao->has_local_images($place->id);
+        });
         return array(array('lang' => $this->dao->place_lang($place), 'local_img' => $local_img));
     }
 
@@ -114,7 +122,7 @@ class Plugin_Places {
                     $create_url = add_query_arg('grw_place_id', rawurlencode($place->place_id), $widget_url);
                     // The form opens on what the place does today, so its first Save changes nothing by itself.
                     $refresh = Place_Settings::refresh($place, isset($widgets[$place->place_id]) ? $widgets[$place->place_id]['conns'] : array());
-                    $pair = $this->fetch_pairs($place)[0];
+                    $pair = $this->fetch_pairs($place, $widgets)[0];
                     $custom_photo = empty($place->custom_photo) ? '' : $place->custom_photo;
                     ?>
                     <tr data-id="<?php echo esc_attr($place->id); ?>" data-pid="<?php echo esc_attr($place->place_id); ?>" data-url="<?php echo esc_attr((string) $place->map_url); ?>" data-conns="<?php echo esc_attr(wp_json_encode(array($pair))); ?>" data-name="<?php echo esc_attr($place->name); ?>" data-reviews="<?php echo esc_attr(number_format_i18n((int) $place->db_review_count)); ?>">

@@ -57,6 +57,18 @@ jQuery(document).ready(function($) {
                 data     : data,
                 success  : function(res) {
 
+                    // No business with a rating left (the last one was deleted, a widget kept): settle the page rather than throw.
+                    if (!res || !res.places || !res.places.length) {
+                        $rating.html('<div class="wp-google-powered">No reviews to show yet.</div>');
+                        $reviews.html('');
+                        $('#grw-overview-stats').html('');
+                        if (chart) {
+                            chart.destroy();
+                            chart = null;
+                        }
+                        return;
+                    }
+
                     var place = res.places.length > 1 ? res.places.find(x => x.id == pid) : res.places[0];
 
                     /*
