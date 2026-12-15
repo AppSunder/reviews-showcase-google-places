@@ -341,6 +341,11 @@ test('the page holding a widget is found whatever attributes its shortcode carri
     $quoted = $make('[rsgp_reviews keyword="x" id="23"]');
     $found = $page_of->invoke(null, 23);
     check($found && $found['title'] === get_the_title($quoted), 'a quoted id was not found');
+    $make('[rsgp_reviews data-id=24 keyword="x id=24" id=225]');
+    check($page_of->invoke(null, 24) === null, 'an id inside another attribute was taken for the id');
+    $block = $make('<!-- wp:reviews-showcase-google-places/reviews {"id":"25"} /-->');
+    $found = $page_of->invoke(null, 25);
+    check($found && $found['title'] === get_the_title($block), 'the current block was not found');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
