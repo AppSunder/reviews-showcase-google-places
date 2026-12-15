@@ -170,6 +170,7 @@ function rsgp_steps(root, cfg) {
         const to = e.state && e.state.step || parseInt(new URLSearchParams(location.search).get('step'), 10) || 1;
         // Forward onto Publish is held to the same rule as the step indicator: only a widget that is as saved.
         const held = to === 3 && state.feedId && !state.saving && (blocked() || unsaved());
+        if (held && to !== state.step) { const why = blocked(); if (why) warn(why); else toast('The ' + val('noun') + ' is not saved yet.', 'error', {label: 'Save', onClick: () => saveChanges()}); }
         if (to !== state.step && reached(to) && !held) go(to, true);
         else history.replaceState({step: state.step}, '', urlFor(state.step));
     });
