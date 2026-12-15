@@ -188,7 +188,7 @@ final class Plugin {
         if (!$network_wide && !(defined('WP_CLI') && WP_CLI)) add_option('rsgp_do_activation', true);
 
         $activator = new Activator(new Database());
-        $activator->activate();
+        $activator->activate(is_multisite() && $network_wide);
     }
 
     public function deactivate() {

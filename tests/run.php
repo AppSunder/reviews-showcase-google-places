@@ -482,6 +482,14 @@ test('the original plugin is found by its header as well as its folder, and prot
     check(RSGP\Includes\Migration::original_installed() === true, 'a renamed copy of the original was not found by its header');
 });
 
+test('the all-sites scope is checked against the network, not a flag', function () {
+    $src = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-activator.php');
+    check(strpos($src, 'is_plugin_active_for_network') !== false && strpos($src, "'network_id' => get_current_network_id()") !== false, 'the all-sites scope must follow network activation and this network only');
+    check(strpos($src, 'FROM $wpdb->blogs') === false, 'the activator still lists every site of every network');
+    $save = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-settings-save.php');
+    check(strpos($save, '!is_super_admin()') !== false && strpos($save, 'install_multisite') !== false, 'a site administrator can still ask for the all-sites scope');
+});
+
 test('an active original plugin always counts as installed', function () {
     if (!defined('GRW_VERSION')) define('GRW_VERSION', '7.2');
     check(RSGP\Includes\Migration::original_installed() === true, 'the active original was not noticed');

@@ -102,9 +102,17 @@ class Settings_Save {
         }
 
         // The tables are shared with the original plugin, so while it is installed they must not be dropped.
-        $shared = Migration::original_installed() && (isset($_POST['install']) || isset($_POST['reset_all']));
+        $erasing = isset($_POST['install']) || isset($_POST['reset_all']);
+        $refusal = '';
+        if ($erasing && Migration::original_installed()) {
+            $refusal = 'Nothing was erased: the original Google Reviews plugin is installed and uses the same tables. Delete the original plugin first if you want to erase the data.';
+        } elseif ($erasing && !is_super_admin() && (!empty($_POST['install_multisite']) || !empty($_POST['reset_all_multisite']))) {
+            // "For all sites" reaches every site of the network, so only a network administrator may ask for it.
+            $refusal = 'Only a network administrator can erase the data of all sites.';
+        }
+        $shared = $refusal !== '';
         if ($shared) {
-            update_option('rsgp_notice_msg', 'Nothing was erased: the original Google Reviews plugin is installed and uses the same tables. Delete the original plugin first if you want to erase the data.');
+            update_option('rsgp_notice_msg', $refusal);
             update_option('rsgp_notice_type', 'error');
             $notice_code = 'custom_msg';
         }
