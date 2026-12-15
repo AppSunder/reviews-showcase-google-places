@@ -43,7 +43,10 @@ class Google_Connect {
                     die();
                 }
 
-                $hide = $review->hide == '' ? 'y' : '';
+                // The caller says which state it wants ('y' hidden, 'n' shown), so a stale page cannot flip a review the wrong way;
+                // without it the stored state is reversed, as before.
+                $want = isset($_POST['hide']) ? sanitize_key(wp_unslash($_POST['hide'])) : '';
+                $hide = $want === 'y' ? 'y' : ($want === 'n' ? '' : ($review->hide == '' ? 'y' : ''));
                 if ($wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id)) === false) {
                     $response = array('error' => __('Unable to update review.', 'reviews-showcase-google-places'));
                 } else {
