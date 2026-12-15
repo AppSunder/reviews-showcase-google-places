@@ -451,6 +451,7 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     $rows = $privacy->find(array('names' => array($alex->author_url), 'urls' => array($alex->author_url)));
     check(count($rows) >= 1 && $rows[0]->author_name === 'Alex Example', 'a profile link did not find the reviewer');
     check($privacy->find(array('names' => array('Alex'), 'urls' => array('Alex'))) === array(), 'a part of a name matched');
+    check($privacy->find(array('names' => array('alex example'), 'urls' => array())) === array(), 'a name in other letter case matched');
     $gone = $privacy->remove($rows);
     check($gone['removed'] === count($rows) && $gone['failed'] === 0, 'the removal reported ' . wp_json_encode($gone));
     check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE author_name = 'Alex Example'") === 0, 'the removed reviewer is still stored');
