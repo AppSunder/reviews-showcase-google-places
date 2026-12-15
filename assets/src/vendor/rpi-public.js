@@ -1202,9 +1202,9 @@ rpi.Lightbox = function(contentEl) {
                 lightbox.style.backdropFilter = '';
             }
             if (rpi.dialogKeys && !wrap._rpiKeys) {
-                const byKeys = rpi.keyFocus();
                 wrap._rpiKeys = rpi.dialogKeys(wrap, hide);
-                if (byKeys) wrap.querySelector('.rpi-x').focus({preventScroll: true});
+                // Focus moves in whether it opened by key or by pointer: Tab must not carry on through the page behind the dialog.
+                wrap.querySelector('.rpi-x').focus({preventScroll: true});
             }
         },
 
@@ -2026,6 +2026,8 @@ rpi.Badge.Live = {
 
     // Who rated what, newest first; only 4-5 stars. One small star next to the number, not five.
     rated(opts) {
+        // These facts name the reviewer, so they go when the editor hides review authors.
+        if (opts.badge_author_hide) return [];
         const recent = (this.live(opts).recent || []).filter(r => Number(r.r) >= 4);
         return recent.map(r => this.esc(rpi.Utils.__('%1 left %2 review', opts.trans))
             .replace('%1', '<b>' + this.esc(this.shortName(r.a)) + '</b>')

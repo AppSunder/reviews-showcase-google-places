@@ -542,8 +542,10 @@ function rsgp_s2dmy(s) {
 
 const RSGP_TOAST = rpi.Toast({timeout: 25});
 
+// Escaped: the toasts take HTML, and this text can come from Google's own error answer.
 function rsgp_get_error(res) {
-    return res?.result?.error_message?.message || res?.result?.error_message || null;
+    const e = res?.result?.error_message?.message || res?.result?.error_message || null;
+    return e === null ? null : rsgp_esc(e);
 }
 
 // Places page: a place's settings (photo, auto-update, local images) in a modal over the list. The script loads in the head.

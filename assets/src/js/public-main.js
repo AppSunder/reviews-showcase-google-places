@@ -46,8 +46,9 @@ function rsgp_popup_open(rootEl, popupEl) {
     const wrap = popupEl.closest('.rpi-lightbox-wrap');
     if (!wrap.grwWheel) {
         wrap.grwWheel = true;
-        wrap.addEventListener('wheel', function(e) { if (!e.target.closest('.grw-popup')) e.preventDefault(); }, {passive: false});
-        ['wheel', 'pointerdown', 'keydown'].forEach(ev => wrap.addEventListener(ev, function() { wrap.grwFollow = false; }, {passive: true}));
+        wrap.addEventListener('wheel', function(e) { if (!e.target.closest('.grw-popup, .rpi-lightbox-review')) e.preventDefault(); }, {passive: false});
+        // The visitor taking control ends the glide that opening started (each opening has its own state, see rsgp_popup_focus).
+        ['wheel', 'pointerdown', 'keydown'].forEach(ev => wrap.addEventListener(ev, function() { if (wrap.grwFollow) wrap.grwFollow.on = false; }, {passive: true}));
     }
     rsgp_popup_focus(rootEl, popupEl);
     return false;
@@ -71,13 +72,14 @@ function rsgp_popup_focus(rootEl, popupEl, phrase) {
     popupEl.querySelectorAll('mark.grw-review-mark').forEach(function(m) { m.outerHTML = m.innerHTML; });
     if (hit) {
         if (text) rsgp_popup_mark(hit.querySelector('.wp-google-text') || hit, text);
+        const follow = wrap.grwFollow = {on: true};
         const go = function() { popupEl.scrollTo({top: popupEl.scrollTop + hit.getBoundingClientRect().top - popupEl.getBoundingClientRect().top - 16, behavior: 'smooth'}); };
         // Glides from where it was closed after a beat, so the move to the review reads as a move.
-        wrap.grwFollow = true;
         setTimeout(function() {
+            if (!follow.on) return;
             go();
             // Avatars above the review arrive after the first scroll and push it down; follow them until the visitor scrolls.
-            popupEl.querySelectorAll('img').forEach(function(img) { if (!img.complete) img.addEventListener('load', function() { if (wrap.grwFollow) go(); }, {once: true}); });
+            popupEl.querySelectorAll('img').forEach(function(img) { if (!img.complete) img.addEventListener('load', function() { if (follow.on) go(); }, {once: true}); });
             hit.classList.add('grw-review-hl');
             setTimeout(function() { hit.classList.remove('grw-review-hl'); }, 2500);
         }, 500);
@@ -124,6 +126,8 @@ function rsgp_badge_popup(rootEl, src, common) {
                     if (!list) return Promise.reject();
                     el.innerHTML = list.innerHTML;
                     for (const tm of el.getElementsByClassName('wp-google-time')) common.setTime(tm);
+                    // The thumbnails arrived after the badge was set up, so they get their click handlers now.
+                    try { rpi.Media(el, {}, {root: 'wp-gr', card: 'wp-google-review'}).init(); } catch (e) { /* the reviews still read without the viewer */ }
                     if (onScreen(el)) rsgp_popup_focus(rootEl, el, phrase);
                 })
                 .catch(() => {
@@ -246,6 +250,8 @@ function rsgp_init(el, layout) {
                 open();
             };
             headerEls[i].onkeydown = function(e) {
+                // A link inside the header (the business profile) keeps its own Enter, as it keeps its click.
+                if (e.target.closest('a')) return;
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     open();
