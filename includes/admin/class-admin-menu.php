@@ -69,7 +69,7 @@ class Admin_Menu {
 
     // Screen ids are toplevel_page_grw, google-reviews_page_grw-*, edit-rsgp_feed, rsgp_feed.
     public static function is_plugin_screen($screen_id) {
-        return (bool) preg_match('/(^|[_-])grw([_-]|$)/', (string) $screen_id);
+        return (bool) preg_match('/(^|[_-])grw([_-]|$)/', (string) $screen_id) || in_array($screen_id, array('edit-rsgp_feed', 'rsgp_feed'), true);
     }
 
     public function add_subpages() {
