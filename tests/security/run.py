@@ -120,7 +120,7 @@ def test_who_may_call_what(clients):
         for who in may:
             before = state(admin)['hash']
             status, body = clients[who].request(path, data + [(field, clients[who].nonce(action))])
-            worked = status == 302 if 'admin-post' in path else not refused(status, body)
+            worked = status == 302 if 'admin-post' in path else (status < 500 and not refused(status, body))
             check(worked, '%s: the control call by %s did not work (%s %s)' % (name, who, status, body[:200]))
             if changes:
                 check(state(admin)['hash'] != before, '%s: the control call changed nothing, so the refusals prove nothing (answer: %s)' % (name, body[:300]))
