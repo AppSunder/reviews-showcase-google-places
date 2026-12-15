@@ -1171,7 +1171,9 @@ rpi.CardEditor = (function () {
         // Pointer drag (mouse and touch).
         // Listens on the document: moving the row in the DOM releases any pointer capture on its handle.
         function drag(row, ev) {
-            if (ev.button !== 0 || isSpare(row)) return;
+            // One drag at a time: a second finger on another row must not rebuild the list under the first.
+            if (ev.button !== 0 || isSpare(row) || list._dragging) return;
+            list._dragging = true;
             ev.preventDefault();
             // The row leaves its line when its group first moves: a press that lets go in place, or jitters, keeps its memories.
             let left = false;
@@ -1195,6 +1197,7 @@ rpi.CardEditor = (function () {
             };
             const onUp = e => {
                 if (e && !mine(e)) return;
+                list._dragging = false;
                 document.removeEventListener('pointermove', onMove);
                 document.removeEventListener('pointerup', onUp);
                 document.removeEventListener('pointercancel', onUp);

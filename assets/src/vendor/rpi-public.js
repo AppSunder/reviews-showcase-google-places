@@ -1093,6 +1093,8 @@ rpi.focusOnce = function(el) {
 
 rpi.dialogKeys = function(el, close) {
     const back = rpi.keyFocus();
+    // Where focus was when the dialog opened, also after a pointer open: it goes back there on close, without a focus ring.
+    const opener = document.activeElement;
     const onKey = e => {
         if (e.key === 'Escape') return close();
         if (e.key !== 'Tab' || !el.contains(document.activeElement)) return;
@@ -1108,6 +1110,7 @@ rpi.dialogKeys = function(el, close) {
     return () => {
         document.removeEventListener('keydown', onKey);
         if (back && back.isConnected) back.focus({preventScroll: true});
+        else if (opener && opener !== document.body && opener.isConnected) rpi.focusOnce(opener);
     };
 };
 ;

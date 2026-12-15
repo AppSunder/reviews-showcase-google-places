@@ -126,8 +126,6 @@ function rsgp_badge_popup(rootEl, src, common) {
                     if (!list) return Promise.reject();
                     el.innerHTML = list.innerHTML;
                     for (const tm of el.getElementsByClassName('wp-google-time')) common.setTime(tm);
-                    // The thumbnails arrived after the badge was set up, so they get their click handlers now.
-                    try { rpi.Media(el, {}, {root: 'wp-gr', card: 'wp-google-review'}).init(); } catch (e) { /* the reviews still read without the viewer */ }
                     if (onScreen(el)) rsgp_popup_focus(rootEl, el, phrase);
                 })
                 .catch(() => {
