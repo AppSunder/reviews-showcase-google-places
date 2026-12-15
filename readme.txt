@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.2.0
+Stable tag: 1.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,20 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.2.1 =
+* Fixed: Start over and Erase all data no longer drop the original plugin's tables while the original is installed (it uses the same table names). The original is also recognised when its folder was renamed.
+* Fixed: "For all sites" on Start over and Erase all data needs a network administrator, only applies while the plugin is network activated, and only reaches the sites of the current network.
+* Fixed: removing the plugin with "remove all data" on now deletes the downloaded review photos too.
+* Fixed: the widget editor warns when a light widget is previewed on a dark page, with a one click switch to the dark look.
+* Fixed: the reviews popup is only as tall as its reviews instead of a full screen of empty white.
+* Fixed: widgets and pages: every widget is listed in the block and widget pickers, the keyword filter of a badge shortcode also applies to its popup, a feed title keeps its backslashes, a widget chosen by id wins over an old place id, and "See All Reviews" only shows when there is a place to link to.
+* Fixed: caches: cached pages are cleared after a manual connect, a changed business photo, a deleted place and a hidden review, and the stored Maps link updates on refresh.
+* Fixed: the refresh job removes every pending event when the plugin is deactivated, and clears a partial-run error once the connection works again.
+* Fixed: admin screens: the Overview chart counts calendar months and ignores a slow earlier request, hiding a review reports a failed update, deleting a place checks each step, the widget editor no longer loses a change made while a save is running, and Settings forms carry their security token.
+* Fixed: public pages: the lightbox returns focus to where it opened from, the popup stops scrolling to the matched review as soon as a visitor scrolls, an error from Google is escaped before it is shown, and the activation redirect no longer goes to the wrong user.
+* Fixed: a second site on a network no longer fails with a redeclared function, and Create Widget only shows to users who can open it.
+* Changed: more automated tests and stricter checks on the shipped files.
 
 = 1.2.0 =
 * Added: a health report on Settings, Google and a notice on the plugin's screens. It explains why Google refused a refresh (billing, a restricted key, quota, an invalid key, a network problem) and what to do next.
