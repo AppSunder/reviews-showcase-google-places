@@ -423,7 +423,7 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     $out = $privacy->export('privacy9000@example.com');
     check(count($out['data']) === 1 && $out['done'] === true, 'the account name found ' . count($out['data']) . ' reviews');
     $flat = wp_json_encode($out['data']);
-    check(strpos($flat, 'Sam Sample') !== false && strpos($flat, 'short wait') !== false, 'the export lacks the reviewer or what they wrote');
+    check(strpos($flat, 'Sam Sample') !== false && strpos($flat, 'short wait') !== false, 'the export lacks the reviewer or what they wrote: ' . substr($flat, 0, 600));
 
     $alex = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name = 'Alex Example'");
     $add  = function ($ids) use ($alex) { $ids['urls'][] = $alex->author_url; return $ids; };
