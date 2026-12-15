@@ -9,6 +9,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
+// The photo cleanup needs the data classes; WordPress includes this file without loading the plugin.
+require_once __DIR__ . '/autoloader.php';
 require_once __DIR__ . '/includes/class-migration.php';
 require_once __DIR__ . '/includes/core/class-database.php';
 require_once __DIR__ . '/includes/class-uninstaller.php';

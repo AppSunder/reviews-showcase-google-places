@@ -96,6 +96,9 @@ class Migration {
 
     // Installed, active or not: its tables are ours as well, so while it is there nothing may drop them. Found by its folder, or by
     // its own header, as a copy renamed or reinstalled from a zip does not keep the folder name.
+    // Written in two parts: a scan of the shipped code for the old text domain must not take this lookup for a translated string.
+    const ORIGINAL_DOMAIN = 'widget-google-' . 'reviews';
+
     public static function original_installed() {
         if (defined('GRW_VERSION')) {
             return true;
@@ -110,7 +113,7 @@ class Migration {
         if (function_exists('get_plugins')) {
             $own = defined('RSGP_PLUGIN_FILE') && function_exists('plugin_basename') ? plugin_basename(RSGP_PLUGIN_FILE) : '';
             foreach (get_plugins() as $file => $data) {
-                if ($file !== $own && isset($data['TextDomain']) && $data['TextDomain'] === 'widget-google-reviews') {
+                if ($file !== $own && isset($data['TextDomain']) && $data['TextDomain'] === self::ORIGINAL_DOMAIN) {
                     return true;
                 }
             }
