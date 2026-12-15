@@ -60,7 +60,7 @@ class Plugin_Support {
                         <li>Place the widget on a page with its shortcode or block.</li>
                     </ol>
                     <h4>Show only some reviews on a page</h4>
-                    <p>Add <code>keyword</code> to the shortcode to show the reviews that mention a word, for example <code>[grw id=22 keyword="blocked drain, sewer"]</code> on a drains page. Separate several keywords with commas. A keyword matches words that start with it, in any case, so <code>drain</code> also finds <code>drains</code>.</p>
+                    <p>Add <code>keyword</code> to the shortcode to show the reviews that mention a word, for example <code>[rsgp_reviews id=22 keyword="blocked drain, sewer"]</code> on a drains page. Separate several keywords with commas. A keyword matches words that start with it, in any case, so <code>drain</code> also finds <code>drains</code>.</p>
                     <p>If fewer than 3 reviews match, every review is shown instead. Change that with <code>min</code>: <code>min=1</code> shows even a single match, and <code>min=0</code> never falls back. The business rating and review count stay those of the whole business.</p>
                 </div>
 
