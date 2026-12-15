@@ -103,7 +103,11 @@ foreach ($variants as $name => $set) {
     $html = preg_replace('/>\s+</', ">\n<", trim($html)) . "\n" . ($notes ? '<!-- notices: ' . implode(' | ', array_unique($notes)) . " -->\n" : '');
     $file = "$dir/$name.html";
     if ($write) {
-        file_put_contents($file, $html);
+        if (file_put_contents($file, $html) === false) {
+            echo "FAIL golden $name: the snapshot could not be written\n";
+            $failed++;
+            continue;
+        }
         echo "wrote $name (" . strlen($html) . " bytes)\n";
         continue;
     }

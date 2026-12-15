@@ -26,9 +26,12 @@ function reset_state() {
 
 function test($name, callable $fn) {
     reset_state();
+    global $failures;
+    $before = count($failures);
     try {
         $fn();
-        echo "PASS $name\n";
+        // check() records a failed assertion without throwing, so the line follows the count.
+        echo count($failures) > $before ? "FAIL $name\n" : "PASS $name\n";
     } catch (Throwable $e) {
         global $failures;
         $failures[] = "$name threw " . $e->getMessage();
@@ -166,7 +169,8 @@ test('Built scripts match their sources and the vendored copies', function () {
     }
     foreach (array('admin-main', 'public-main') as $name) {
         $built = file_get_contents(RSGP_PLUGIN_PATH . "assets/dist/js/$name.js");
-        check(strpos($built, 'rpi.Toast=') === false && strpos($built, 'rpi.Slider=') === false, "$name.js still embeds the vendor library");
+        check($built !== false && strlen($built) > 1000, "$name.js cannot be read");
+        check(strpos((string) $built, 'rpi.Toast=') === false && strpos((string) $built, 'rpi.Slider=') === false, "$name.js still embeds the vendor library");
     }
 });
 
@@ -411,20 +415,28 @@ test('Old widget list bookmarks are redirected, and the migration runs before an
     $plugin = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin.php');
     check(strpos($plugin, 'Migration::OLD_POST_TYPE') !== false && strpos($plugin, "add_query_arg('post_type', Migration::NEW_POST_TYPE)") !== false, 'the old widget list URL is not redirected');
     $services = substr($plugin, strpos($plugin, 'public function register_services()'));
-    check(strpos($services, 'Migration::maybe_run();') !== false && strpos($services, 'Migration::maybe_run();') < strpos($services, 'new Database()'), 'the migration must run first in register_services()');
+    $run = strpos($services, 'Migration::maybe_run();');
+    $db = strpos($services, 'new Database()');
+    check($run !== false && $db !== false && $run < $db, 'the migration must run first in register_services()');
     $activator = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-activator.php');
-    check(strpos($activator, 'Migration::maybe_run();') < strpos($activator, "add_option('rsgp_active', '1')"), 'activation would write defaults before the old settings are copied');
+    $run = strpos($activator, 'Migration::maybe_run();');
+    $write = strpos($activator, "add_option('rsgp_active', '1')");
+    check($run !== false && $write !== false && $run < $write, 'activation would write defaults before the old settings are copied');
 });
 
 test('Uninstall: removes nothing unless asked, never takes the original plugin\'s tables', function () {
     $GLOBALS['grw_options'] = array('rsgp_remove_data' => '0', 'rsgp_google_api_key' => 'K', 'grw_google_api_key' => 'OLD', 'unrelated' => 'x');
     $deleted = array(); $GLOBALS['grw_deleted_posts'] = array(); $GLOBALS['grw_dropped'] = array();
+    $GLOBALS['grw_cleared'] = array();
     $GLOBALS['wpdb'] = new class {
         public $options = 'wp_options', $posts = 'wp_posts', $prefix = 'wp_';
         public function esc_like($s) { return addcslashes($s, '_%\\'); }
         public function prepare($sql, ...$args) { return array('sql' => $sql, 'args' => $args); }
         public function get_col($q) {
-            if (strpos($q['sql'], 'FROM wp_posts') !== false) { return array('11', '12'); }
+            // Only a query limited to the plugin's own post type finds its widgets; one without the filter would reach every post.
+            if (strpos($q['sql'], 'FROM wp_posts') !== false) {
+                return strpos($q['sql'], 'post_type = %s') !== false && $q['args'] === array('rsgp_feed') ? array('11', '12') : array('11', '12', '99');
+            }
             return array_values(array_filter(array_keys($GLOBALS['grw_options']), function ($n) { return strpos($n, 'rsgp_') === 0 || strpos($n, '_transient_rsgp_') === 0; }));
         }
         public function query($q) { $GLOBALS['grw_dropped'][] = $q; return 1; }
@@ -441,7 +453,7 @@ test('Uninstall: removes nothing unless asked, never takes the original plugin\'
     check($report && $report['widgets'] === 2 && $GLOBALS['grw_deleted_posts'] === array(11, 12), 'the widgets were not deleted');
     check(!isset($o['rsgp_google_api_key']) && !isset($o['rsgp_remove_data']) && !isset($o['_transient_rsgp_feed_1.2.0_5327_reviews']), 'the options or cached reviews were left behind');
     check($o['grw_google_api_key'] === 'OLD' && $o['unrelated'] === 'x', 'an option the plugin does not own was removed');
-    check(in_array('grw_revupd_schedule', $GLOBALS['grw_cleared'] ?? array(), true) || in_array('rsgp_revupd_schedule', $GLOBALS['grw_cleared'] ?? array(), true), 'the refresh schedule was not cleared');
+    check(in_array('rsgp_revupd_schedule', $GLOBALS['grw_cleared'], true), 'the refresh schedule was not cleared');
     $dropped_tables = $report['tables'];
     $original = dirname(RSGP_PLUGIN_PATH) . '/widget-google-reviews';
     check($dropped_tables === !is_dir($original), 'the tables must be dropped only when the original plugin is not installed');

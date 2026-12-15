@@ -122,7 +122,11 @@ function phase_seed() {
         foreach ($chunk as $i) {
             $rows[] = "($bulk, 'bulk$i', 5, 1700000000, 'https://example.com/u/$i', 'en')";
         }
-        $wpdb->query("INSERT INTO {$wpdb->prefix}grp_google_review (google_place_id, review_id, rating, time, author_url, language) VALUES " . implode(',', $rows));
+        $written = $wpdb->query("INSERT INTO {$wpdb->prefix}grp_google_review (google_place_id, review_id, rating, time, author_url, language) VALUES " . implode(',', $rows));
+        if ($written !== count($rows)) {
+            fwrite(STDERR, 'FAIL seeding wrote ' . var_export($written, true) . ' of ' . count($rows) . " rows: " . $wpdb->last_error . "\n");
+            exit(1);
+        }
     }
 
     update_option('mig_test_seed', array('widgets' => $widgets, 'page' => $page, 'reviews' => count_rows('SELECT COUNT(*) FROM {p}grp_google_review')), false);

@@ -51,6 +51,9 @@ def state(client):
 
 
 def refused(status, body):
+    # A server error is a crash, not a refusal: with errors hidden it can look like an empty answer.
+    if status >= 500:
+        return False
     return status in (400, 403) or body.strip() in ('0', '-1', '') or any(s in body for s in (
         'have permission', 'Permission denied', 'Unable to call', 'Unable to save', 'link you followed has expired', '{"status":"failed"}'))
 
@@ -217,6 +220,8 @@ def test_injection(clients):
         status, body = client.request(path, data)
         check(status < 500, '%s %s answered %s' % (path, data and data[0][1], status))
         check('database error' not in body, path + ' raised a database error')
+        if path.endswith('grw_reviews&id=-1'):
+            check(status == 404, 'a negative widget id must answer 404, not %s' % status)
     check(state(admin)['review'] > 0, 'the reviews are gone')
 
 
