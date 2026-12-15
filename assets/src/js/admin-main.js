@@ -18,7 +18,8 @@ jQuery(document).ready(function($) {
             $months  = $('#grw-overview-months'),
             $rating  = $('#grw-overview-rating'),
             $reviews = $('#grw-overview-reviews'),
-            chart    = null;
+            chart    = null,
+            requests = 0;
 
         $places.change(function() {
             ajax(this.value);
@@ -50,12 +51,22 @@ jQuery(document).ready(function($) {
             if (pid) {
                 data.place_id = pid;
             }
+            // Only the newest request may draw: a slower answer to an earlier selection must not overwrite it.
+            var mine = ++requests;
             jQuery.post({
                 url      : ajaxurl,
                 type     : 'POST',
                 dataType : 'json',
                 data     : data,
+                error    : function() {
+                    if (mine !== requests) return;
+                    $rating.html('<div class="wp-google-powered">The overview could not be loaded. Reload the page to try again.</div>');
+                    $reviews.html('');
+                    $('#grw-overview-stats').html('');
+                },
                 success  : function(res) {
+
+                    if (mine !== requests) return;
 
                     // No business with a rating left (the last one was deleted, a widget kept): settle the page rather than throw.
                     if (!res || !res.places || !res.places.length) {
@@ -99,7 +110,8 @@ jQuery(document).ready(function($) {
 
                                 if (stats_result) {
                                     stats_result = {
-                                        time         : minmax[gpid].time,
+                                        // The oldest observation of any place sets the usage time.
+                                        time         : Math.max(stats_result.time, minmax[gpid].time),
                                         rating       : stats_result.rating + minmax[gpid].rating,
                                         review_count : stats_result.review_count + minmax[gpid].review_count
                                     }
@@ -206,61 +218,48 @@ jQuery(document).ready(function($) {
                         });
                     }
 
-                    // 2) Calculate how many months needs
-                    var period = parseInt((res.stats[0].time - res.stats[res.stats.length - 1].time) / (60 * 60 * 24 * 30)),
-                        months = period > 4 ? MONTHS : (period || 1);
+                    // 2) How many calendar months to show: back to the oldest sample, at most the selection
+                    var oldest = new Date(),
+                        today  = new Date();
+                    for (var o = 0; o < res.stats.length; o++) {
+                        var ot = new Date(res.stats[o].time * 1000);
+                        if (ot < oldest) oldest = ot;
+                    }
+                    var months = Math.max(1, Math.min(parseInt(MONTHS), (today.getFullYear() - oldest.getFullYear()) * 12 + today.getMonth() - oldest.getMonth() + 1));
 
-                    // 2) Calculate stats by months (last six)
-                    var ms = {},
-                        today = new Date();
+                    // 3) Each place's last count at the end of each month; a month before the place's first sample does not count it
+                    var ms = {};
 
                     for (var i = 0; i < months; i++) {
                         var startDay = new Date(today.getFullYear(), today.getMonth() - i, 1),
-                            endTime  = new Date(today.getFullYear(), today.getMonth() + 1 - i, 0).getTime(),
+                            // Exclusive: midnight at the start of the next month, so the last day's samples belong to this month
+                            endTime  = new Date(today.getFullYear(), today.getMonth() + 1 - i, 1).getTime(),
                             month    = startDay.toLocaleString('default', {month: 'short'}) + ' ' + startDay.getFullYear().toString().slice(-2);
 
                         ms[month] = ms[month] || {};
 
-                        for (g in gs) {
-                            var j = 0, xx = gs[g];
-
-                            do {
-                                var stat = xx[j++],
-                                    time = stat.time * 1000;
-
-                                ms[month][g] = ms[month][g] || {};
-                                ms[month][g].count = parseInt(stat.review_count);
-
-                            } while(time > endTime && j < xx.length);
+                        for (var g in gs) {
+                            var last = null;
+                            for (var k = 0; k < gs[g].length; k++) {
+                                var sample = gs[g][k];
+                                if (sample.time * 1000 < endTime && (!last || sample.time > last.time)) last = sample;
+                            }
+                            if (last) ms[month][g] = {count: last.review_count};
                         }
                     }
 
-                    // 3) Summary and normalize
-                    var cat = [], data = [], series = []; var ttt = {};
-                    for (m in ms) {
+                    // 4) Summary
+                    var cat = [], data = [];
+                    for (var m in ms) {
                         var count = 0;
-                        for (p in ms[m]) {
-                            count += ms[m][p].count;
-
-                            // --- TEMP ---
-                            var pp = res.places.find(x => x.id == p)
-                            ttt[pp.name] = ttt[pp.name] || {};
-                            ttt[pp.name].data = ttt[pp.name].data || [];
-                            ttt[pp.name].data.unshift(ms[m][p].count);
-                            // --- TEMP ---
-
+                        for (var pl in ms[m]) {
+                            count += ms[m][pl].count;
                         }
                         cat.unshift(m);
                         data.unshift(count);
                     }
 
-                    // --- TEMP ---
-                    for (tt in ttt) {
-                        series.push({name: tt, data: ttt[tt].data});
-                    }
-                    // --- TEMP ---
-
-                    // 4) Render chart
+                    // 5) Render chart
                     var options = {
                         series: [{
                             name: 'Reviews',
