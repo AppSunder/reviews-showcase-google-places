@@ -31,7 +31,7 @@
     margin-left: 0;
 }
 
-.grw-admin #wpbody #screen-meta-links {
+.grw-admin:not(.edit-php) #wpbody #screen-meta-links {
     display:none
 }
 
