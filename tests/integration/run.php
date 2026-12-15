@@ -353,7 +353,9 @@ test('the page holding a widget is found whatever attributes its shortcode carri
 
 test('the administrator is emailed once about a failing refresh, and told again only about a new problem', function () {
     $sent = array();
-    add_filter('pre_wp_mail', function ($pre, $atts) use (&$sent) { $sent[] = $atts; return true; }, 10, 2);
+    $collector = function ($pre, $atts) use (&$sent) { $sent[] = $atts; return true; };
+    add_filter('pre_wp_mail', $collector, 10, 2);
+    try {
     connect();
     widget();
     delete_option(Refresh_Health::OPTION);
@@ -374,7 +376,10 @@ test('the administrator is emailed once about a failing refresh, and told again 
     check(count($sent) === 2, 'a new failure after recovery was not emailed');
     update_option('rsgp_test_google', 'normal');
     connect();
-    remove_all_filters('pre_wp_mail');
+    } finally {
+        // Only this test's collector: the test environment's own mail blocker stays.
+        remove_filter('pre_wp_mail', $collector, 10);
+    }
 });
 
 test('the failing refresh shows on every admin screen until dismissed, and in Site Health', function () {
