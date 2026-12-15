@@ -202,6 +202,7 @@ class Plugin_Places {
             $this->fail('Could not save the settings.');
         }
         Core::clear_feed_cache();
+        Page_Cache::purge();
 
         $place = $this->dao->get_place_by_id($id);
         wp_send_json(array('status' => 'success', 'result' => array('photo' => Place_Settings::photo($place))));
@@ -223,6 +224,10 @@ class Plugin_Places {
 
         $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
         $deleted = $id > 0 && $this->dao->get_place_by_id($id) && $this->dao->delete_place($id);
+        if ($deleted) {
+            Core::clear_feed_cache();
+            Page_Cache::purge();
+        }
 
         wp_send_json(array('status' => $deleted ? 'success' : 'failed', 'result' => array('id' => $id)));
     }
