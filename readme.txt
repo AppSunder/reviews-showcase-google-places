@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,12 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.2.2 =
+* New: the administrator is emailed once when scheduled refreshes stop working (and again only for a different problem), the warning shows on every admin screen with a Dismiss link, and Tools, Site Health has a "Google reviews refresh" test.
+* New: Settings, Google says when WordPress's own task runner is switched off (DISABLE_WP_CRON) and shows the crontab line to add.
+* New: personal data export and erase for reviewers through the WordPress privacy tools, an exact "Remove reviewer's data" on Settings, Advance, and suggested privacy policy text. Photos, review text and the cached widget go with the review.
+* Fixed: the readme no longer claims the plugin makes a site GDPR compliant or that visitors never contact Google; it now says what is stored, when photos load from Google, and what the plugin does not do yet.
 
 = 1.2.1 =
 * Fixed: Start over and Erase all data no longer drop the original plugin's tables while the original is installed (it uses the same table names). The original is also recognised when its folder was renamed.
