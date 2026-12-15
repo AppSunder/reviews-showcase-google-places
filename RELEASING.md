@@ -6,6 +6,7 @@ A release is a tag on `main`. The tag builds the zip; nothing is built by hand.
 
 - [ ] Set the new version in `grw.php` (the `Version` header and `RSGP_VERSION`) and in `readme.txt` (`Stable tag`).
 - [ ] Add a `= X.Y.Z =` entry under `== Changelog ==` in `readme.txt`.
+- [ ] Read the privacy text in `readme.txt` (features list, the GDPR answer and External services) against what the code does with the default "Store images on this site" setting.
 - [ ] If WordPress has had a release, test on it and update `Tested up to`.
 - [ ] Merge through a pull request with every check green.
 - [ ] `scripts/build-zip` runs clean on `main`.

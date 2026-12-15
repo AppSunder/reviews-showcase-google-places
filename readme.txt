@@ -42,7 +42,7 @@ There are no limits on how many Google business locations you can connect, and y
 * Badges: pick a preset, set position, tone and size, then publish the badge on the whole site in one click
 * Automatically updates reviews and ratings when using your own API key
 * Fully ADA compliant: built for Accessibility
-* Fully GDPR-compliant: no external requests, all data loads from your own website
+* Privacy-minded: reviews are served from your own database, and with "Store images on this site" on (the default) visitors' browsers make no requests to Google
 * Choose which reviews to display or hide, option to hide reviews without text
 * "review us on Google" button to collect new reviews
 * Supports multiple languages
@@ -53,7 +53,7 @@ There are no limits on how many Google business locations you can connect, and y
 Yes. The plugin calls Google's Places API with your own key, so you need to create one in the Google Cloud Console and enable the Places API. Restrict the key to the Places API and to your site's address. The plugin sends your site's address with each request, so the referrer restriction works.
 
 = Is the plugin GDPR-compliant? =
-Yes. All review data, business photos, and reviewer avatars are stored locally on your WordPress site after the initial connection. No external requests are made when visitors load your pages, so no personal data is shared with Google or any third party on page view. There's also an option to display only the first name and initial of the reviewer's last name.
+No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your media library when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The plugin does not yet include a WordPress personal data exporter or eraser, nor a rule for removing old reviews: reviewers' names, profile links and review text stay until you delete the place.
 
 = Can I connect multiple Google Business locations? =
 Yes, there are no limits on the number of Google Business places you can connect. Reviews from multiple locations can be combined in a single widget and sorted by date, or you can create separate widgets for each location.
@@ -119,7 +119,7 @@ If you have any questions or need help using the plugin, we recommend the follow
 This plugin uses the Google Places API (places.googleapis.com and maps.googleapis.com), a service of Google LLC, to fetch the name, rating, photo and reviews of the businesses you connect.
 
 * What is sent: the Place ID, the Google Places API key you saved in the plugin settings, your site's address (as the Referer header, so a key restricted to your site works), and the review language. The text you type into the business search box in the admin is sent to Google to find your business.
-* When: when you connect a place, when you click update on the Places page, and on the refresh schedule you choose in the settings. Visitors to your site cause no requests to Google.
+* When: when you connect a place, when you click update on the Places page, and on the refresh schedule you choose in the settings. Visitors to your site cause no requests to Google for review text and ratings; a photo that is not stored on your site is loaded by the visitor's browser from Google.
 * Stored: the reviews and photos Google returns are saved in your WordPress database and uploads folder, so they can be shown without asking Google on each page view.
 * Terms and privacy: [Google Maps Platform Terms of Service](https://cloud.google.com/maps-platform/terms) and [Google Privacy Policy](https://policies.google.com/privacy).
 
