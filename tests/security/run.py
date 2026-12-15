@@ -51,6 +51,9 @@ def state(client):
 
 
 def refused(status, body):
+    # A server error is a crash, not a refusal: with errors hidden it can look like an empty answer.
+    if status >= 500:
+        return False
     return status in (400, 403) or body.strip() in ('0', '-1', '') or any(s in body for s in (
         'have permission', 'Permission denied', 'Unable to call', 'Unable to save', 'link you followed has expired', '{"status":"failed"}'))
 
@@ -117,7 +120,7 @@ def test_who_may_call_what(clients):
         for who in may:
             before = state(admin)['hash']
             status, body = clients[who].request(path, data + [(field, clients[who].nonce(action))])
-            worked = status == 302 if 'admin-post' in path else not refused(status, body)
+            worked = status == 302 if 'admin-post' in path else (status < 500 and not refused(status, body))
             check(worked, '%s: the control call by %s did not work (%s %s)' % (name, who, status, body[:200]))
             if changes:
                 check(state(admin)['hash'] != before, '%s: the control call changed nothing, so the refusals prove nothing (answer: %s)' % (name, body[:300]))
@@ -217,6 +220,8 @@ def test_injection(clients):
         status, body = client.request(path, data)
         check(status < 500, '%s %s answered %s' % (path, data and data[0][1], status))
         check('database error' not in body, path + ' raised a database error')
+        if path.endswith('grw_reviews&id=-1'):
+            check(status == 404, 'a negative widget id must answer 404, not %s' % status)
     check(state(admin)['review'] > 0, 'the reviews are gone')
 
 
