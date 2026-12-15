@@ -460,6 +460,14 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     connect();
 });
 
+test('the settings say whether WordPress runs scheduled tasks, and give the system cron line', function () {
+    check(Refresh_Health::cron_disabled() === false, 'the test site has WP-Cron switched off');
+    ob_start(); Refresh_Health::render(); $html = ob_get_clean();
+    check(strpos($html, 'WordPress runs them when someone visits') !== false && strpos($html, 'wp-cron.php') === false, 'a normal site is told to add a cron job');
+    $line = Refresh_Health::system_cron_line();
+    check(strpos($line, 'wp-cron.php?doing_wp_cron') !== false && strpos($line, home_url()) === false || strpos($line, site_url('wp-cron.php')) !== false, 'the cron line does not call this site: ' . $line);
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

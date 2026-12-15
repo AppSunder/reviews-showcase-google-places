@@ -217,7 +217,27 @@ class Refresh_Health {
         if (self::backing_off()) {
             echo '<p>The next try is after ' . esc_html(wp_date('j M Y, g:i a', $state['next'])) . '.</p>';
         }
+        self::render_scheduler();
         echo '</div>';
+    }
+
+    // Whether WordPress runs its scheduled tasks by itself. Switched off in wp-config.php, nothing refreshes unless the host calls wp-cron.php.
+    public static function cron_disabled() {
+        return defined('DISABLE_WP_CRON') && DISABLE_WP_CRON;
+    }
+
+    // The line to put in the host's crontab when WordPress's own scheduler is off.
+    public static function system_cron_line() {
+        return '*/15 * * * * curl -fsS ' . escapeshellarg(site_url('wp-cron.php?doing_wp_cron')) . ' > /dev/null';
+    }
+
+    private static function render_scheduler() {
+        if (!self::cron_disabled()) {
+            echo '<p>Scheduled tasks: WordPress runs them when someone visits the site.</p>';
+            return;
+        }
+        echo '<p><b>Scheduled tasks: switched off</b> (DISABLE_WP_CRON is set in wp-config.php). Reviews only refresh if your host calls WordPress\'s task runner itself. If you manage the server, add this line to its crontab:</p>';
+        echo '<p><code>' . esc_html(self::system_cron_line()) . '</code></p>';
     }
 
     const DISMISSED = 'rsgp_health_dismissed';
