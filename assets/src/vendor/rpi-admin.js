@@ -40,13 +40,18 @@ rpi.Toast = function(gopts) {
         if (!rootEl) {
             rootEl = document.createElement('div');
             rootEl.className = 'rpi-toast';
+            // A live region from the start, so a message added later is read out without moving focus.
+            rootEl.setAttribute('role', 'status');
+            rootEl.setAttribute('aria-live', 'polite');
             rootEl.innerHTML = HTML;
             document.body.appendChild(rootEl);
             rootEl._timers = new Set();
             rootEl.addEventListener('mouseenter', function() {
+                rootEl._hover = true;
                 rootEl._timers.forEach(function(t) { clearTimeout(t.id); t.id = null; });
             });
             rootEl.addEventListener('mouseleave', function() {
+                rootEl._hover = false;
                 rootEl._timers.forEach(function(t) { t.id = setTimeout(t.fn, t.ms); });
             });
         }
@@ -115,7 +120,8 @@ rpi.Toast = function(gopts) {
 
         if (timeout > 0) {
             var t = { ms: timeout * 1000, fn: hide, id: null };
-            t.id = setTimeout(hide, t.ms);
+            // Under the pointer the timer waits for mouseleave, like the toasts already showing.
+            t.id = container._hover ? null : setTimeout(hide, t.ms);
             container._timers.add(t);
         }
 
@@ -1165,14 +1171,19 @@ rpi.CardEditor = (function () {
         // Pointer drag (mouse and touch).
         // Listens on the document: moving the row in the DOM releases any pointer capture on its handle.
         function drag(row, ev) {
-            if (ev.button !== 0 || isSpare(row)) return;
+            // One drag at a time: a second finger on another row must not rebuild the list under the first.
+            if (ev.button !== 0 || isSpare(row) || list._dragging) return;
+            list._dragging = true;
             ev.preventDefault();
             // The row leaves its line when its group first moves: a press that lets go in place, or jitters, keeps its memories.
             let left = false;
             const group = run(row);
             const from = row.previousElementSibling;
             group.forEach(r => r.classList.add('rpi-lines-drag'));
+            // Only the pointer that started the drag moves or ends it: a second finger lifting must not drop the row.
+            const mine = e => e.pointerId === ev.pointerId;
             const onMove = e => {
+                if (!mine(e)) return;
                 const rest = [...list.children].filter(el => !group.includes(el));
                 let before = rest.find(el => {
                     const r = el.getBoundingClientRect();
@@ -1184,7 +1195,9 @@ rpi.CardEditor = (function () {
                 group.forEach(r => list.insertBefore(r, before));
                 refresh();
             };
-            const onUp = () => {
+            const onUp = e => {
+                if (e && !mine(e)) return;
+                list._dragging = false;
                 document.removeEventListener('pointermove', onMove);
                 document.removeEventListener('pointerup', onUp);
                 document.removeEventListener('pointercancel', onUp);
