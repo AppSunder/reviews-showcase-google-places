@@ -113,6 +113,7 @@ class Privacy {
         $page  = max(1, (int) $page);
         $rows  = $this->find($this->identifiers($email), self::PAGE, ($page - 1) * self::PAGE);
         $items = array();
+        $texts = $this->texts($rows);
         foreach ($rows as $r) {
             $data = array(
                 array('name' => 'Reviewer name', 'value' => (string) $r->author_name),
@@ -120,7 +121,7 @@ class Privacy {
                 array('name' => 'Reviewer photo', 'value' => (string) $r->profile_photo_url),
                 array('name' => 'Business reviewed', 'value' => (string) $r->place_name),
                 array('name' => 'Rating', 'value' => (string) $r->rating),
-                array('name' => 'Review', 'value' => (string) $r->text),
+                array('name' => 'Review', 'value' => isset($texts[$r->review_id]) ? implode("\n\n", $texts[$r->review_id]) : (string) $r->text),
                 array('name' => 'Written', 'value' => $r->time ? gmdate('Y-m-d H:i', (int) $r->time) . ' UTC' : ''),
                 array('name' => 'Language', 'value' => (string) $r->language),
             );
@@ -133,6 +134,26 @@ class Privacy {
             $items[] = array('group_id' => self::GROUP, 'group_label' => 'Google reviews', 'item_id' => 'rsgp-review-' . $r->id, 'data' => $data);
         }
         return array('data' => $items, 'done' => count($rows) < self::PAGE);
+    }
+
+    // What the reviewer wrote, by review: the text table holds it, one entry per language, the review row itself may hold none.
+    private function texts($rows) {
+        global $wpdb;
+        $ids = array_values(array_unique(array_filter(wp_list_pluck($rows, 'review_id'))));
+        $out = array();
+        if (!$ids) {
+            return $out;
+        }
+        $found = $wpdb->get_results($wpdb->prepare(
+            'SELECT review_id, lang, text FROM ' . $wpdb->prefix . Database::TEXT_TABLE . ' WHERE review_id IN (' . implode(',', array_fill(0, count($ids), '%s')) . ') ORDER BY id',
+            $ids
+        ));
+        foreach ((array) $found as $t) {
+            if ((string) $t->text !== '') {
+                $out[$t->review_id][] = (string) $t->text;
+            }
+        }
+        return $out;
     }
 
     // Always the first page again: what was erased is gone, so the next call finds the next batch.
