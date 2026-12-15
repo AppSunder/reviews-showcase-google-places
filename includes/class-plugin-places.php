@@ -194,6 +194,7 @@ class Plugin_Places {
             $this->fail('Could not save the settings.');
         }
         Core::clear_feed_cache();
+        \RSGP\Includes\Core\Page_Cache::purge();
 
         $place = $this->dao->get_place_by_id($id);
         wp_send_json(array('status' => 'success', 'result' => array('photo' => Place_Settings::photo($place))));
