@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,7 +53,7 @@ There are no limits on how many Google business locations you can connect, and y
 Yes. The plugin calls Google's Places API with your own key, so you need to create one in the Google Cloud Console and enable the Places API. Restrict the key to the Places API and to your site's address. The plugin sends your site's address with each request, so the referrer restriction works.
 
 = Is the plugin GDPR-compliant? =
-No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The plugin does not yet include a WordPress personal data exporter or eraser, nor a rule for removing old reviews: reviewers' names, profile links and review text stay until you delete the place.
+No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The WordPress personal data export and erase tools cover reviewers whose name matches a WordPress account with the requester's email (sites can add more names or profile links with the rsgp_privacy_identifiers filter); for anyone else use Settings, Advance, Remove reviewer's data, by their name or Google profile link. If Google still returns a review you removed, the next refresh stores it again, so the reviewer also needs to remove it from Google. There is no rule yet for removing old reviews: reviewers' names, profile links and review text stay until you remove them or delete the place.
 
 = Can I connect multiple Google Business locations? =
 Yes, there are no limits on the number of Google Business places you can connect. Reviews from multiple locations can be combined in a single widget and sorted by date, or you can create separate widgets for each location.
@@ -137,6 +137,12 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.2.2 =
+* New: the administrator is emailed once when a scheduled refresh fails (and again only for a different problem; if WordPress's task runner is off and nothing else calls it, no refresh runs and no email is sent, but the admin warning and Site Health show it once the refresh is more than six hours overdue), the warning shows on every admin screen with a Dismiss link, and Tools, Site Health has a "Google reviews refresh" test.
+* New: Settings, Google says when WordPress's own task runner is switched off (DISABLE_WP_CRON) and shows the crontab line to add.
+* New: personal data export and erase for reviewers through the WordPress privacy tools (they find reviewers by the name of the WordPress account with the requester's email, or by names and profile links a site adds with a filter; for any other reviewer use Settings, Advance), an exact "Remove reviewer's data" on Settings, Advance, and suggested privacy policy text. Photos, review text and the cached widget go with the review.
+* Fixed: the readme no longer claims the plugin makes a site GDPR compliant or that visitors never contact Google; it now says what is stored, when photos load from Google, and what the plugin does not do yet.
 
 = 1.2.1 =
 * Fixed: Start over and Erase all data no longer drop the original plugin's tables while the original is installed (it uses the same table names). The original is also recognised when its folder was renamed.
