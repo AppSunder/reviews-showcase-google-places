@@ -25,10 +25,10 @@ for (const { layout, path } of pages) {
     // Open whatever builds more markup on demand.
     const more = page.locator('.wp-more-toggle').first();
     if (await more.count()) await more.click({ timeout: 3000 });
-    // A badge fetches its reviews when it is opened. One that does not open would pass without showing any.
+    // A badge fetches its reviews when it is opened (an event, not a mouse: the hostile sizes may leave nothing to hit). One that does not open would pass without showing any.
     if (layout === 'badge') {
         const reviews = page.waitForResponse((r) => r.url().includes('action=grw_reviews'), { timeout: 8000 }).then((r) => r.text());
-        const [text] = await Promise.all([reviews, page.locator('.rpi-badge-body').first().click({ timeout: 5000 })]).catch((e) => [e.message.split('\n')[0]]);
+        const [text] = await Promise.all([reviews, page.locator('.rpi-badge-body').first().dispatchEvent('click', {}, { timeout: 5000 })]).catch((e) => [e.message.split('\n')[0]]);
         if (!text.includes('zzx')) failures.push('badge: the reviews did not open: ' + text.slice(0, 150));
     }
     await page.waitForTimeout(1000);
