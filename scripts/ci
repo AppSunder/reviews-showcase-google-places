@@ -7,6 +7,7 @@
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
 #   scripts/ci migration     from the original plugin to this one and back (needs the full git history)
+#   scripts/ci upgrade       from an earlier release (UPGRADE_FROM) to this code, by replacing the files
 #   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -149,6 +150,42 @@ step_migration() {
     check_notices
 }
 
+# Released zips that sites may be running, with their checksums. Add each new release here and to the matrix in ci.yml.
+declare -A RELEASE_SHA256=(
+    [1.2.2]=cf402bbd43cb3c03d7e8a2a52cee50f6a248898f598617906f54d117440f0d59
+    [1.2.3]=822378ea024866e9f59c6e1abba842b8b5c0b560646d2c0d2b1822d23dd16606
+)
+
+step_upgrade() {
+    local from="${UPGRADE_FROM:-1.2.3}" zip got
+    zip="out/upgrade/$SLUG-$from.zip"
+    rm -rf out/upgrade && mkdir -p out/upgrade/old out/upgrade/live
+    curl -fsSL -o "$zip" "https://github.com/AppSunder/$SLUG/releases/download/v$from/$SLUG-$from.zip"
+    got=$(sha256sum "$zip" | cut -d' ' -f1)
+    if [ "$got" != "${RELEASE_SHA256[$from]:-}" ]; then
+        echo "$SLUG $from has checksum $got, expected ${RELEASE_SHA256[$from]:-none recorded}" >&2
+        exit 1
+    fi
+    unzip -q "$zip" -d out/upgrade/old
+    cp -a "out/upgrade/old/$SLUG/." out/upgrade/live/
+    # Replaced inside the folder, not the folder itself: that is what is mounted.
+    swap() { find out/upgrade/live -mindepth 1 -delete && cp -a "$1/." out/upgrade/live/; }
+    echo "== Upgrading from release $from"
+    export PLUGIN_SRC=../../out/upgrade/live
+    env_up
+    local failed=0
+    phase() { wp eval-file /var/www/rsgp-tests/upgrade/run.php "$1" || failed=1; }
+    phase seed
+    phase before
+    swap "out/dist/$SLUG"
+    phase upgraded
+    phase refresh
+    swap "out/upgrade/old/$SLUG"
+    phase rolledback
+    [ "$failed" = 0 ] || { echo "Upgrade tests failed, see above." >&2; exit 1; }
+    check_notices
+}
+
 step_e2e() {
     (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
     env_up
@@ -190,7 +227,8 @@ case "${1:-all}" in
     dist)  step_dist ;;
     integration) step_integration ;;
     migration) step_migration ;;
+    upgrade) step_upgrade ;;
     e2e)   step_e2e ;;
     all)   step_lint; step_test; step_build ;;
-    *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|e2e|all" >&2; exit 2 ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|upgrade|e2e|all" >&2; exit 2 ;;
 esac
