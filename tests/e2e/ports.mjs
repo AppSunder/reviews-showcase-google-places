@@ -73,6 +73,35 @@ await test('the slider moves again after a tap on a phone', async () => {
     await page.context().close();
 });
 
+await test('the slider works with its buttons, its dots and the keyboard, and keeps still for who asked for that', async () => {
+    const page = await open({ viewport: { width: 375, height: 700 }, reducedMotion: 'reduce' });
+    await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(page);
+    if (await moves(page)) failures.push('it moves by itself although the visitor asked for reduced motion');
+    const dots = page.locator('.wp-gr .rpi-dot');
+    const at = async (n, how) => {
+        await page.waitForTimeout(600);
+        const current = await dots.evaluateAll(ds => ds.findIndex(d => d.getAttribute('aria-current') === 'true'));
+        const first = await page.$eval('.wp-gr .rpi-slides', t => { const c = t.children, x = t.getBoundingClientRect().left; return [...c].findIndex(e => Math.abs(e.getBoundingClientRect().left - x) < e.offsetWidth / 2); });
+        if (current !== n || first !== n) failures.push(`${how}: dot ${current} and card ${first} instead of ${n}`);
+    };
+    if (await dots.count() < 3) throw new Error('fewer than three pages, so this proves nothing');
+    await at(0, 'at first');
+    await page.locator('.wp-gr .grw-next').click();
+    await at(1, 'next');
+    await page.locator('.wp-gr .grw-prev').click();
+    await at(0, 'previous');
+    await dots.nth(2).click();
+    await at(2, 'the third dot');
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Enter');
+    await at(1, 'arrow and Enter on the dots');
+    await page.locator('.wp-gr .grw-next').focus();
+    await page.keyboard.press('Space');
+    await at(2, 'Space on the next button');
+    await page.context().close();
+});
+
 await test('a tap does not restart a slider the mouse is still over', async () => {
     const page = await open({ viewport: { width: 1000, height: 700 }, hasTouch: true });
     await page.goto(BASE + seed.slider.path, { waitUntil: 'load' });

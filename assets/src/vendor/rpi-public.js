@@ -1364,7 +1364,10 @@ rpi.Slider = function(rootEl, options, names, libs) {
     const btnPrev    = cntEl.getElementsByClassName(names.btnPrev)[0];
     const btnNext    = cntEl.getElementsByClassName(names.btnNext)[0];
 
-    const {autoplay = true, mousestop = true} = options;
+    const {mousestop = true} = options;
+    // Asked for in the visitor's system settings: nothing moves by itself, and a step is a jump.
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const autoplay = (options.autoplay === undefined || options.autoplay) && !still;
     const speed = (parseFloat(options.speed) || 5) * 1000;
     const __ = text => rpi.Utils.__(text, options.trans);
     const num = (v, d) => parseInt(v, 10) > 0 ? parseInt(v, 10) : d;
@@ -1429,7 +1432,7 @@ rpi.Slider = function(rootEl, options, names, libs) {
     const hasDots  = () => !!dotsEl && !options.hide_dots;
 
     // 'auto' is instant: start() pins the track to it, and the dots strip has no smooth scroll-behavior.
-    const scrollTo = (el, left, instant) => el.scrollTo({left, behavior: instant ? 'auto' : 'smooth'});
+    const scrollTo = (el, left, instant) => el.scrollTo({left, behavior: instant || still ? 'auto' : 'smooth'});
 
     // ---- moving ---------------------------------------------------------------------------
 
