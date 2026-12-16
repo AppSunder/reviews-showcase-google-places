@@ -154,10 +154,11 @@ step_migration() {
 declare -A RELEASE_SHA256=(
     [1.2.2]=cf402bbd43cb3c03d7e8a2a52cee50f6a248898f598617906f54d117440f0d59
     [1.2.3]=822378ea024866e9f59c6e1abba842b8b5c0b560646d2c0d2b1822d23dd16606
+    [1.3.0]=1e48a0c9928764133277a016f50e37d76305390b63a7909ff02aaf90f7652e59
 )
 
 step_upgrade() {
-    local from="${UPGRADE_FROM:-1.2.3}" zip got
+    local from="${UPGRADE_FROM:-1.3.0}" zip got
     zip="out/upgrade/$SLUG-$from.zip"
     rm -rf out/upgrade && mkdir -p out/upgrade/old out/upgrade/live
     curl -fsSL -o "$zip" "https://github.com/AppSunder/$SLUG/releases/download/v$from/$SLUG-$from.zip"
