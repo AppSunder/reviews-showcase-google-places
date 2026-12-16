@@ -142,13 +142,22 @@ wp() { compose run --rm -T cli wp "$@"; }
 
 # Docker Hub now and then refuses GitHub's machines. The same official images are on Amazon's public registry, so a run does not depend on one of them.
 fetch_images() {
-    local image
+    local image from wait
     for image in $(compose --profile cli config --images | sort -u); do
         docker image inspect "$image" > /dev/null 2>&1 && continue
-        docker pull -q "$image" && continue
-        echo "Docker Hub did not give $image, trying Amazon's copy"
-        docker pull -q "public.ecr.aws/docker/library/$image"
-        docker tag "public.ecr.aws/docker/library/$image" "$image"
+        # Both limit how often a machine without a login may ask, so the later tries wait.
+        for wait in 0 5 15 40; do
+            sleep "$wait"
+            for from in "" public.ecr.aws/docker/library/; do
+                if docker pull -q "$from$image"; then
+                    [ -z "$from" ] || docker tag "$from$image" "$image"
+                    break 2
+                fi
+            done
+            # The login the machine came with may be what is refused.
+            [ -z "${CI:-}" ] || docker logout > /dev/null
+        done
+        docker image inspect "$image" > /dev/null
     done
 }
 
