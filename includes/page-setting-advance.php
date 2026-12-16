@@ -31,7 +31,7 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
     <div class="grw-field">
         <div class="grw-field-label">
             <label for="rsgp-retention-months">Remove reviews Google has stopped returning after (months): <b><?php echo \RSGP\Includes\Retention::months() ? (int) \RSGP\Includes\Retention::months() . ' months' : 'off'; ?></b></label>
-            <p class="description">Google only returns a few reviews for a place, so the plugin keeps the older ones it has collected. Enter a number of months (3 or more) to remove a review, with its photo and text, once Google has not returned it for that long. A review Google still returns is never removed. Leave empty or 0 to keep them all.</p>
+            <p class="description">Google only returns a few reviews for a place, so the plugin keeps the older ones it has collected. Enter a number of months (3 or more) to remove a review, with its photo and text, once Google has not returned it for that long. This happens during a refresh in which every place was fetched without a failure, so a failing place delays it. A review Google still returns is never removed. Leave empty or 0 to keep them all.</p>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_save_retention', 'grw-form_nonce_save_retention'); ?>

@@ -108,6 +108,8 @@ def save(name, change):
     json.dump(copy, open(sys.argv[1] + '/' + name + '.json', 'w'))
 save('no-rating', lambda p: p.pop('rating'))
 save('text-rating', lambda p: p['reviews'][0].update(rating='FIVE'))
+save('name-list', lambda p: p.update(displayName=['Cafe']))
+save('no-language', lambda p: p['reviews'].append({**p['reviews'][0], 'text': {'text': 'Words'}}))
 save('no-reviews', lambda p: p.pop('reviews'))
 save('other-date', lambda p: p['reviews'][0].update(publishTime='1 June 2026'))
 save('moved-name', lambda p: p['reviews'][0].update(authorAttribution={'name': 'Riley'}))

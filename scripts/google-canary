@@ -16,14 +16,14 @@ PLACE = {'id': TEXT, 'displayName.text': TEXT, 'googleMapsUri': TEXT, 'websiteUr
          'userRatingCount': NUMBER, 'photos.0.name': TEXT, 'addressComponents.0.types.0': TEXT, 'addressComponents.0.shortText': TEXT}
 REVIEW = {'rating': NUMBER, 'publishTime': TEXT, 'authorAttribution.displayName': TEXT, 'authorAttribution.uri': TEXT,
           'authorAttribution.photoUri': TEXT}
-# A review may be stars only, so one of them having words is enough.
-SOME_REVIEW = {'text.text': TEXT, 'text.languageCode': TEXT}
+# A review may be stars only, but words come with their language: the plugin does not store the one without the other.
+WORDS = {'text.text': TEXT, 'text.languageCode': TEXT}
 
 
 def at(data, path):
     for part in path.split('.'):
         if isinstance(data, list):
-            data = data[int(part)] if int(part) < len(data) else None
+            data = data[int(part)] if part.isdigit() and int(part) < len(data) else None
         else:
             data = data.get(part) if isinstance(data, dict) else None
     return data
@@ -49,9 +49,13 @@ def judge(answer):
         bad = sum(not right(review, path, kinds) for review in reviews)
         if bad:
             wrong.append('%s is missing or of another type in %d of %d reviews' % (path, bad, len(reviews)))
-    for path, kinds in SOME_REVIEW.items():
-        if not any(right(review, path, kinds) for review in reviews):
-            wrong.append('no review has %s' % path)
+    worded = [review for review in reviews if at(review, 'text') is not None]
+    if not worded:
+        wrong.append('no review has words')
+    for path, kinds in WORDS.items():
+        bad = sum(not right(review, path, kinds) for review in worded)
+        if bad:
+            wrong.append('%s is missing or of another type in %d of %d reviews with words' % (path, bad, len(worded)))
     if any(not re.match(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$', str(at(review, 'publishTime'))) for review in reviews):
         wrong.append('publishTime is written in another way')
     return wrong

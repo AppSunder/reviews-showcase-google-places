@@ -40,7 +40,7 @@ There are no limits on how many Google business locations you can connect, and y
 * Connect multiple Google business places
 * Places page: every connected place with its rating and last update; update reviews, create a widget or delete the place from there
 * Badges: pick a preset, set position, tone and size, then publish the badge on the whole site in one click
-* Asks Google again every day for the rating, the number of reviews and up to 5 reviews (Google's limit), and keeps the ones it already has
+* Asks Google again every day, or as often as you set, for the rating, the number of reviews and up to 5 reviews (Google's limit), and keeps the ones it already has
 * Fully ADA compliant: built for Accessibility
 * Privacy-minded: reviews are served from your own database, and with "Store images on this site" on (the default) and the downloads succeeding, visitors' browsers make no requests to Google
 * Choose which reviews to display or hide, option to hide reviews without text
@@ -53,13 +53,13 @@ There are no limits on how many Google business locations you can connect, and y
 Yes. The plugin calls Google's Places API with your own key, so you need to create one in the Google Cloud Console and enable the Places API. Restrict the key to the Places API (this is what limits a leaked key), also to your site's address, and set a daily quota cap for the Places API in the Cloud Console so a leaked key cannot run up a large bill. The plugin sends your site's address with each request, so the referrer restriction works, but on its own it does not stop someone who has the key. The plugin shows the saved key only masked and tells you when it is over a year old or was saved on a different site (a copy); a key saved before version 1.2.3 counts from the first time its settings are opened.
 
 = Is the plugin GDPR-compliant? =
-No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The WordPress personal data export and erase tools cover reviewers whose name matches a WordPress account with the requester's email (sites can add more names or profile links with the rsgp_privacy_identifiers filter); for anyone else use Settings, Advance, Remove reviewer's data, by their name or Google profile link. If Google still returns a review you removed, the next refresh stores it again, so the reviewer also needs to remove it from Google. Reviewers' names, profile links and review text stay until you remove them or delete the place, unless you set a period under Settings, Advance: a review Google has stopped returning for that long is then removed.
+No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The WordPress personal data export and erase tools cover reviewers whose name matches a WordPress account with the requester's email (sites can add more names or profile links with the rsgp_privacy_identifiers filter); for anyone else use Settings, Advance, Remove reviewer's data, by their name or Google profile link. If Google still returns a review you removed, the next refresh stores it again, so the reviewer also needs to remove it from Google. Reviewers' names, profile links and review text stay until you remove them or delete the place, unless you set a period under Settings, Advance: a review Google has stopped returning for that long is then removed at the next refresh in which every place was fetched without a failure, so a failing refresh delays it.
 
 = Can I connect multiple Google Business locations? =
 Yes, there are no limits on the number of Google Business places you can connect. Reviews from multiple locations can be combined in a single widget and sorted by date, or you can create separate widgets for each location.
 
 = Will reviews update automatically? =
-Yes. Once the key is saved, the plugin refreshes the rating, the number of reviews and the reviews Google sends (see the question about 5 reviews) on a daily schedule. You can also refresh them at any time from the Places page.
+Yes. Once the key is saved, the plugin refreshes the rating, the number of reviews and the reviews Google sends (see the question about 5 reviews) every day. Weekly, every two weeks or monthly can be chosen in the settings. You can also refresh them at any time from the Places page.
 
 = Does it work with Elementor, Gutenberg, and WPBakery? =
 Yes. The plugin provides a native Gutenberg block, a shortcode that works in any page builder (Elementor, WPBakery, Beaver Builder, Divi, SiteOrigin), and a classic sidebar widget. You can mix all three on the same site.
@@ -70,7 +70,7 @@ Open Google Reviews in the admin menu, find your business in the connection wiza
 = Why do I get only 5 reviews with my own API key? =
 Google's Places API sends at most 5 reviews of a place, and there is no way to ask it for the rest. The star rating and the total number of reviews are always Google's full figures.
 
-The plugin asks again every day and keeps every review it has been sent, so you can end up with more than 5, but do not count on it. With Places API (New), Google picks the reviews it finds most relevant, and they can be the same ones for months, so a new review may never arrive. With the older Places API, which Google no longer offers to new projects, your 5 newest reviews are asked for as well, and new ones are picked up as they come in.
+The plugin asks again every day, unless you choose a slower schedule, and keeps every review it has been sent, so you can end up with more than 5, but do not count on it. With Places API (New), Google picks the reviews it finds most relevant, and they can be the same ones for months, so a new review may never arrive. With the older Places API, which Google no longer offers to new projects, your 5 newest reviews are asked for as well, so new ones are picked up, except when more than 5 arrive between two refreshes.
 
 = Can I hide some reviews? =
 Yes. Every review has a hide button in the widget builder, and there is an option to hide reviews without text.
@@ -149,7 +149,7 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * New: the Places page says when reviewer photos still load from Google instead of from your site.
 * Fixed: the business photo in a widget could turn into an empty circle months after the place was connected, because an expired Google address was used instead of the photo saved on the site.
 * Fixed: two refreshes, or a refresh and the removal of a reviewer, could run at the same time and undo each other's work.
-* Fixed: a fetch, a save or a removal that fails is now reported and tried again instead of passing unnoticed, and the old photo stays until the new one is complete.
+* Fixed: a fetch or a save that fails during a refresh is now reported and tried again, and a removal that fails says so instead of passing unnoticed. The old photo stays until the new one is complete.
 * Fixed: names and links in dark widgets are readable, also in a light header, and the slider can be used with the keyboard.
 * Changed: the slider no longer moves by itself for visitors whose device asks for reduced motion.
 * Changed: the readme says plainly what Google's limit of 5 reviews means.
