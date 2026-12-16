@@ -587,7 +587,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     list($b, ) = $run(array('min_letter' => 20), false);
     check($a === $b && count($a) > Core::RENDER_CAP, 'a minimum text length was cut short by the SQL limit');
     // The admin list is never limited.
-    check(count($core->get_data($feed(array()), true)['reviews']) === count($without), 'the admin list was limited');
+    check(count($core->get_data($feed(array()), true)['reviews']) === review_count(), 'the admin list was limited');
 
     // Only the newest row of an author counts, whatever the filters do with it: an author whose newest row is hidden is not shown at all.
     $url = 'https://www.google.com/maps/contrib/perf9000dup';
@@ -604,7 +604,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     check(count(array_keys($names, 'Dup Author')) === 1, 'an author with two reviews was shown ' . count(array_keys($names, 'Dup Author')) . ' times');
     $texts = array_map(function ($r) { return $r->text; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
     check(in_array('Dup Author text', $texts, true), 'the author is not shown at all');
-    check(!in_array('Solo', $names, true) && !in_array('Hid', $names, true), 'an author whose newest review is hidden is shown with an older one');
+    check(!in_array('Solo', $names, true) && !in_array('Hid', $names, true), 'an author whose newest review is hidden is shown with an older one: ' . implode(', ', array_slice($names, 0, 6)));
 
     $wpdb->query("DELETE FROM $reviews WHERE review_id LIKE 'perf9000\\_%'");
     check(review_count() === $before, 'the seeded reviews were not removed');
