@@ -356,6 +356,15 @@ class Google_Dao {
         }
 
         $review_ids = array_values(array_unique(array_filter(array_map('strval', wp_list_pluck($rows, 'review_id')))));
+        // An upgraded install can have two rows for one review_id (one per language); the texts stay while one of them does.
+        if ($review_ids) {
+            $kept = $wpdb->get_col($wpdb->prepare(
+                "SELECT DISTINCT review_id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE review_id IN (" . implode(',', array_fill(0, count($review_ids), '%s')) . ")" .
+                " AND id NOT IN (" . implode(',', array_fill(0, count($ids), '%d')) . ")",
+                array_merge($review_ids, $ids)
+            ));
+            $review_ids = array_values(array_diff($review_ids, (array) $kept));
+        }
         if ($review_ids) {
             $text_done = $wpdb->query($wpdb->prepare(
                 "DELETE FROM " . $wpdb->prefix . Database::TEXT_TABLE . " WHERE review_id IN (" . implode(',', array_fill(0, count($review_ids), '%s')) . ")",

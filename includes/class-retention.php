@@ -51,7 +51,10 @@ class Retention {
             if ($wpdb->query("ALTER TABLE {$table} ADD seen INTEGER") === false) {
                 return false;
             }
-            $wpdb->query($wpdb->prepare("UPDATE {$table} SET seen = %d WHERE seen IS NULL", time()));
+        }
+        // Run until it works: readiness is only recorded once every old review has a time.
+        if ($wpdb->query($wpdb->prepare("UPDATE {$table} SET seen = %d WHERE seen IS NULL", time())) === false) {
+            return false;
         }
         update_option(self::COLUMN_OPTION, '1', false);
         return true;

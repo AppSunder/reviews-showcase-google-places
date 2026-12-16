@@ -184,14 +184,16 @@ class Settings_Save {
             $months = isset($_POST['retention_months']) ? (int) $_POST['retention_months'] : 0;
             $months = $months < Retention::MIN_MONTHS ? 0 : min($months, Retention::MAX_MONTHS);
             update_option(Retention::OPTION, (string) $months);
-            if ($months > 0) {
-                Retention::ready();
-            }
             $notice_code = 'custom_msg';
-            update_option('rsgp_notice_type', 'success');
-            update_option('rsgp_notice_msg', $months > 0
-                ? 'Reviews Google has not returned for ' . $months . ' months will be removed after a refresh.'
-                : 'Old reviews are kept for as long as the plugin is installed.');
+            if ($months > 0 && !Retention::ready()) {
+                update_option('rsgp_notice_type', 'error');
+                update_option('rsgp_notice_msg', 'The setting was saved, but the database could not be prepared for it, so no review will be removed yet. Try saving again, or check Settings, Advance, Create tables.');
+            } else {
+                update_option('rsgp_notice_type', 'success');
+                update_option('rsgp_notice_msg', $months > 0
+                    ? 'Reviews Google has not returned for ' . $months . ' months will be removed after a refresh.'
+                    : 'Old reviews are kept for as long as the plugin is installed.');
+            }
         }
 
         if (isset($_POST['remove_data'])) {
