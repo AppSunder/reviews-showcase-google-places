@@ -81,6 +81,7 @@ class Transfer {
     public function download() {
         $this->allow('rsgp_export_reviews');
 
+        $data = null;
         try {
             $data = $this->export();
         } catch (\Throwable $e) {

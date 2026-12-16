@@ -111,7 +111,7 @@ class Admin_Menu {
             'grw-widget',
         );
 
-        if ($plugin_page && in_array($plugin_page, $hidden_pages)) {
+        if ($plugin_page && in_array($plugin_page, $hidden_pages, true)) {
             $submenu_file = 'edit.php?post_type=' . Post_Types::FEED_POST_TYPE;
         }
 

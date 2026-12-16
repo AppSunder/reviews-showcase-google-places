@@ -13,3 +13,6 @@ scripts/smoke-live
 scripts/build-zip
 RELEASING.md
 TESTING.md
+.gitattributes
+.editorconfig
+.git-blame-ignore-revs

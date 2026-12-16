@@ -98,7 +98,7 @@ class Assets {
 
     function rucss_safelist($safelist) {
         $css_main = $this->get_public_css_url();
-        if (array_search($css_main, $safelist) === false) {
+        if (array_search($css_main, $safelist, true) === false) {
             $safelist[] = $css_main;
         }
         return $safelist;

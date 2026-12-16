@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
 spl_autoload_register(function ($filename) {
 
     $file_path = explode('\\', $filename);
+    $class_file = '';
 
     if (isset($file_path[count($file_path) - 1 ])) {
         $class_file = strtolower(

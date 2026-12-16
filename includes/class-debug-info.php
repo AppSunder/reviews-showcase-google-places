@@ -32,11 +32,9 @@ WP Language: <?php echo esc_html(get_locale()); ?>
 Active Theme:
 <?php
 $theme = wp_get_theme();
-echo esc_html($theme->Name . ' ' . $theme->Version);
+echo esc_html($theme->get('Name') . ' ' . $theme->get('Version'));
 ?>
 
-<?php
-?>
 
 Plugin Version: <?php echo esc_html(RSGP_VERSION); ?>
 

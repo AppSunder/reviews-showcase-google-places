@@ -14,6 +14,16 @@ class Feed_Widget extends \WP_Widget {
 
     public static $static_feed_old;
 
+    private $core;
+
+    private $view;
+
+    private $assets;
+
+    private $feed_deserializer;
+
+    private $feed_old;
+
     public function __construct() {
         parent::__construct(
             'grw_widget',

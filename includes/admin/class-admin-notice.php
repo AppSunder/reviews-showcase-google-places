@@ -82,7 +82,7 @@ class Admin_Notice {
         }
 
         $screen_ids = array('google-reviews_page_grw-settings');
-        return in_array($screen_id, $screen_ids) ? true : false;
+        return in_array($screen_id, $screen_ids, true);
     }
 
 }

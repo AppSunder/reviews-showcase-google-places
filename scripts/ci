@@ -20,6 +20,10 @@ step_lint() {
     echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
     find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './tests/lint/vendor/*' -not -path './.git/*' -print0 \
         | xargs -0 -n1 php -l > /dev/null
+    if git ls-files --eol | grep -E 'i/(crlf|mixed)'; then
+        echo "The files above have Windows line endings. Save them with LF." >&2
+        exit 1
+    fi
     echo "ok"
 }
 

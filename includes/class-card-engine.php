@@ -129,6 +129,7 @@ class Card_Engine {
 
     private function item() {
         $hidden = $this->at() === '-';
+        $a = null;
         if ($hidden) $this->i++;
         if ($this->at() === '(') {
             if (++$this->depth > self::MAX_DEPTH) $this->fail('groups nested too deep');
@@ -420,6 +421,7 @@ class Card_Engine {
 
     // $x moves out of the line that holds it onto a line of its own, just before the rest of that line.
     private static function alone($items, $x) {
+        $k = 0;
         foreach ($items as $k => $n) {
             if (in_array($x['el'], array_column(self::leaves($n), 'el'), true)) break;
         }

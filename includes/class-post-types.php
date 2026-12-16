@@ -10,8 +10,8 @@ class Post_Types {
         add_action('init', array($this, 'register_post_types'));
         add_filter('map_meta_cap', array($this, 'map_meta_cap'), 10, 4);
 
-        add_action('trash_' . self::FEED_POST_TYPE, array($this, 'trash'), 10, 2);
-        add_action('publish_' . self::FEED_POST_TYPE, array($this, 'publish'), 10, 2);
+        add_action('trash_' . self::FEED_POST_TYPE, array($this, 'trash'));
+        add_action('publish_' . self::FEED_POST_TYPE, array($this, 'publish'));
         add_filter('wp_untrash_post_status', array($this, 'untrash_status'), 10, 3);
     }
 

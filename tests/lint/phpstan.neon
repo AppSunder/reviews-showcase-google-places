@@ -1,6 +1,5 @@
 includes:
     - vendor/szepeviktor/phpstan-wordpress/extension.neon
-    - phpstan-baseline.neon
 parameters:
     level: 2
     phpVersion:
@@ -11,6 +10,16 @@ parameters:
         - ../../autoloader.php
         - ../../uninstall.php
         - ../../includes
-    scanFiles:
+    bootstrapFiles:
         - stubs.php
     reportUnmatchedIgnoredErrors: true
+    # Each with its reason. A new entry needs one too.
+    ignoreErrors:
+        # An old helper defined where it is used, because WordPress has a function of the same name in a file that cannot be loaded.
+        - identifier: function.inner
+          path: ../../includes/class-activator.php
+        - identifier: function.notFound
+          path: ../../includes/class-activator.php
+        # Included inside a method of Plugin_Settings.
+        - identifier: variable.undefined
+          path: ../../includes/page-setting-advance.php
