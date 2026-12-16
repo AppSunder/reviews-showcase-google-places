@@ -69,13 +69,35 @@ class Table_Migration {
         return self::run();
     }
 
+    // One at a time: a database lock, which belongs to this connection and goes with it, so none is ever left behind and nobody can
+    // release another's. Returns the lock's name, or an empty string if it was not got in time.
+    private static function lock() {
+        global $wpdb;
+        $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
+        return (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS)) === '1' ? $name : '';
+    }
+
+    // Erasing on purpose, after any copy under way has finished: the old rows must not come back afterwards.
+    public static function erase(callable $drop) {
+        global $wpdb;
+        $name = self::lock();
+        try {
+            $drop();
+            update_option(self::DONE, '1');
+            delete_option(self::ERROR);
+        } finally {
+            if ($name !== '') {
+                $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+            }
+        }
+    }
+
     public static function run() {
         global $wpdb;
 
-        // One request at a time: a database lock, which belongs to this connection and goes with it, so none is ever left behind and
-        // nobody can release another's. The others wait for it rather than read empty tables.
-        $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
-        if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS)) !== '1') {
+        // The others wait rather than read empty tables.
+        $name = self::lock();
+        if ($name === '') {
             return false;
         }
 

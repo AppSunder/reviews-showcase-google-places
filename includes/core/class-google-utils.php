@@ -30,6 +30,10 @@ class Google_Utils {
 
     // Only the legacy API sorts reviews by newest, and Google projects created after March 2025 cannot enable it
     public function call($method, $pid, $lang, $key, $local_img = false) {
+        // Nothing is stored until the old tables are copied (see Table_Migration), so a fetch that would store says so instead.
+        if ($method !== 'place' && !\RSGP\Includes\Table_Migration::done()) {
+            return array('status' => 'failed', 'result' => array('error_message' => 'The reviews are still being moved to the plugin\'s own tables. Try again in a few minutes.'));
+        }
         if (!$this->legacy_denied) {
             $response = $this->api_old->$method($pid, $lang, $key, $local_img);
             $this->legacy_denied = empty($response['result']['denied']) ? '' : $response['result']['error_message'];
