@@ -57,8 +57,7 @@ def answered(name, status, body, changes):
         answer = json.loads(body)
     except ValueError:
         return False
-    key = ANSWERS.get(name, 'status')
-    return status == 200 and isinstance(answer, dict) and (key is None or (answer.get(key) == 'success' if key == 'status' else bool(answer.get(key))))
+    return status == 200 and isinstance(answer, dict) and len(answer) > 0 and answer.get('status') == ANSWERS.get(name, 'success')
 
 
 def refused(status, body):
@@ -104,8 +103,8 @@ def endpoints(ids):
 
 
 PUBLIC = {'grw_reviews'}
-# Answers of their own; every other read only AJAX handler answers with status success.
-ANSWERS = {'grw_place_autocomplete': 'predictions', 'grw_overview_ajax': None, 'grw_get_place': 'status'}
+# The status in the answer of a read only AJAX handler, where it is not success: Google's own, passed on, and one that has none.
+ANSWERS = {'grw_place_autocomplete': 'OK', 'grw_overview_ajax': None}
 
 
 def test_every_handler_is_listed():
