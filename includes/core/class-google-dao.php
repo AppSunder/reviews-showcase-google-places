@@ -14,6 +14,11 @@ class Google_Dao {
     public function save($place, $local_img = true) {
         global $wpdb;
 
+        // Until the old tables are copied over, nothing is written: the copy empties the new tables first, which would lose it.
+        if (!\RSGP\Includes\Table_Migration::done()) {
+            return;
+        }
+
         $log = array(round(microtime(true) * 1000));
         update_option('rsgp_last_error', '');
 

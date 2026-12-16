@@ -323,6 +323,9 @@ class Activator {
     private function drop_db_single_site() {
         // Only the plugin's own tables: the old copies the original plugin may use are never dropped here.
         $this->database->drop();
+        // Erased on purpose: an unfinished copy must not bring the old reviews back.
+        update_option(Table_Migration::DONE, '1');
+        delete_option(Table_Migration::ERROR);
     }
 
     /**

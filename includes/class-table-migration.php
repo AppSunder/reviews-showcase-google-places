@@ -22,12 +22,10 @@ class Table_Migration {
 
     const DONE = 'rsgp_tables_migrated';
 
-    const LOCK = 'rsgp_tables_lock';
-
     const ERROR = 'rsgp_tables_error';
 
-    // Seconds another request is given to finish before its lock is taken as left behind.
-    const LOCK_SECONDS = 120;
+    // Seconds a request waits for another one that is copying.
+    const WAIT_SECONDS = 15;
 
     // The old name of each table, by the new one.
     public static function legacy() {
@@ -74,30 +72,26 @@ class Table_Migration {
     public static function run() {
         global $wpdb;
 
-        // One request at a time. add_option fails when the lock is there, which makes it atomic.
-        if (!add_option(self::LOCK, (string) time(), '', 'no')) {
-            if (time() - (int) get_option(self::LOCK) < self::LOCK_SECONDS) {
-                // Another request is copying: wait for it rather than read empty tables.
-                for ($i = 0; $i < 30; $i++) {
-                    usleep(500000);
-                    wp_cache_delete(self::DONE, 'options');
-                    wp_cache_delete('alloptions', 'options');
-                    if (self::done()) {
-                        return true;
-                    }
-                }
-                return false;
-            }
-            update_option(self::LOCK, (string) time(), false);
+        // One request at a time: a database lock, which belongs to this connection and goes with it, so none is ever left behind and
+        // nobody can release another's. The others wait for it rather than read empty tables.
+        $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
+        if ((string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS)) !== '1') {
+            return false;
         }
 
         try {
+            // Whoever held the lock before may have finished the job.
+            wp_cache_delete(self::DONE, 'options');
+            wp_cache_delete('alloptions', 'options');
+            if (self::done()) {
+                return true;
+            }
             return self::copy();
         } catch (\Throwable $e) {
             self::fail($e->getMessage());
             return false;
         } finally {
-            delete_option(self::LOCK);
+            $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
         }
     }
 
@@ -141,7 +135,9 @@ class Table_Migration {
 
         // Reviews copied from before the retention rule count as seen now.
         $review = $wpdb->prefix . Database::REVIEW_TABLE;
-        $wpdb->query($wpdb->prepare("UPDATE {$review} SET seen = %d WHERE seen IS NULL", time()));
+        if ($wpdb->query($wpdb->prepare("UPDATE {$review} SET seen = %d WHERE seen IS NULL", time())) === false) {
+            return self::fail('Setting the seen time on the copied reviews failed: ' . $wpdb->last_error);
+        }
 
         delete_option(self::ERROR);
         update_option('rsgp_tables_report', wp_json_encode(array('rows' => $copied, 'at' => time())), false);
@@ -179,8 +175,9 @@ class Table_Migration {
         $dropped = 0;
         foreach (self::legacy() as $old) {
             if (self::exists($wpdb->prefix . $old)) {
-                $wpdb->query('DROP TABLE ' . $wpdb->prefix . $old);
-                $dropped++;
+                if ($wpdb->query('DROP TABLE ' . $wpdb->prefix . $old) !== false) {
+                    $dropped++;
+                }
             }
         }
         return $dropped;
