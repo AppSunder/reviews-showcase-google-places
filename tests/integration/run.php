@@ -598,7 +598,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     $put('perf9000_new', 1900000002, '', 'Dup Author', 'dup');
     $put('perf9000_h_old', 1900000003, '', 'Solo', 'hidden');
     $put('perf9000_h_new', 1900000004, 'x', 'Hid', 'hidden');
-    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE review_id LIKE 'perf9000\\_%' AND author_url LIKE '%dup%' OR review_id LIKE 'perf9000\\_h%'") === 4, 'the duplicate and hidden test rows were not all stored');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE time >= 1900000001") === 4, 'the duplicate and hidden test rows were not all stored');
     $names = array_map(function ($r) { return $r->author_name; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
     check(count(array_keys($names, 'Dup Author')) === 1, 'an author with two reviews was shown ' . count(array_keys($names, 'Dup Author')) . ' times');
     $texts = array_map(function ($r) { return $r->text; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
