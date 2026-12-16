@@ -24,20 +24,33 @@ foreach ($refused as $url) {
     if ($got !== $url) $failures[] = 'something was saved from ' . $url;
 }
 
-// The control: a real Google photo address is requested.
-$attempted = array();
-try {
-    $helper->upload_image('https://lh3.googleusercontent.com/a.jpg', 'ssrf');
-} catch (Exception $e) {
-}
-if (!$attempted) $failures[] = 'a Google photo address was not requested';
+// From here the answer is given before WordPress looks the host up, so the test does not depend on a name server.
+$asked = array();
+$body = '';
+add_filter('pre_http_request', function ($pre, $args, $url) use (&$asked, &$body) {
+    $asked[] = $url;
+    return array('headers' => array(), 'body' => $body, 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null);
+}, 10, 3);
+$files = function () {
+    $dir = wp_upload_dir(null, true);
+    return (array) glob($dir['path'] . '/ssrf*');
+};
 
 // An answer that is not an image is not saved.
-add_filter('pre_http_request', function () {
-    return array('headers' => array(), 'body' => '<?php echo 1;', 'response' => array('code' => 200, 'message' => 'OK'), 'cookies' => array(), 'filename' => null);
-});
+$body = '<?php echo 1;';
 $url = 'https://lh3.googleusercontent.com/b.jpg';
 if ($helper->upload_image($url, 'ssrf') !== $url) $failures[] = 'something that is not an image was saved';
+if ($asked !== array($url)) $failures[] = 'the answer that is not an image was never asked for';
+if ($files()) $failures[] = 'a file was written: ' . implode(', ', $files());
+
+// The control: a real Google photo is requested and saved.
+$asked = array();
+$body = base64_decode('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+$url = 'https://lh3.googleusercontent.com/a.jpg';
+$saved = $helper->upload_image($url, 'ssrf');
+if ($asked !== array($url)) $failures[] = 'a Google photo address was not requested';
+if ($saved === $url || count($files()) !== 1) $failures[] = 'a Google photo was not saved';
+array_map('wp_delete_file', $files());
 
 if ($failures) {
     echo "FAIL image download\n  " . implode("\n  ", $failures) . "\n";

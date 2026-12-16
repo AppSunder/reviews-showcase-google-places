@@ -148,6 +148,16 @@ function phase_both() {
     compare_with_original();
 }
 
+// The original gone without being switched off, as when its folder is deleted: nothing clears its schedule, and only the next request
+// notices. Further down it is switched off the ordinary way.
+function phase_vanish() {
+    update_option('active_plugins', array_values(array_diff(get_option('active_plugins'), array('widget-google-reviews/grw.php'))));
+    wp_schedule_event(time() + DAY_IN_SECONDS, 'weekly', 'grw_revupd_schedule');
+    wp_schedule_single_event(time() + 2 * DAY_IN_SECONDS, 'grw_revupd_schedule');
+    check((bool) wp_next_scheduled('grw_revupd_schedule'), 'the old schedule was not planted');
+    check(get_option('rsgp_prefix_migrated') === false, 'the migration is marked done while the original runs');
+}
+
 // Only ours.
 function phase_upgraded() {
     $seed = get_option('mig_test_seed');
@@ -168,7 +178,7 @@ function phase_upgraded() {
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review r JOIN {p}grp_google_review o ON o.id = r.id AND o.review_id = r.review_id AND o.author_url = r.author_url AND o.rating = r.rating AND o.time = r.time') === $seed['reviews'], 'a copied review does not match its original by id');
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review_text') === count_rows('SELECT COUNT(*) FROM {p}grp_google_review_text'), 'review texts were lost in the copy');
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review WHERE seen IS NULL') === 0, 'copied reviews have no seen time');
-    check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is not scheduled');
+    check(wp_get_schedule('rsgp_revupd_schedule') === 'weekly', 'the refresh is scheduled ' . var_export(wp_get_schedule('rsgp_revupd_schedule'), true) . ', not weekly as it was');
     check(!wp_next_scheduled('grw_revupd_schedule'), 'the old refresh is still scheduled');
     compare_with_original();
 }

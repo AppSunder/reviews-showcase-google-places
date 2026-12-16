@@ -50,6 +50,16 @@ def state(client):
     return json.loads(client.request('/wp-admin/admin-ajax.php?action=rsgp_test_state')[1])
 
 
+def answered(name, status, body, changes):
+    if changes:
+        return status < 500 and not refused(status, body)
+    try:
+        answer = json.loads(body)
+    except ValueError:
+        return False
+    return status == 200 and isinstance(answer, dict) and len(answer) > 0 and answer.get('status') == ANSWERS.get(name, 'success')
+
+
 def refused(status, body):
     # A server error is a crash, not a refusal: with errors hidden it can look like an empty answer.
     if status >= 500:
@@ -93,6 +103,8 @@ def endpoints(ids):
 
 
 PUBLIC = {'grw_reviews'}
+# The status in the answer of a read only AJAX handler, where it is not success: Google's own, passed on, and one that has none.
+ANSWERS = {'grw_place_autocomplete': 'OK', 'grw_overview_ajax': None}
 
 
 def test_every_handler_is_listed():
@@ -100,14 +112,14 @@ def test_every_handler_is_listed():
     for path in glob.glob('includes/**/*.php', recursive=True) + ['grw.php']:
         code = open(path, encoding='utf-8').read()
         for hook, name in re.findall(r"""add_action\(\s*['"](wp_ajax_nopriv_|wp_ajax_|admin_post_nopriv_|admin_post_)(\w+)['"]""", code):
-            found.add(name)
-            if 'nopriv' in hook:
-                public.add(name)
+            (public if 'nopriv' in hook else found).add((hook.replace('nopriv_', ''), name))
         check(not re.search(r"""['"](?:wp_ajax_|admin_post_)\w*['"]\s*\.""", code), path + ' builds a handler name at run time, which these tests cannot see')
         check('register_rest_route' not in code, path + ' adds a REST route: add it to the security tests')
-    listed = {e[0] for e in endpoints({'review': 0, 'place': 0, 'feed': 0})} | PUBLIC
+    # By hook as well as name: the same name on the other hook is another way in.
+    listed = {('admin_post_' if 'admin-post' in e[1] else 'wp_ajax_', e[0]) for e in endpoints({'review': 0, 'place': 0, 'feed': 0})}
+    listed |= {('wp_ajax_', name) for name in PUBLIC}
     check(found == listed, 'handlers not covered: %s, listed but gone: %s' % (sorted(found - listed), sorted(listed - found)))
-    check(public == PUBLIC, 'handlers open to logged out visitors: %s' % sorted(public))
+    check(public == {('wp_ajax_', name) for name in PUBLIC}, 'handlers open to logged out visitors: %s' % sorted(public))
 
 
 def test_who_may_call_what(clients):
@@ -123,7 +135,7 @@ def test_who_may_call_what(clients):
         for who in may:
             before = state(admin)['hash']
             status, body = clients[who].request(path, data + [(field, clients[who].nonce(action))])
-            worked = (status == 200 and '"format":"rsgp-reviews"' in body and KEY not in body) if name == 'rsgp_export_reviews' else status == 302 if 'admin-post' in path else (status < 500 and not refused(status, body))
+            worked = (status == 200 and '"format":"rsgp-reviews"' in body and KEY not in body) if name == 'rsgp_export_reviews' else status == 302 if 'admin-post' in path else answered(name, status, body, changes)
             check(worked, '%s: the control call by %s did not work (%s %s)' % (name, who, status, body[:200]))
             if changes:
                 check(state(admin)['hash'] != before, '%s: the control call changed nothing, so the refusals prove nothing (answer: %s)' % (name, body[:300]))
@@ -195,7 +207,12 @@ def test_hostile_data_and_the_key(clients):
     for action, extra in (('grw_theme_preview', [('admin', '1'), ('post_id', str(ids['feed']))]), ('grw_theme_data', [('post_id', str(ids['badge']))])):
         status, body = admin.request('/wp-admin/admin-ajax.php', [('action', action), ('pids[]', PID), ('grw_nonce', admin.nonce('grw_wpnonce'))] + extra)
         result = json.loads(body)['result']
-        for html_part in [result.get('html', '')] + list(result.get('themes', {}).values()):
+        parts = [result.get('html', '')] + list(result.get('themes', {}).values())
+        if action == 'grw_theme_data':
+            popups = [result['badge']['popup'], result['badge']['popup_anonym']]
+            check(all('zzx' in popup for popup in popups), 'a badge popup does not show the test data, so it proves nothing')
+            parts += popups
+        for html_part in parts:
             clean(action, html_part)
         check(KEY not in body, action + ' returns the API key')
 

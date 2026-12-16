@@ -12,3 +12,4 @@ scripts/ci
 scripts/smoke-live
 scripts/build-zip
 RELEASING.md
+TESTING.md

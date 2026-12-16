@@ -161,6 +161,43 @@ await test('the editor reads nested groups as PHP does, keeps an old card colour
     await page.context().close();
 });
 
+await test('a setting changed in the editor is saved, is there after a reload, and reaches the visitor', async () => {
+    const page = await open({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+    await page.goto(BASE + '/wp-login.php');
+    await page.fill('#user_login', 'admin');
+    await page.fill('#user_pass', 'test');
+    await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
+    const edit = `${BASE}/wp-admin/admin.php?page=grw-widget&grw_feed_id=${seed.slider.feed}`;
+    await page.goto(edit, { waitUntil: 'load' });
+    const dark = page.locator('.grw-pl-toggle', { hasText: 'Dark site background' }).locator('input');
+    const note = page.locator('.grw-themes-darknote');
+    await dark.waitFor({ state: 'attached', timeout: 20000 });
+    if (await dark.isChecked()) throw new Error('the widget is dark to begin with, so this proves nothing');
+    // The note about a light widget on a dark page, and the way out it offers.
+    if (await note.isVisible()) failures.push('the dark page note shows on a white page');
+    await page.getByRole('group', { name: 'Page background' }).getByRole('button', { name: 'Dark' }).click();
+    await note.waitFor({ state: 'visible', timeout: 5000 });
+    await note.getByRole('button', { name: 'Use the dark look' }).click();
+    await note.waitFor({ state: 'hidden', timeout: 5000 });
+    if (!await dark.isChecked()) failures.push('the dark look was not switched on');
+    await saved(page, page.getByRole('button', { name: 'Save changes' }).first(), 'grw_theme_save');
+    await page.goto(edit, { waitUntil: 'load' });
+    await dark.waitFor({ state: 'attached', timeout: 20000 });
+    if (!await dark.isChecked()) failures.push('the setting is gone after a reload');
+    // The shortcode on the Publish step.
+    await page.goto(edit + '&step=3', { waitUntil: 'load' });
+    await page.getByRole('button', { name: 'Copy', exact: true }).click({ timeout: 20000 });
+    await page.getByRole('button', { name: 'Copied' }).waitFor({ timeout: 5000 });
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    if (copied !== `[rsgp_reviews id=${seed.slider.feed}]`) failures.push('the button copied ' + copied);
+    await page.context().close();
+    const visitor = await open();
+    await visitor.goto(BASE + seed.slider.path, { waitUntil: 'load' });
+    await ready(visitor);
+    if (!await visitor.locator('.wp-gr.wp-dark').count()) failures.push('a visitor still sees the light look');
+    await visitor.context().close();
+});
+
 await test('the Places page exports the reviews and takes the file back', async () => {
     const page = await open({ viewport: { width: 375, height: 800 }, acceptDownloads: true });
     await page.goto(BASE + '/wp-login.php');
