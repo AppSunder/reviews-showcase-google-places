@@ -79,6 +79,11 @@ class Retention {
 
     // Removes one batch by the same path as the privacy eraser, so files, texts and caches go with the rows. Returns how many went.
     public function prune(Google_Dao $dao) {
+        global $wpdb;
+        // A review stored while the column was being added has no time yet: it counts as seen now, so it can age out later.
+        if (self::months() > 0 && self::ready()) {
+            $wpdb->query($wpdb->prepare('UPDATE ' . $wpdb->prefix . Database::REVIEW_TABLE . ' SET seen = %d WHERE seen IS NULL', time()));
+        }
         $rows = $this->expired();
         if (!$rows) {
             return 0;

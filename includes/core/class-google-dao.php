@@ -363,6 +363,9 @@ class Google_Dao {
                 " AND id NOT IN (" . implode(',', array_fill(0, count($ids), '%d')) . ")",
                 array_merge($review_ids, $ids)
             ));
+            if ($wpdb->last_error !== '') {
+                return 0;
+            }
             $review_ids = array_values(array_diff($review_ids, (array) $kept));
         }
         if ($review_ids) {
