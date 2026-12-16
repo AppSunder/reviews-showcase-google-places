@@ -15,6 +15,9 @@ if (!defined('ABSPATH')) {
 // It only copies. The old tables are never altered or emptied here: the original plugin may still be using them, and a site that goes
 // back to it finds them as they were. Row ids are kept as they are, because widgets store the reviews they hide by id.
 //
+// The original kept a row per language. Here an author has one row per place, the newest (the one widgets showed), and what the other
+// rows said in other languages goes to the text table under it.
+//
 // It runs once per site, before anything reads a table, and again harmlessly if it was interrupted: the new tables are emptied and
 // copied afresh until the flag that says it is done, which is written last, after the row counts agree. Nothing writes to the new
 // tables before then, because every request waits for this first.
@@ -140,19 +143,31 @@ class Table_Migration {
                 continue;
             }
             $list = '`' . implode('`,`', $cols) . '`';
+            $pick = "SELECT {$list} FROM {$from}";
+            $count = "SELECT COUNT(*) FROM {$from}";
+            if ($new === Database::REVIEW_TABLE) {
+                $keep = "SELECT google_place_id, author_url, CAST(SUBSTRING_INDEX(GROUP_CONCAT(id ORDER BY time DESC, id DESC), ',', 1) AS UNSIGNED) AS id" .
+                        " FROM {$from} WHERE author_url IS NOT NULL GROUP BY google_place_id, author_url";
+                $pick = 'SELECT f.`' . implode('`, f.`', $cols) . "` FROM {$from} f LEFT JOIN ({$keep}) k ON k.id = f.id WHERE f.author_url IS NULL OR k.id IS NOT NULL";
+                $count = "SELECT (SELECT COUNT(*) FROM {$from} WHERE author_url IS NULL) + (SELECT COUNT(*) FROM ({$keep}) k)";
+            }
             // Emptied first: a copy that was interrupted must not leave half of it to be added to.
             if ($wpdb->query("DELETE FROM {$to}") === false) {
                 return self::fail('The table ' . $to . ' could not be emptied: ' . $wpdb->last_error);
             }
-            if ($wpdb->query("INSERT INTO {$to} ({$list}) SELECT {$list} FROM {$from}") === false) {
+            if ($wpdb->query("INSERT INTO {$to} ({$list}) {$pick}") === false) {
                 return self::fail('Copying ' . $from . ' failed: ' . $wpdb->last_error);
             }
-            $a = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$from}");
+            $a = (int) $wpdb->get_var($count);
             $b = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$to}");
             if ($a !== $b) {
                 return self::fail('Copying ' . $from . ' gave ' . $b . ' rows of ' . $a . '.');
             }
             $copied[$new] = $b;
+        }
+
+        if (!self::keep_texts()) {
+            return self::fail('Keeping the texts in other languages failed: ' . $wpdb->last_error);
         }
 
         // Reviews copied from before the retention rule count as seen now.
@@ -168,6 +183,35 @@ class Table_Migration {
         // Anything built from the tables before this is out of date.
         if (class_exists('RSGP\\Includes\\Core\\Core')) {
             Core\Core::clear_feed_cache();
+        }
+        return true;
+    }
+
+    // What the rows left out of the copy said, stored under the row that was kept: first the kept row's own words, so that an older
+    // row in the same language does not replace them, then the texts of the others, newest first.
+    private static function keep_texts() {
+        global $wpdb;
+        $from = $wpdb->prefix . 'grp_google_review';
+        $from_text = $wpdb->prefix . 'grp_google_review_text';
+        if (!self::exists($from) || !in_array('review_id', $wpdb->get_col("SHOW COLUMNS FROM {$from}", 0), true)) {
+            return true;
+        }
+        $kept = $wpdb->prefix . Database::REVIEW_TABLE;
+        $into = 'INSERT IGNORE INTO ' . $wpdb->prefix . Database::TEXT_TABLE . ' (review_id, lang, text) ';
+        // d is a row left out, k the row kept for the same author and place.
+        $pairs = "FROM {$from} d JOIN {$kept} k ON k.google_place_id = d.google_place_id AND k.author_url = d.author_url AND k.id <> d.id";
+        $steps = array(
+            "{$into} SELECT k.review_id, k.language, k.text {$pairs} WHERE k.review_id <> '' AND k.language <> '' AND k.text <> ''",
+        );
+        if (self::exists($from_text)) {
+            $steps[] = "{$into} SELECT k.review_id, t.lang, t.text {$pairs} JOIN {$from_text} t ON t.review_id = d.review_id" .
+                       " WHERE k.review_id <> '' AND d.review_id <> k.review_id ORDER BY d.time DESC, d.id DESC";
+        }
+        $steps[] = "{$into} SELECT k.review_id, d.language, d.text {$pairs} WHERE k.review_id <> '' AND d.language <> '' AND d.text <> '' ORDER BY d.time DESC, d.id DESC";
+        foreach ($steps as $sql) {
+            if ($wpdb->query($sql) === false) {
+                return false;
+            }
         }
         return true;
     }

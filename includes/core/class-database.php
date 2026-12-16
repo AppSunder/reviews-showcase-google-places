@@ -61,7 +61,8 @@ class Database {
                "hide VARCHAR(1) DEFAULT '' NOT NULL,".
                "seen INTEGER,".
                "PRIMARY KEY (`id`),".
-               "UNIQUE INDEX grp_author_url_lang (`google_place_id`, `author_url`, `language`),".
+               // Google allows one review per author and place; the languages it was fetched in are in the text table.
+               "UNIQUE INDEX rsgp_place_author (`google_place_id`, `author_url`),".
                "INDEX grp_google_place_id (`google_place_id`)".
                ") " . $charset_collate . ";";
 

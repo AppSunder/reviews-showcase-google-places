@@ -397,49 +397,6 @@ class Activator {
         }
     }
 
-    public function delete_duplicates() {
-        global $wpdb;
-
-        $last_error = array();
-
-        $rev = $wpdb->prefix . Database::REVIEW_TABLE;
-
-        // Delete duplicte reviews. No placeholders here, so no prepare().
-        $wpdb->query(
-            "DELETE `" . $rev . "` " .
-            "FROM `" . $rev . "` INNER JOIN (" .
-                "SELECT MIN(id) AS last_id, author_url, language FROM `" . $rev . "` " .
-                "WHERE author_url IN (" .
-                    "SELECT author_url FROM `" . $rev . "` " .
-                    "GROUP BY author_url, language HAVING COUNT(*) > 1" .
-                ") GROUP BY author_url, language" .
-            ") DUPLIC ON DUPLIC.author_url = `" . $rev . "`.author_url " .
-                    "AND DUPLIC.language = `" . $rev . "`.language " .
-            "WHERE `" . $rev . "`.ID > DUPLIC.last_id;");
-
-        if (!empty($wpdb->last_error)) {
-            array_push($last_error, $wpdb->last_error);
-        }
-
-        // Database::create() already declares an index of this name, so adding it
-        // again is a guaranteed "Duplicate key name" error on an existing install.
-        $index = $wpdb->get_results($wpdb->prepare(
-            "SHOW INDEX FROM `" . $rev . "` WHERE Key_name = %s", 'grp_author_url_lang'
-        ));
-
-        if (empty($index)) {
-            $wpdb->query("ALTER TABLE `" . $rev . "` ADD UNIQUE `grp_author_url_lang` (`author_url`, `language`)");
-
-            if (!empty($wpdb->last_error)) {
-                array_push($last_error, $wpdb->last_error);
-            }
-        }
-
-        if (count($last_error) > 0) {
-            update_option('rsgp_last_error', time() . ': ' . implode("; ", $last_error));
-        }
-    }
-
     // Only a plugin that is network activated now works network-wide: the flag alone is left over when it was later activated per site.
     private function is_multisite_flag() {
         if (!is_multisite()) return false;

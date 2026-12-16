@@ -310,7 +310,7 @@ test('Settings forms: each submitted action needs the nonce its own form carries
     check($run(array('reset_all' => '1')) === 'rejected', 'an action without any nonce must be rejected');
     // Every action the handler accepts has a form that sends its nonce.
     $forms = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin-settings.php') . file_get_contents(RSGP_PLUGIN_PATH . 'includes/page-setting-advance.php');
-    foreach (array('active', 'save', 'create_db', 'reset_all', 'debug_mode', 'update_db', 'del_dup_revs', 'revupd_cron') as $name) {
+    foreach (array('active', 'save', 'create_db', 'reset_all', 'debug_mode', 'update_db', 'revupd_cron') as $name) {
         check(strpos($forms, "'grw-form_nonce_$name'") !== false, "no form sends the $name nonce");
     }
 });
