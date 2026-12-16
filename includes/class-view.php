@@ -92,7 +92,7 @@ class View {
     }
 
     private function render_slider($businesses, $reviews, $options, $is_admin = false, $card = null) {
-        $pos = count($businesses) < 1 ? '' : (in_array($options->slider_head_pos, array('1', '3')) ? $options->slider_head_pos : '2');
+        $pos = count($businesses) < 1 ? '' : (in_array((string) $options->slider_head_pos, array('1', '3'), true) ? $options->slider_head_pos : '2');
         $biz = self::header_place($businesses);
         $header = function() use ($biz, $reviews, $options, $pos) {
             if ($biz) $this->grw_place($biz->rating, $biz, $biz->photo, $reviews, $options, true, $pos != '2');
@@ -332,7 +332,7 @@ class View {
                     ' style="--rating:' . esc_attr($rating) . ($attr($o, 'one') ? ';--stars:1' : '') . '">' . ($attr($o, 'nonum') ? '' : esc_html($rating)) . '</span>';
                 return $o['logo'] ? '<span class="' . trim('rpi-logo rpi-logo-' . esc_attr($provider) . ' ' . $o['cls']) . '">' . $stars . '</span>' : $stars;
             },
-            'based' => function($d, $o) use ($place, $options, $count, $cls, $attr) {
+            'based' => function($d, $o) use ($count, $cls, $attr) {
                 // The badge's '%1 reviews' is already translated into every plugin language.
                 /* translators: %1: the number of reviews. %s in the second string is the same number */
                 $text = $attr($o, 'short') ? str_replace('%1', '%s', __('%1 reviews', 'reviews-showcase-google-places')) : __('Based on %s reviews', 'reviews-showcase-google-places');
@@ -342,7 +342,7 @@ class View {
                 $n = $attr($o, 'bold') ? '<b>' . $count . '</b>' : $count;
                 return '<span class="' . $cls($o, 'rpi-badge-count') . '">' . ($attr($o, 'dot') ? '· ' . $n : '(' . $n . ')') . '</span>';
             },
-            'powered' => function($d, $o) use ($cls, $attr) {
+            'powered' => function($d, $o) use ($attr) {
                 return $this->capture('grw_powered', (bool) $attr($o, 'short'), $o['cls']);
             },
             'logo' => function($d, $o) use ($provider) {
@@ -651,8 +651,7 @@ class View {
                         if (!empty($review->text)) { ?><span class="wp-google-text"><?php echo $this->text($review->text); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- markup built and escaped by a View helper ?></span><?php }
                     ?></div>
                 </div>
-            </div><?php
-        ?></div><?php
+            </div></div><?php
     }
 
     function grw_slider_review($review, $hr, $options, $is_admin = false, $card = null) {

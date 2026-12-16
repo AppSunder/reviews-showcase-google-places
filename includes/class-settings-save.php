@@ -20,10 +20,6 @@ class Settings_Save {
     public function save_from_post_array() {
         global $wpdb;
 
-        if (!function_exists('wp_nonce_field')) {
-            function wp_nonce_field() {}
-        }
-
         if (!current_user_can('manage_options')) {
             die('The account you\'re logged in to doesn\'t have permission to access this page.');
         }

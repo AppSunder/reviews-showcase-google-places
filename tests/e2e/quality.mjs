@@ -73,7 +73,7 @@ await test('a page loads what its widget needs, and nothing without one', async 
     page.on('response', r => { if (r.url().includes('/plugins/reviews-showcase-google-places/')) ours.push(r); });
     await page.goto(BASE + seed.plain, { waitUntil: 'load' });
     if (ours.length) failures.push('a page without a widget loads ' + ours.map(r => new URL(r.url()).pathname.split('/').pop()).join(', '));
-    for (const { layout, look, path } of seed.pages.filter(p => p.look === 'light')) {
+    for (const { layout, path } of seed.pages.filter(p => p.look === 'light')) {
         ours = [];
         // A layout shift is counted from the first paint on.
         await page.addInitScript(() => { window.shift = 0; new PerformanceObserver(l => l.getEntries().forEach(e => { window.shift += e.value; })).observe({ type: 'layout-shift', buffered: true }); });

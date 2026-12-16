@@ -58,7 +58,7 @@ class Google_Api_New {
             );
             if (isset($json->addressComponents)) {
                 foreach ($json->addressComponents as $component) {
-                    if (isset($component->types) && in_array('country', $component->types) && isset($component->shortText)) {
+                    if (isset($component->types) && in_array('country', $component->types, true) && isset($component->shortText)) {
                         $result['country'] = strtoupper($component->shortText);
                         break;
                     }

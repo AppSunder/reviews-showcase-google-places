@@ -3,6 +3,7 @@
 #   scripts/ci lint    syntax check every PHP file with the PHP on your path
 #   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
 #   scripts/ci coverage   the same tests, with how much of includes/ they run (needs the pcov extension)
+#   scripts/ci analyse    coding mistakes: PHPCS, PHPStan and ESLint (needs Composer and Node)
 #   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
 #   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
 #   scripts/ci all     lint, test and build
@@ -17,8 +18,12 @@ SLUG=reviews-showcase-google-places
 
 step_lint() {
     echo "== PHP lint ($(php -r 'echo PHP_VERSION;'))"
-    find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './.git/*' -print0 \
+    find . -name '*.php' -not -path '*/node_modules/*' -not -path './out/*' -not -path './tests/lint/vendor/*' -not -path './.git/*' -print0 \
         | xargs -0 -n1 php -l > /dev/null
+    if git ls-files --eol | grep -E 'i/(crlf|mixed)'; then
+        echo "The files above have Windows line endings. Save them with LF." >&2
+        exit 1
+    fi
     echo "ok"
 }
 
@@ -35,6 +40,24 @@ step_coverage() {
     php -d auto_prepend_file="$PWD/tests/coverage.php" tests/golden.php
     echo "== Coverage"
     php tests/coverage.php report
+}
+
+step_analyse() {
+    local failed=0 here=tests/lint got max
+    composer install --working-dir=$here --no-interaction --no-progress --quiet
+    (cd $here && npm ci --no-audit --no-fund)
+    echo "== PHPCS"
+    $here/vendor/bin/phpcs --standard=$here/phpcs.xml --report-width=160 || failed=1
+    echo "== PHPStan"
+    $here/vendor/bin/phpstan analyse -c $here/phpstan.neon --memory-limit=1G --no-progress || failed=1
+    echo "== ESLint"
+    $here/node_modules/.bin/eslint -c $here/eslint.config.mjs assets/src/js scripts tests/e2e $here/eslint.config.mjs || failed=1
+    # Exceptions only ever go down: lower the number in limits.json when one is gone.
+    got=$(grep -rhoE 'phpcs:(ignore|disable)' --include='*.php' grw.php uninstall.php autoloader.php includes | wc -l)
+    max=$(node -p "require('./$here/limits.json').phpcs_ignores")
+    echo "== $got phpcs exceptions, $max allowed"
+    [ "$got" -le "$max" ] || failed=1
+    [ "$failed" = 0 ]
 }
 
 step_build() {
@@ -243,6 +266,7 @@ case "${1:-all}" in
     lint)  step_lint ;;
     test)  step_test ;;
     coverage) step_coverage ;;
+    analyse) step_analyse ;;
     build) step_build ;;
     dist)  step_dist ;;
     integration) step_integration ;;

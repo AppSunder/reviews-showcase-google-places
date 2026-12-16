@@ -90,7 +90,7 @@ class Google_Api_Old {
             }
             if (isset($data->address_components)) {
                 foreach ($data->address_components as $component) {
-                    if (isset($component->types) && in_array('country', $component->types) && isset($component->short_name)) {
+                    if (isset($component->types) && in_array('country', $component->types, true) && isset($component->short_name)) {
                         $result['country'] = strtoupper($component->short_name);
                         break;
                     }

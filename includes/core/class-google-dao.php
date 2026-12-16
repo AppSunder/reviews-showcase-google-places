@@ -1,5 +1,5 @@
 <?php
-// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables: the only text put into a query is a table name made from $wpdb->prefix and fixed constants, and every value goes through a placeholder
 
 namespace RSGP\Includes\Core;
 
@@ -426,8 +426,8 @@ class Google_Dao {
         // Two reviews can show the same file, and the one that stays still needs it. Only addresses in an uploads folder can be one.
         $folder = '%' . $wpdb->esc_like($this->uploads_tail()) . '%';
         $others = $wpdb->get_results($wpdb->prepare(
-            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks) AND (profile_photo_url LIKE %s OR images LIKE %s)",
-            array_merge($ids, array($folder, $folder))
+            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks) AND CONCAT_WS(';', profile_photo_url, images) LIKE %s",
+            array_merge($ids, array($folder))
         ));
         if ($wpdb->last_error !== '') {
             return 0;
