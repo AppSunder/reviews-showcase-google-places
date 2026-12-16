@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<ruleset name="Reviews Showcase">
+    <description>Security, database and compatibility rules. Mistakes, not style. Run with: scripts/ci analyse</description>
+    <file>../../grw.php</file>
+    <file>../../autoloader.php</file>
+    <file>../../uninstall.php</file>
+    <file>../../includes</file>
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <config name="minimum_wp_version" value="6.0"/>
+    <config name="testVersion" value="7.2-"/>
+    <rule ref="PHPCompatibilityWP"/>
+
+    <rule ref="WordPress.Security"/>
+    <rule ref="WordPress.DB"/>
+    <!-- The plugin has its own tables; Plugin Check asks the same question and the reasons are beside the code. -->
+    <rule ref="WordPress.DB.DirectDatabaseQuery"><severity>0</severity></rule>
+    <rule ref="WordPress.WP.AlternativeFunctions"/>
+    <rule ref="WordPress.WP.DeprecatedFunctions"/>
+    <rule ref="WordPress.WP.DeprecatedClasses"/>
+    <rule ref="WordPress.WP.I18n">
+        <properties><property name="text_domain" type="array"><element value="reviews-showcase-google-places"/></property></properties>
+    </rule>
+    <rule ref="WordPress.PHP.DevelopmentFunctions"/>
+    <rule ref="WordPress.PHP.DiscouragedPHPFunctions"/>
+    <rule ref="WordPress.PHP.StrictInArray"/>
+    <rule ref="WordPress.DateTime.RestrictedFunctions"/>
+    <rule ref="Generic.CodeAnalysis.EmptyPHPStatement"/>
+    <rule ref="Generic.Files.LineEndings"/>
+</ruleset>

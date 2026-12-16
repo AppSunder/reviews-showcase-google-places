@@ -1,0 +1,16 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+    - phpstan-baseline.neon
+parameters:
+    level: 2
+    phpVersion:
+        min: 70200
+        max: 80500
+    paths:
+        - ../../grw.php
+        - ../../autoloader.php
+        - ../../uninstall.php
+        - ../../includes
+    scanFiles:
+        - stubs.php
+    reportUnmatchedIgnoredErrors: true

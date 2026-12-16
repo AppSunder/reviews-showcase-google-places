@@ -20,7 +20,7 @@ function rsgp_badge_init(el, name, root_class) {
 
 function rsgp_next_reviews(name, pagin) {
     var parent = this.parentNode,
-        selector = '.' + name + '-review.' + name + '-hide';
+        selector = '.' + name + '-review.' + name + '-hide',
         reviews = parent.querySelectorAll(selector);
     for (var i = 0; i < pagin && i < reviews.length; i++) {
         if (reviews[i]) {
@@ -223,7 +223,7 @@ function rsgp_init(el, layout) {
     common.init();
     rootEl.querySelectorAll('.rpi-card .wp-google-feedback').forEach(fb => rsgp_more(fb, options));
 
-    const media = rpi.Media(rootEl, options, {
+    rpi.Media(rootEl, options, {
         root : 'wp-gr',
         card : 'grw-review'
     }).init();

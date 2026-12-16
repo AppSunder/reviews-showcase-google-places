@@ -1,0 +1,14 @@
+{
+    "description": "Static analysis for this plugin. Development only: nothing here ships.",
+    "require-dev": {
+        "phpcompatibility/phpcompatibility-wp": "2.1.8",
+        "phpstan/phpstan": "2.4.0",
+        "szepeviktor/phpstan-wordpress": "2.0.5",
+        "wp-coding-standards/wpcs": "3.4.1"
+    },
+    "config": {
+        "allow-plugins": { "dealerdirect/phpcodesniffer-composer-installer": true },
+        "platform": { "php": "8.3" },
+        "sort-packages": true
+    }
+}

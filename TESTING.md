@@ -7,6 +7,7 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 | `scripts/ci lint` | Every PHP file parses | PHP 7.2 or later |
 | `scripts/ci test` | Unit tests (`tests/run.php`) and the markup visitors get (`tests/golden.php`) | PHP |
 | `scripts/ci coverage` | How much of `includes/` those two run | PHP with pcov |
+| `scripts/ci analyse` | Coding mistakes: PHPCS, PHPStan, ESLint (`tests/lint`). Exceptions only go down | PHP 8.3, Composer, Node 22 |
 | `scripts/ci build` | `assets/dist` is what `assets/src` builds | Node 22 |
 | `scripts/ci dist` | The set of files a release holds | rsync |
 | `scripts/ci integration` | The plugin in a real WordPress, then who may call what, hostile data and injection (`tests/security`) | Docker, Python 3 |

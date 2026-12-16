@@ -37,6 +37,35 @@ jobs:
       - if: matrix.php == '8.3'
         run: scripts/ci coverage
 
+  analyse:
+    name: Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: scripts/ci analyse
+      # The files to commit after an update of the tools or when an old exception is gone.
+      - if: failure()
+        run: tests/lint/vendor/bin/phpstan analyse -c tests/lint/phpstan.neon --memory-limit=1G --no-progress --generate-baseline=tests/lint/new-baseline.neon || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: static-analysis
+          path: |
+            tests/lint/composer.lock
+            tests/lint/new-baseline.neon
+          if-no-files-found: ignore
+
   assets:
     name: Built assets match sources
     runs-on: ubuntu-24.04
