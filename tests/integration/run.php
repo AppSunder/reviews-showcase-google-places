@@ -595,7 +595,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
         $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => $time, 'author_url' => $url . $who, 'author_name' => $author, 'language' => $lang, 'hide' => $hide));
     };
     $put('perf9000_old', 1900000001, '', 'Dup Author', 'dup', 'XX');
-    $put('perf9000_new', 1900000002, '', 'Dup Author', 'dup');
+    $put('perf9000_new', 1900000002, '', 'Dup Author', 'dup', 'en');
     $put('perf9000_h_old', 1900000003, '', 'Solo', 'hidden', 'XX');
     $put('perf9000_h_new', 1900000004, 'x', 'Hid', 'hidden', 'en');
     check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE time >= 1900000001") === 4, 'the duplicate and hidden test rows were not all stored');
