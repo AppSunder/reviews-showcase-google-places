@@ -109,12 +109,10 @@ class Settings_Save {
             $notice_code = 'settings_create_db';
         }
 
-        // The tables are shared with the original plugin, so while it is installed they must not be dropped.
+        // The tables are the plugin's own, so erasing them is safe beside the original plugin, which keeps its own.
         $erasing = isset($_POST['install']) || isset($_POST['reset_all']);
         $refusal = '';
-        if ($erasing && Migration::original_installed()) {
-            $refusal = 'Nothing was erased: the original Google Reviews plugin is installed and uses the same tables. Delete the original plugin first if you want to erase the data.';
-        } elseif ($erasing && !is_super_admin() && (!empty($_POST['install_multisite']) || !empty($_POST['reset_all_multisite']))) {
+        if ($erasing && !is_super_admin() && (!empty($_POST['install_multisite']) || !empty($_POST['reset_all_multisite']))) {
             // "For all sites" reaches every site of the network, so only a network administrator may ask for it.
             $refusal = 'Only a network administrator can erase the data of all sites.';
         }
@@ -195,6 +193,13 @@ class Settings_Save {
             $notice_code = 'custom_msg';
         }
 
+        if (isset($_POST['drop_legacy'])) {
+            $dropped = Table_Migration::drop_legacy();
+            update_option('rsgp_notice_type', $dropped ? 'success' : 'error');
+            update_option('rsgp_notice_msg', $dropped ? 'The old tables were removed.' : 'Nothing was removed: the original plugin is installed, or the reviews have not been copied yet.');
+            $notice_code = 'custom_msg';
+        }
+
         if (isset($_POST['save_retention'])) {
             $months = isset($_POST['retention_months']) ? (int) $_POST['retention_months'] : 0;
             $months = $months < Retention::MIN_MONTHS ? 0 : min($months, Retention::MAX_MONTHS);
@@ -245,7 +250,7 @@ class Settings_Save {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
             'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
-            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key'
+            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key', 'drop_legacy' => 'drop_legacy'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {

@@ -161,6 +161,11 @@ class Refresh_Health {
         $key      = get_option('rsgp_google_api_key');
         $enabled  = get_option('rsgp_revupd_cron') !== '0';
 
+        if ($moving = Table_Migration::problem()) {
+            $problems[] = array('The reviews could not be moved to the plugin\'s own tables, so widgets show none yet.', $moving . ' It is tried again every few minutes; if it keeps failing, ask your host whether the database user may create tables.', 'tables');
+            return $problems;
+        }
+
         if (!$key) {
             $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.', 'nokey');
             return $problems;

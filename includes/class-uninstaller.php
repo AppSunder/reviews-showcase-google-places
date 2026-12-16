@@ -62,12 +62,11 @@ class Uninstaller {
 
         wp_clear_scheduled_hook(self::CRON);
 
-        $dropped = false;
-        if (!Migration::original_installed()) {
-            self::delete_photos();
-            (new Core\Database())->drop();
-            $dropped = true;
-        }
+        // The plugin's own tables always; the old copies it was built on only when the original plugin is not there to use them.
+        self::delete_photos();
+        (new Core\Database())->drop();
+        Table_Migration::drop_legacy_forced();
+        $dropped = true;
 
         return array('widgets' => count($feed_ids), 'options' => count($names), 'tables' => $dropped);
     }

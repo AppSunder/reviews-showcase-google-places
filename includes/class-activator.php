@@ -170,7 +170,7 @@ class Activator {
             if (drop_index($rev, 'grp_google_review_hash')) {
                 maybe_drop_column($rev, "hash", "ALTER TABLE {$rev} DROP COLUMN hash");
             }
-            $sql = "CREATE TABLE IF NOT EXISTS " . $wpdb->prefix . "grp_google_stats (".
+            $sql = "CREATE TABLE IF NOT EXISTS " . $wpdb->prefix . Database::STATS_TABLE . " (".
                 "id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,".
                 "google_place_id BIGINT(20) UNSIGNED NOT NULL,".
                 "time INTEGER NOT NULL,".
@@ -318,10 +318,7 @@ class Activator {
     }
 
     private function drop_db_single_site() {
-        // Whatever calls this, the original plugin's tables stay while it is installed.
-        if (Migration::original_installed()) {
-            return;
-        }
+        // Only the plugin's own tables: the old copies the original plugin may use are never dropped here.
         $this->database->drop();
     }
 

@@ -609,6 +609,47 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     check(review_count() === $before, 'the seeded reviews were not removed');
 });
 
+test('the plugin's own tables are filled from the old ones with the same ids, and the old ones are left alone', function () {
+    global $wpdb;
+    $T = 'RSGP\\Includes\\Table_Migration';
+    connect();
+    widget();
+    $pairs = $T::legacy();
+    $new_total = review_count();
+    check($new_total >= 3 && $T::done(), 'no reviews to copy, or the copy is not marked done');
+    // An older install: the old tables hold the data, without the seen column, and the plugin's own are empty.
+    foreach ($pairs as $new => $old) {
+        $wpdb->query("DROP TABLE IF EXISTS " . table($old));
+        $wpdb->query("CREATE TABLE " . table($old) . " LIKE " . table($new));
+        $wpdb->query("INSERT INTO " . table($old) . " SELECT * FROM " . table($new));
+    }
+    $wpdb->query("ALTER TABLE " . table('grp_google_review') . " DROP COLUMN seen");
+    $old_rows = array();
+    foreach ($pairs as $new => $old) {
+        $old_rows[$old] = (int) $wpdb->get_var("SELECT COUNT(*) FROM " . table($old));
+        $wpdb->query("DELETE FROM " . table($new));
+    }
+    delete_option($T::DONE);
+    check($T::legacy_exists(), 'the old tables are not seen');
+    check($T::run() === true && $T::done(), 'the copy failed: ' . wp_json_encode(get_option($T::ERROR)));
+    foreach ($pairs as $new => $old) {
+        check((int) $wpdb->get_var("SELECT COUNT(*) FROM " . table($new)) === $old_rows[$old], "rows of $new were lost or added");
+        check((int) $wpdb->get_var("SELECT COUNT(*) FROM " . table($old)) === $old_rows[$old], "the old table $old was changed");
+    }
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM " . table('rsgp_review') . " r JOIN " . table('grp_google_review') . " o ON o.id = r.id AND o.review_id = r.review_id AND o.author_url = r.author_url AND o.time = r.time") === $old_rows['grp_google_review'], 'a copied review changed its id or content');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM " . table('rsgp_review') . " WHERE seen IS NULL") === 0, 'copied reviews have no seen time');
+    // A copy run again does not add to it.
+    delete_option($T::DONE);
+    check($T::run() === true && (int) $wpdb->get_var("SELECT COUNT(*) FROM " . table('rsgp_review')) === $old_rows['grp_google_review'], 'a second copy changed the rows');
+    // Nothing is removed unless asked, and not while the original plugin is installed.
+    $dropped = $T::drop_legacy();
+    check($dropped === (RSGP\Includes\Migration::original_installed() ? 0 : 4), 'the old tables were dropped when they should not be, or not when they could be: ' . $dropped);
+    foreach ($pairs as $old) {
+        $wpdb->query("DROP TABLE IF EXISTS " . table($old));
+    }
+    check(!$T::legacy_exists() && $T::done() && review_count() === $new_total, 'the plugin lost its reviews with the old tables');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

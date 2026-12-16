@@ -12,10 +12,10 @@ update_option('rsgp_google_api_error', $text);
 update_option('rsgp_revupd_cron_log', $text);
 update_option('rsgp_last_error', $text);
 
-$wpdb->query($wpdb->prepare("UPDATE {$p}grp_google_place SET name = %s, photo = %s, url = %s, website = %s, address = %s, map_url = %s", $text, $url, $url, $url, $text, $url));
-$wpdb->query($wpdb->prepare("UPDATE {$p}grp_google_review SET author_name = %s, text = %s, reply = %s, images = %s, url = %s, profile_photo_url = %s", $text, $text, $text, $text, $url, $url));
-$wpdb->query($wpdb->prepare("UPDATE {$p}grp_google_review SET author_url = CONCAT(%s, id)", $url));
-$wpdb->query($wpdb->prepare("UPDATE {$p}grp_google_review_text SET text = %s", $text));
+$wpdb->query($wpdb->prepare("UPDATE {$p}rsgp_place SET name = %s, photo = %s, url = %s, website = %s, address = %s, map_url = %s", $text, $url, $url, $url, $text, $url));
+$wpdb->query($wpdb->prepare("UPDATE {$p}rsgp_review SET author_name = %s, text = %s, reply = %s, images = %s, url = %s, profile_photo_url = %s", $text, $text, $text, $text, $url, $url));
+$wpdb->query($wpdb->prepare("UPDATE {$p}rsgp_review SET author_url = CONCAT(%s, id)", $url));
+$wpdb->query($wpdb->prepare("UPDATE {$p}rsgp_review_text SET text = %s", $text));
 
 $core = new RSGP\Includes\Core\Core();
 foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1)) as $post) {

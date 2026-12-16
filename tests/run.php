@@ -424,7 +424,7 @@ test('Old widget list bookmarks are redirected, and the migration runs before an
     check($run !== false && $write !== false && $run < $write, 'activation would write defaults before the old settings are copied');
 });
 
-test('Uninstall: removes nothing unless asked, never takes the original plugin\'s tables', function () {
+test('Uninstall: removes nothing unless asked, drops only the plugin\'s own tables unless the old copies are free to go', function () {
     $GLOBALS['grw_options'] = array('rsgp_remove_data' => '0', 'rsgp_google_api_key' => 'K', 'grw_google_api_key' => 'OLD', 'unrelated' => 'x');
     $deleted = array(); $GLOBALS['grw_deleted_posts'] = array(); $GLOBALS['grw_dropped'] = array();
     $GLOBALS['grw_cleared'] = array();
@@ -440,6 +440,7 @@ test('Uninstall: removes nothing unless asked, never takes the original plugin\'
             return array_values(array_filter(array_keys($GLOBALS['grw_options']), function ($n) { return strpos($n, 'rsgp_') === 0 || strpos($n, '_transient_rsgp_') === 0; }));
         }
         public function query($q) { $GLOBALS['grw_dropped'][] = $q; return 1; }
+        public function get_var($q) { return null; }
     };
     if (!function_exists('wp_delete_post')) { function wp_delete_post($id, $force = false) { $GLOBALS['grw_deleted_posts'][] = $id; return true; } }
 
@@ -454,10 +455,10 @@ test('Uninstall: removes nothing unless asked, never takes the original plugin\'
     check(!isset($o['rsgp_google_api_key']) && !isset($o['rsgp_remove_data']) && !isset($o['_transient_rsgp_feed_1.2.0_5327_reviews']), 'the options or cached reviews were left behind');
     check($o['grw_google_api_key'] === 'OLD' && $o['unrelated'] === 'x', 'an option the plugin does not own was removed');
     check(in_array('rsgp_revupd_schedule', $GLOBALS['grw_cleared'], true), 'the refresh schedule was not cleared');
-    $dropped_tables = $report['tables'];
-    $original = dirname(RSGP_PLUGIN_PATH) . '/widget-google-reviews';
-    check($dropped_tables === !is_dir($original), 'the tables must be dropped only when the original plugin is not installed');
-    check(count($GLOBALS['grw_dropped']) === ($dropped_tables ? 4 : 0), 'the tables were not dropped, or were dropped beside the original plugin');
+    check($report['tables'] === true && count($GLOBALS['grw_dropped']) === 4, 'the four tables of the plugin were not dropped');
+    foreach ($GLOBALS['grw_dropped'] as $q) {
+        check(strpos($q, 'grp_google') === false, 'a table of the original plugin was dropped: ' . $q);
+    }
 
     $code = file_get_contents(RSGP_PLUGIN_PATH . 'uninstall.php');
     check(strpos($code, 'WP_UNINSTALL_PLUGIN') !== false && strpos($code, 'Uninstaller::run()') !== false, 'uninstall.php does not guard itself or call the uninstaller');
