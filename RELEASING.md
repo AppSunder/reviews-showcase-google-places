@@ -11,14 +11,14 @@ A release is a tag on `main`. The tag builds the zip; nothing is built by hand.
 - [ ] Merge through a pull request with every check green.
 - [ ] `scripts/build-zip` runs clean on `main`.
 - [ ] Install that zip on one real site (backup first) and run `scripts/smoke-live` on it before and after.
-- [ ] From the second release on: install the previous release, upgrade to this zip and check the widgets. There is no automated upgrade test yet.
+- [ ] CI's "Upgrade from release" jobs install an earlier release zip, replace its files with this code and compare the widgets. Check they cover the release your sites run.
 
 ## Tag
 
     git tag vX.Y.Z
     git push origin vX.Y.Z
 
-The Release workflow runs every check, builds the zip, runs Plugin Check with nothing ignored, and attaches the zip and its checksum to a GitHub release. If it fails, delete the tag, fix on `main` and tag again.
+The Release workflow runs every check, builds the zip, runs Plugin Check with nothing ignored, and attaches the zip and its checksum to a GitHub release. Then add that version and checksum to `RELEASE_SHA256` in `scripts/ci` and to the upgrade matrix in `.github/workflows/ci.yml`. If it fails, delete the tag, fix on `main` and tag again.
 
 ## wordpress.org
 
