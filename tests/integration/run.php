@@ -694,6 +694,24 @@ test('the copy keeps one row per author, the newest, with the other rows\' langu
     connect();
 });
 
+test('the table copy works on a database without GET_LOCK, and never twice at once', function () {
+    global $wpdb;
+    $T = 'RSGP\\Includes\\Table_Migration';
+    $row = function () use ($wpdb, $T) { return $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", $T::LOCK)); };
+    $put = function ($ago) use ($wpdb, $T) { $wpdb->replace($wpdb->options, array('option_name' => $T::LOCK, 'option_value' => sprintf('%.0f', (microtime(true) - $ago) * 1000000), 'autoload' => 'no')); };
+    add_filter('rsgp_tables_database_lock', '__return_false');
+    delete_option($T::DONE);
+    $put(5);
+    check($T::run() === false && !$T::done(), 'it ran while another request held the lock');
+    check($row() !== null, 'it released the lock of another request');
+    $put($T::LOCK_SECONDS + 60);
+    check($T::run() === true && $T::done(), 'a lock left behind was not taken over');
+    check($row() === null, 'the lock was not released');
+    delete_option($T::DONE);
+    check($T::run() === true && $T::done() && $row() === null, 'it did not run without a lock in the way');
+    remove_filter('rsgp_tables_database_lock', '__return_false');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

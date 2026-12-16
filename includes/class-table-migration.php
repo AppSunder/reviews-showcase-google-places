@@ -30,6 +30,10 @@ class Table_Migration {
     // Seconds a request waits for another one that is copying.
     const WAIT_SECONDS = 15;
 
+    // The lock for a database that has no GET_LOCK, and the seconds after which one left by a request that died is taken over.
+    const LOCK = 'rsgp_tables_lock';
+    const LOCK_SECONDS = 600;
+
     // The old name of each table, by the new one.
     public static function legacy() {
         return array(
@@ -73,34 +77,55 @@ class Table_Migration {
     }
 
     // One at a time: a database lock, which belongs to this connection and goes with it, so none is ever left behind and nobody can
-    // release another's. Returns the lock's name, or an empty string if it was not got in time.
+    // release another's. Some clustered databases refuse GET_LOCK; there a row in the options table does the job. Returns what unlock()
+    // needs, or an empty string if another request holds the lock.
     private static function lock() {
         global $wpdb;
         $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
-        return (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS)) === '1' ? $name : '';
+        $got  = null;
+        if (apply_filters('rsgp_tables_database_lock', true)) {
+            $quiet = $wpdb->suppress_errors(true);
+            $got   = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS));
+            $wpdb->suppress_errors($quiet);
+        }
+        if ($got !== null) {
+            return (string) $got === '1' ? 'db:' . $name : '';
+        }
+        // Microseconds, always 16 digits, so they compare as text and tell one holder from another.
+        $now   = sprintf('%.0f', microtime(true) * 1000000);
+        $stale = sprintf('%.0f', (microtime(true) - self::LOCK_SECONDS) * 1000000);
+        $mine  = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK, $now));
+        if (!$mine) {
+            $mine = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %s", $now, self::LOCK, $stale));
+        }
+        return $mine ? 'row:' . $now : '';
+    }
+
+    private static function unlock($lock) {
+        global $wpdb;
+        if (strpos($lock, 'db:') === 0) {
+            $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', substr($lock, 3)));
+        } elseif (strpos($lock, 'row:') === 0) {
+            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK, substr($lock, 4)));
+        }
     }
 
     // Erasing on purpose, after any copy under way has finished: the old rows must not come back afterwards.
     public static function erase(callable $drop) {
-        global $wpdb;
-        $name = self::lock();
+        $lock = self::lock();
         try {
             $drop();
             update_option(self::DONE, '1');
             delete_option(self::ERROR);
         } finally {
-            if ($name !== '') {
-                $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
-            }
+            self::unlock($lock);
         }
     }
 
     public static function run() {
-        global $wpdb;
-
         // The others wait rather than read empty tables.
-        $name = self::lock();
-        if ($name === '') {
+        $lock = self::lock();
+        if ($lock === '') {
             return false;
         }
 
@@ -116,7 +141,7 @@ class Table_Migration {
             self::fail($e->getMessage());
             return false;
         } finally {
-            $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+            self::unlock($lock);
         }
     }
 
@@ -183,6 +208,10 @@ class Table_Migration {
         // Anything built from the tables before this is out of date.
         if (class_exists('RSGP\\Includes\\Core\\Core')) {
             Core\Core::clear_feed_cache();
+        }
+        // So is a page a cache kept while the tables were empty. Later, when the caching plugins have loaded.
+        if ($copied) {
+            add_action('shutdown', array(__NAMESPACE__ . '\\Page_Cache', 'purge'), 1);
         }
         return true;
     }
