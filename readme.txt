@@ -139,7 +139,7 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 == Changelog ==
 
 = 1.2.3 =
-* Faster: a widget reads only the reviews it shows. The query that picked each reviewer's newest review read the whole table for every row (about 3 seconds with 4,000 stored reviews, growing with the square of the history); it now takes a few milliseconds. A widget with no review limit shows at most its newest 500 reviews (filter rsgp_render_review_cap).
+* Faster: a widget reads only the reviews it shows. The query that picked each reviewer's newest review read the whole table for every row (about 3 seconds with 4,000 stored reviews, growing with the square of the history); it now takes a few milliseconds. A widget with no review limit reads at most the newest 500 reviews of each of its places (filter rsgp_render_review_cap).
 * New: Settings, Advance can remove reviews Google has stopped returning after a period you choose (3 months or more, off by default). A review Google still returns is never removed, and a removed review is deleted for good, with its photo and text.
 * Changed: the Google key is no longer printed back on the settings screens; it is shown masked with the date it was saved. An empty box keeps the saved key and there is a Remove key button. A key over a year old, or saved on a different site (a copy of this one), gets a warning. The setup guide now puts the API restriction first and adds a daily quota cap.
 
