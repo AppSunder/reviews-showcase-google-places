@@ -10,6 +10,7 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 | `scripts/ci analyse` | Coding mistakes: PHPCS, PHPStan, ESLint (`tests/lint`). Exceptions only go down | PHP 8.3, Composer, Node 22 |
 | `scripts/ci build` | `assets/dist` is what `assets/src` builds | Node 22 |
 | `scripts/ci dist` | The set of files a release holds | rsync |
+| `scripts/ci tools` | Publishing to wordpress.org, against a throwaway repository, and the nightly check of Google's answers | Python 3, Subversion, rsync |
 | `scripts/ci integration` | The plugin in a real WordPress, then who may call what, hostile data and injection (`tests/security`) | Docker, Python 3 |
 | `scripts/ci migration` | From the original plugin and back, `MIGRATE_FROM=7.2` or `7.3.3` | Docker, Node, Python 3, the full git history |
 | `scripts/ci multisite` | A network of sites: activation, a site added later, separate data, deletion | Docker |
@@ -20,6 +21,8 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 Every command that starts a WordPress also needs rsync. `WP_IMAGE` and `CLI_IMAGE` choose the WordPress and PHP version, for example `WP_IMAGE=6.0-php7.4-apache CLI_IMAGE=cli-php7.4 scripts/ci integration`. The test site is http://localhost:8080 with user `admin` and password `test`. Screenshots of failures land in `out/e2e`.
 
 `scripts/smoke-live https://example.com/` looks at a real site without changing it. Run it before and after an install.
+
+`scripts/google-canary` asks Google for one real place and checks that the answer still holds everything the plugin reads. It needs a key, so it runs on a schedule outside this repository, not here.
 
 ## Where a new test goes
 

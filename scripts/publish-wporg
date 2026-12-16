@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Put a built release into the plugin's wordpress.org repository. See RELEASING.md.
+#
+#   scripts/publish-wporg 1.3.1              needs SVN_USERNAME and SVN_PASSWORD, and the release in out/dist (scripts/build-zip)
+#   SVN_URL=file:///some/repo scripts/publish-wporg 1.3.1    another repository, as the test does
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SLUG=reviews-showcase-google-places
+version="${1:?usage: scripts/publish-wporg X.Y.Z}"
+url="${SVN_URL:-https://plugins.svn.wordpress.org/$SLUG}"
+dist="$PWD/out/dist/$SLUG"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "not a version: $version" >&2; exit 1; }
+grep -qx "Stable tag: $version" "$dist/readme.txt" || { echo "out/dist does not hold version $version" >&2; exit 1; }
+
+login=()
+[ -z "${SVN_USERNAME:-}" ] || login=(--username "$SVN_USERNAME" --no-auth-cache)
+
+svn checkout -q --non-interactive --depth immediates "$url" "$work/svn"
+cd "$work/svn"
+svn update -q --non-interactive --set-depth infinity trunk assets
+svn update -q --non-interactive --set-depth immediates tags
+# A published version never changes: people already have it.
+[ ! -e "tags/$version" ] || { echo "$version is already published" >&2; exit 1; }
+
+rsync -a --checksum --delete --exclude=.svn "$dist/" trunk/
+rsync -a --checksum --delete --exclude=.svn "$OLDPWD/.wordpress-org/" assets/
+svn add -q --force --no-ignore trunk assets
+# The @ keeps svn from reading one in a file name as a revision.
+svn status trunk assets | sed -n 's/^! *//p' | while IFS= read -r gone; do svn delete -q --force "$gone@"; done
+# Without a type the pictures on the plugin's page are downloaded, not shown.
+find assets -maxdepth 1 -name '*.png' -exec svn propset -q svn:mime-type image/png {} +
+find assets -maxdepth 1 -name '*.svg' -exec svn propset -q svn:mime-type image/svg+xml {} +
+svn copy -q trunk "tags/$version"
+
+svn status | sed -n '1,40p'
+if [ ${#login[@]} -gt 0 ]; then
+    # On the standard input, so the password is never in the list of running programs.
+    printf '%s' "${SVN_PASSWORD:?}" | svn commit --non-interactive "${login[@]}" --password-from-stdin -m "Release $version"
+else
+    svn commit --non-interactive -m "Release $version"
+fi

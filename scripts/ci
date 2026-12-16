@@ -6,6 +6,7 @@
 #   scripts/ci analyse    coding mistakes: PHPCS, PHPStan and ESLint (needs Composer and Node)
 #   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
 #   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
+#   scripts/ci tools   the scripts used around a release: publishing to wordpress.org and the check of Google's answers (needs Subversion)
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
 #   scripts/ci migration     from the original plugin to this one and back (needs the full git history)
@@ -91,14 +92,82 @@ step_dist() {
     echo "$out"
 }
 
+# The scripts around a release, against a repository made here and the saved Google answers.
+step_tools() {
+    local tmp url version f
+    tmp="$(mktemp -d)"
+    trap "rm -rf '$tmp'" EXIT
+    echo "== Check of Google's answers"
+    scripts/google-canary --file tests/fixtures/google/new-place.json
+    python3 - "$tmp" <<'PY'
+import json, sys
+place = json.load(open('tests/fixtures/google/new-place.json'))
+def save(name, change):
+    copy = json.loads(json.dumps(place))
+    change(copy)
+    json.dump(copy, open(sys.argv[1] + '/' + name + '.json', 'w'))
+save('no-rating', lambda p: p.pop('rating'))
+save('text-rating', lambda p: p['reviews'][0].update(rating='FIVE'))
+save('name-list', lambda p: p.update(displayName=['Cafe']))
+save('no-language', lambda p: p['reviews'].append({**p['reviews'][0], 'text': {'text': 'Words'}}))
+save('no-reviews', lambda p: p.pop('reviews'))
+save('other-date', lambda p: p['reviews'][0].update(publishTime='1 June 2026'))
+save('moved-name', lambda p: p['reviews'][0].update(authorAttribution={'name': 'Riley'}))
+PY
+    for f in "$tmp"/*.json tests/fixtures/google/new-{denied,quota,referrer}.json; do
+        if scripts/google-canary --file "$f" > "$tmp/said"; then echo "a changed answer passed: $f" >&2; exit 1; fi
+        echo "noticed: $(basename "$f" .json), $(head -1 "$tmp/said")"
+    done
+
+    echo "== Publishing to wordpress.org, against a repository made for this"
+    svnadmin create "$tmp/repo"
+    url="file://$tmp/repo"
+    svn mkdir -q -m start "$url/trunk" "$url/tags" "$url/assets"
+    echo old > "$tmp/old@2x.txt"
+    svn import -q -m old "$tmp/old@2x.txt" "$url/trunk/old@2x.txt"
+    step_dist
+    version="$(sed -n 's/^Stable tag: //p' readme.txt)"
+    SVN_URL="$url" scripts/publish-wporg "$version" > /dev/null
+    svn export -q "$url" "$tmp/out"
+    diff -r "out/dist/$SLUG" "$tmp/out/trunk"
+    diff -r "out/dist/$SLUG" "$tmp/out/tags/$version"
+    diff -r .wordpress-org "$tmp/out/assets"
+    [ "$(svn propget svn:mime-type "$url/assets/icon-128x128.png")" = image/png ]
+    if SVN_URL="$url" scripts/publish-wporg "$version" > /dev/null 2>&1; then echo "a published version was replaced" >&2; exit 1; fi
+    if SVN_URL="$url" scripts/publish-wporg 99.0.0 > /dev/null 2>&1; then echo "a version that was not built was published" >&2; exit 1; fi
+    echo "ok"
+}
+
 COMPOSE_FILES=(-f tests/env/docker-compose.yml)
 compose() { docker compose "${COMPOSE_FILES[@]}" "$@"; }
 wp() { compose run --rm -T cli wp "$@"; }
+
+# Docker Hub now and then refuses GitHub's machines. The same official images are on Amazon's public registry, so a run does not depend on one of them.
+fetch_images() {
+    local image from wait
+    for image in $(compose --profile cli config --images | sort -u); do
+        docker image inspect "$image" > /dev/null 2>&1 && continue
+        # Both limit how often a machine without a login may ask, so the later tries wait.
+        for wait in 0 5 15 40; do
+            sleep "$wait"
+            for from in "" public.ecr.aws/docker/library/; do
+                if docker pull -q "$from$image"; then
+                    [ -z "$from" ] || docker tag "$from$image" "$image"
+                    break 2
+                fi
+            done
+            # The login the machine came with may be what is refused.
+            [ -z "${CI:-}" ] || docker logout > /dev/null
+        done
+        docker image inspect "$image" > /dev/null
+    done
+}
 
 # A fresh WordPress with the shipped plugin active, removed again when the script ends.
 env_up() {
     step_dist
     trap 'compose --profile cli down -v --remove-orphans > /dev/null 2>&1' EXIT
+    fetch_images
     compose up -d --wait db
     compose up -d wordpress
     for _ in $(seq 60); do
@@ -343,6 +412,7 @@ case "${1:-all}" in
     analyse) step_analyse ;;
     build) step_build ;;
     dist)  step_dist ;;
+    tools) step_tools ;;
     integration) step_integration ;;
     migration) step_migration ;;
     upgrade) step_upgrade ;;
@@ -350,5 +420,5 @@ case "${1:-all}" in
     compat) step_compat ;;
     e2e)   step_e2e ;;
     all)   step_lint; step_test; step_build ;;
-    *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|upgrade|e2e|all" >&2; exit 2 ;;
+    *) echo "usage: scripts/ci lint|test|build|dist|tools|integration|migration|upgrade|e2e|all" >&2; exit 2 ;;
 esac

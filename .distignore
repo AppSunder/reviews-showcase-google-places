@@ -11,6 +11,8 @@ ORIGIN.md
 scripts/ci
 scripts/smoke-live
 scripts/build-zip
+scripts/google-canary
+scripts/publish-wporg
 RELEASING.md
 TESTING.md
 COMPATIBILITY.md
