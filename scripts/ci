@@ -9,6 +9,8 @@
 #   scripts/ci all     lint, test and build
 #   scripts/ci integration   real WordPress in Docker with saved Google responses (WP_IMAGE, CLI_IMAGE pick versions)
 #   scripts/ci migration     from the original plugin to this one and back (needs the full git history)
+#   scripts/ci multisite     a network of sites: activation, a site added later, separate data, deletion
+#   scripts/ci compat        widgets with other browsers, themes, builders and optimisation plugins, their latest versions (weekly, not per change)
 #   scripts/ci upgrade       from an earlier release (UPGRADE_FROM) to this code, by replacing the files
 #   scripts/ci e2e     the same WordPress driven by a real browser (needs Node)
 set -euo pipefail
@@ -223,6 +225,71 @@ step_upgrade() {
     check_notices
 }
 
+step_multisite() {
+    env_up
+    echo "== Network"
+    wp plugin deactivate "$SLUG"
+    # A network takes no port in its address; everything here is WP-CLI, which needs none.
+    wp option update home http://localhost
+    wp option update siteurl http://localhost
+    wp core multisite-convert --title=Network
+    local failed=0
+    phase() { wp --url="http://localhost/$2" eval-file /var/www/rsgp-tests/multisite/run.php "$1" || failed=1; }
+    wp site create --slug=before
+    wp plugin activate "$SLUG" --network
+    phase activated ""
+    wp site create --slug=after
+    phase site ""
+    phase site before/
+    phase site after/
+    phase flag ""
+    wp plugin deactivate "$SLUG" --network
+    wp --skip-plugins eval 'define("WP_UNINSTALL_PLUGIN", "'"$SLUG/grw.php"'"); include WP_PLUGIN_DIR . "/'"$SLUG"'/uninstall.php";'
+    phase deleted ""
+    [ "$failed" = 0 ] || { echo "Multisite tests failed, see above." >&2; exit 1; }
+    check_notices
+}
+
+# Straight from wordpress.org: the tests refuse every request WordPress itself makes.
+wporg() {
+    compose exec -T wordpress curl -fsSL -o "/var/www/html/$2.zip" "https://downloads.wordpress.org/$1/$2.zip"
+    wp "$1" install "/var/www/html/$2.zip" --force --activate
+}
+
+step_compat() {
+    (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps)
+    env_up
+    wp eval-file /var/www/rsgp-tests/e2e/seed.php > out/e2e-pages.json
+    export VISITOR_ONLY=1
+    local result=()
+    look() {
+        echo "== $1"
+        if node tests/e2e/smoke.mjs "$PWD/out/e2e-pages.json"; then result+=("PASS $1"); else result+=("FAIL $1"); fi
+    }
+    for browser in firefox webkit; do BROWSER=$browser look "browser $browser"; done
+    for theme in twentytwentyone astra hello-elementor; do
+        wporg theme "$theme"
+        look "theme $theme $(wp theme get "$theme" --field=version)"
+    done
+    wporg plugin elementor
+    wp eval-file /var/www/rsgp-tests/e2e/compat.php < out/e2e-pages.json > out/e2e-builder.json
+    mv out/e2e-builder.json out/e2e-pages.json
+    look "elementor $(wp plugin get elementor --field=version)"
+    wporg plugin autoptimize
+    for option in js js_aggregate css css_aggregate html; do wp option update "autoptimize_$option" on; done
+    look "autoptimize $(wp plugin get autoptimize --field=version), scripts and styles combined"
+    wp plugin deactivate autoptimize
+    wporg plugin sg-cachepress
+    for option in optimize_html optimize_javascript optimize_javascript_async combine_javascript optimize_css combine_css lazyload_images; do wp option update "siteground_optimizer_$option" 1; done
+    look "siteground optimizer $(wp plugin get sg-cachepress --field=version), scripts and styles combined"
+    wp plugin deactivate sg-cachepress
+    wporg plugin wordfence
+    look "wordfence $(wp plugin get wordfence --field=version)"
+    echo
+    printf '%s\n' "${result[@]}" | tee out/compat.txt
+    ! grep -q '^FAIL' out/compat.txt
+}
+
 step_e2e() {
     (cd tests/e2e && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
     env_up
@@ -272,6 +339,8 @@ case "${1:-all}" in
     integration) step_integration ;;
     migration) step_migration ;;
     upgrade) step_upgrade ;;
+    multisite) step_multisite ;;
+    compat) step_compat ;;
     e2e)   step_e2e ;;
     all)   step_lint; step_test; step_build ;;
     *) echo "usage: scripts/ci lint|test|build|dist|integration|migration|upgrade|e2e|all" >&2; exit 2 ;;

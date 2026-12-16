@@ -1,7 +1,7 @@
 // Browser smoke test: every widget layout as a visitor and every admin page as an administrator.
 // Run with: scripts/ci e2e
 import { mkdirSync, readFileSync } from 'node:fs';
-import { chromium } from 'playwright';
+import * as engines from 'playwright';
 
 const BASE = 'http://localhost:8080';
 const pages = JSON.parse(readFileSync(process.argv[2], 'utf8'));
@@ -10,7 +10,7 @@ const SHOTS = new URL('../../out/e2e/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
 const failures = [];
-const browser = await chromium.launch();
+const browser = await engines[process.env.BROWSER || 'chromium'].launch();
 
 // Nothing leaves the machine: other hosts get a blank image and are remembered.
 async function open(external) {
@@ -74,8 +74,8 @@ async function step(name, page, fn) {
     await context.close();
 }
 
-// ---- administrator
-{
+// ---- administrator: the plugin's own pages do not change with the theme or the browser of the visitor
+if (!process.env.VISITOR_ONLY) {
     const context = await open(new Set());
     const page = await context.newPage();
     let current = 'log in';
