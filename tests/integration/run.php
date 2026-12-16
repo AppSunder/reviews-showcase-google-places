@@ -569,6 +569,20 @@ test('a large review history is read with a SQL limit, gives the same reviews an
         return array($ids($d), $ms);
     };
 
+    // Where the time goes: the real query, then the same without each suspect part.
+    $captured = '';
+    $cap = function ($q) use (&$captured) { if (strpos($q, 'NOT EXISTS') !== false) $captured = $q; return $q; };
+    add_filter('query', $cap);
+    $core->get_data($feed(array('reviews_limit' => 10)));
+    remove_filter('query', $cap);
+    $time = function ($q) use ($wpdb) { $t = microtime(true); $wpdb->get_results($q); return round((microtime(true) - $t) * 1000); };
+    $no_exists = preg_replace('/AND NOT EXISTS \(.*?\)\s+ORDER BY/s', 'ORDER BY', $captured);
+    $no_text   = preg_replace('/LEFT JOIN \S+ t\s+ON t\.review_id = r\.review_id AND t\.lang IN \([^)]*\)/s', '', str_replace('t.text AS lang_text', 'NULL AS lang_text', $captured));
+    echo "NOTE query as run: " . $time($captured) . " ms; without NOT EXISTS: " . $time($no_exists) . " ms; without the text join: " . $time($no_text) . " ms\n";
+    foreach ((array) $wpdb->get_results('EXPLAIN ' . $captured, ARRAY_A) as $row) {
+        echo 'NOTE explain ' . implode(' | ', array_map('strval', $row)) . "\n";
+    }
+
     foreach (array(10, 50) as $n) {
         list($with, $t_with)       = $run(array('reviews_limit' => $n), true);
         list($without, $t_without) = $run(array('reviews_limit' => $n), false);
