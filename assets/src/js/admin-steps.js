@@ -317,6 +317,8 @@ function rsgp_steps(root, cfg) {
         if (sending) return waiting.push([extra, cb]);
         sending = true;
         const sent = snapshot();
+        // A save that waited sends what the setup is now, not what it was when the button was pressed.
+        if (state.saving) inflight = sent;
         post(val('save'), payload(extra), res => {
             const meanwhile = snapshot() !== sent;
             sending = false;

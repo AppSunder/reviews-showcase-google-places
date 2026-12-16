@@ -96,7 +96,11 @@ class Core {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- to find the plugin's own transients by name, whatever version made them
         $names = (array) $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('_transient_rsgp_feed_') . '%'));
         foreach ($names as $name) {
-            delete_transient(substr($name, strlen('_transient_')));
+            $name = substr($name, strlen('_transient_'));
+            delete_transient($name);
+            // With a persistent object cache that leaves the copy in the database, from before the cache was installed.
+            delete_option('_transient_' . $name);
+            delete_option('_transient_timeout_' . $name);
         }
     }
 

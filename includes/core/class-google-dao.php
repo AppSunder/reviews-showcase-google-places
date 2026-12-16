@@ -358,13 +358,14 @@ class Google_Dao {
 
         $review_table = $wpdb->prefix . Database::REVIEW_TABLE;
 
-        $urls = $wpdb->get_col($wpdb->prepare("SELECT photo FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " WHERE id = %d", $db_place_id));
+        $place = $wpdb->get_row($wpdb->prepare("SELECT place_id, photo FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " WHERE id = %d", $db_place_id));
+        $urls  = array($place ? $place->photo : '');
         foreach ($wpdb->get_results($wpdb->prepare("SELECT profile_photo_url, images FROM " . $review_table . " WHERE google_place_id = %d", $db_place_id)) as $row) {
             $urls[] = $row->profile_photo_url;
             $urls = array_merge($urls, explode(';', (string) $row->images));
         }
         // A photo that is still there keeps its rows, or nothing would say which file it was.
-        if (!$this->delete_local_files($urls)) {
+        if (!$this->delete_files($this->local_files($urls, $place ? $place->place_id : ''))) {
             return false;
         }
         // The business row goes last: if a step before it fails the place stays listed and the delete can be run again.
@@ -414,9 +415,10 @@ class Google_Dao {
             $used[] = $row->profile_photo_url;
             $used   = array_merge($used, explode(';', (string) $row->images));
         }
-        $urls = array_diff(array_filter($urls), $used);
+        // Compared as files: one review may name it by the site's old address and the other by the new one.
+        $files = array_diff($this->local_files($urls), $this->local_files($used));
         // A file that is still there keeps its rows, so the removal can be run again.
-        if (!$this->delete_local_files($urls)) {
+        if (!$this->delete_files($files)) {
             return 0;
         }
 
@@ -449,22 +451,36 @@ class Google_Dao {
         return $done === false ? 0 : (int) $done;
     }
 
-    // Images saved by Connect_Helper::upload_image live in uploads and are named after the place, so nothing else refers to them.
-    // Whether none of them is left.
-    private function delete_local_files($urls) {
+    // The files in uploads behind these addresses, only those this plugin saved. save() and Connect_Helper name a review's photo by a
+    // hash and a place's by its id: an address that came in with an import may lead to a picture that is the site's own.
+    private function local_files($urls, $place_id = '') {
         $upload_dir = wp_upload_dir(null, false);
         // The uploads folder by its path alone: the address before it may have changed since the file was saved, from http to https or to
         // another domain. The last two folders (wp-content/uploads, or sites/2 on a network) also survive a move out of a subfolder.
         $folders = array_slice(array_filter(explode('/', (string) wp_parse_url($upload_dir['baseurl'], PHP_URL_PATH)), 'strlen'), -2);
         $tail = '/' . implode('/', $folders) . '/';
         $base_dir = trailingslashit($upload_dir['basedir']);
-        $left = false;
+        $place = $place_id === '' ? '' : sanitize_file_name($place_id . '.jpg');
+        $files = array();
         foreach (array_unique(array_filter($urls)) as $url) {
             $at = $folders ? strpos((string) wp_parse_url($url, PHP_URL_PATH), $tail) : false;
             if ($at === false) {
                 continue;
             }
             $path = $base_dir . str_replace('..', '', substr((string) wp_parse_url($url, PHP_URL_PATH), $at + strlen($tail)));
+            // WordPress puts a number after a name that was taken.
+            $name = preg_replace('/(-\d+|_new)+\.jpg$/', '.jpg', basename($path));
+            if (preg_match('/_[0-9a-f]{32}\.jpg$/', $name) || ($place !== '' && ($name === $place || basename($path) === $place))) {
+                $files[] = $path;
+            }
+        }
+        return array_unique($files);
+    }
+
+    // Whether none of them is left.
+    private function delete_files($files) {
+        $left = false;
+        foreach ($files as $path) {
             if (is_file($path)) {
                 wp_delete_file($path);
                 // wp_delete_file has no result on older WordPress: look.

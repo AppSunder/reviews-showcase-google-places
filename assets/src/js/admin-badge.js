@@ -289,7 +289,7 @@ function rsgp_badge_kit(W, data, cfg) {
                 {type: 'slider', label: 'Opacity', min: 40, max: 100, step: 5, unit: '%', get: () => Math.round((parseFloat(W.styleVar('--badge-opacity')) || 1) * 100), set: v => { const c = v == 100 ? '' : String(v / 100); W.setStyleVar('--badge-opacity', c); paint('--badge-opacity', c); }}
             ]},
             {title: 'Size', open: false, rows: [
-                {type: 'slider', label: 'Text size', min: 11, max: 20, step: 0.5, unit: 'px', get: () => o.badge_size || 13, set: v => { o.badge_size = +v; drawLive(); }},
+                {type: 'slider', label: 'Text size', min: 11, max: 20, step: 0.5, unit: 'px', get: () => o.badge_size || 13, set: v => { o.badge_size = +v; drawLive(); W.sync(); }},
                 {type: 'toggle', key: 'badge_width', label: 'Fit the first line', get: () => o.badge_width === 'auto', set: v => { o.badge_width = v ? 'auto' : widthNum; }},
                 {type: 'slider', label: 'Width', min: 80, max: 480, step: 1, unit: 'px', get: widthShown, set: v => { widthNum = o.badge_width = +v; drawLive(); }, if: () => o.badge_width !== 'auto'}
             ]},
