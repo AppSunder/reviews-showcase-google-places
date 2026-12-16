@@ -155,7 +155,9 @@ function phase_upgraded() {
 function phase_refresh() {
     global $wpdb;
     $count = count(rows('rsgp_review'));
+    $GLOBALS['rsgp_fake_calls'] = array();
     do_action('rsgp_revupd_schedule');
+    check(!empty($GLOBALS['rsgp_fake_calls']), 'the scheduled refresh did not ask Google anything');
     check(count(rows('rsgp_review')) === $count, 'a refresh after the upgrade changed the number of reviews');
     check((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}rsgp_review WHERE hide <> ''") === 1, 'the hidden review is no longer hidden');
     check(!get_option('rsgp_google_api_error'), 'the refresh reported an error: ' . get_option('rsgp_google_api_error'));
