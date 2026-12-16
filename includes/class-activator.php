@@ -96,6 +96,9 @@ class Activator {
         // An update that is activated rather than loaded must carry the old settings over before the defaults below are written.
         Migration::maybe_run();
 
+        // The plugin's own tables, filled from the old ones, before the column checks below look at them.
+        Table_Migration::ensure();
+
         $current_version     = RSGP_SCHEMA_VERSION;
         $last_active_version = get_option('rsgp_version');
 
