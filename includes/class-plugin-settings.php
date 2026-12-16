@@ -143,7 +143,7 @@ class Plugin_Settings {
                                 <label>Google Places API key</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <input type="text" id="rsgp_google_api_key" name="rsgp_google_api_key" class="regular-text" value="<?php echo esc_attr($rsgp_google_api_key); ?>">
+                                <?php \RSGP\Includes\Google_Key::render_field(); ?>
                                 <?php if ($rsgp_google_api_error) { ?>
                                 <div class="grw-warn">Google rejected the last request with this key:<br><?php echo nl2br(esc_html($rsgp_google_api_error)); ?></div>
                                 <?php } ?>

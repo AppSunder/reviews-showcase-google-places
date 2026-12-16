@@ -58,7 +58,15 @@ class Settings_Save {
 
                 if (isset($_POST[$field])) {
                     $value = trim(sanitize_text_field(wp_unslash($_POST[$field])));
-                    update_option($field, $value);
+                    // The key field is never filled in with the saved key, so an empty box means keep it.
+                    if ($field == 'rsgp_google_api_key') {
+                        if ($value === '') {
+                            continue;
+                        }
+                        Google_Key::save($value);
+                    } else {
+                        update_option($field, $value);
+                    }
 
                     // If save Google API key automatically enable a reviews update cron
                     if ($field == 'rsgp_google_api_key' && strlen($value) > 0) {
@@ -180,6 +188,13 @@ class Settings_Save {
             $notice_code = 'custom_msg';
         }
 
+        if (isset($_POST['remove_key'])) {
+            Google_Key::remove();
+            update_option('rsgp_notice_type', 'success');
+            update_option('rsgp_notice_msg', 'The Google key was removed. Reviews are not refreshed until you save another.');
+            $notice_code = 'custom_msg';
+        }
+
         if (isset($_POST['save_retention'])) {
             $months = isset($_POST['retention_months']) ? (int) $_POST['retention_months'] : 0;
             $months = $months < Retention::MIN_MONTHS ? 0 : min($months, Retention::MAX_MONTHS);
@@ -230,7 +245,7 @@ class Settings_Save {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
             'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
-            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention'
+            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {
