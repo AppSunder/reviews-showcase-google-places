@@ -102,8 +102,12 @@ await test('every layout looks as it did', async () => {
         await page.waitForSelector('.wp-gr[data-exec="true"]', { state: 'attached', timeout: 15000 });
         // One font whatever the theme, and the badge's phrases, which change by themselves, left blank.
         await page.addStyleTag({ content: '*{font-family:Arial,"Liberation Sans",sans-serif!important} .rpi-badge-feed{visibility:hidden!important}' });
-        // What the theme floats over the page, such as its search button, is not ours.
-        await page.evaluate(() => document.querySelectorAll('body *').forEach(e => { if (getComputedStyle(e).position === 'fixed' && !e.closest('.wp-gr, .rpi') && !e.querySelector('.wp-gr, .rpi')) e.style.visibility = 'hidden'; }));
+        // Whatever the theme draws beside or over the widget, such as its search button, is not ours.
+        await page.evaluate(sel => {
+            for (let e = document.querySelector(sel); e && e !== document.body; e = e.parentElement) {
+                for (const other of e.parentElement.children) if (other !== e) other.style.setProperty('opacity', '0', 'important');
+            }
+        }, layout === 'badge' ? '.rpi-badge' : '.wp-gr');
         await page.waitForTimeout(1000);
         const got = await page.locator(layout === 'badge' ? '.rpi-badge' : '.wp-gr').first().screenshot({ animations: 'disabled' });
         await page.context().close();
