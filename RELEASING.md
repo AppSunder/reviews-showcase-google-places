@@ -34,7 +34,7 @@ Keep the zip of the previous release (it stays on its GitHub release).
 
 **To the previous version of this plugin:** back up, upload the older zip and choose to replace the installed one, then run `scripts/smoke-live`. Settings, widgets and reviews are kept. This is only safe while `RSGP_SCHEMA_VERSION` is the same in both: if a release changes it or the stored data, say so in its changelog, and roll back by restoring the backup.
 
-**From 1.3.0 or later to 1.2.x:** safe, but not a full undo. 1.3.0 copied the reviews to new tables and left the old ones as they were, so 1.2.x shows the reviews of the day of the update. If the old tables were removed under Settings, Advance, restore the backup instead. Updating again does not repeat the copy: the 1.3.0 tables are used as they were left.
+**From 1.3.0 or later to 1.2.x:** safe, but not a full undo. 1.3.0 copied the reviews to new tables and left the old ones as they were, so 1.2.x shows the reviews of the day of the update. If the old tables were removed under Settings, Advance, restore the backup instead. Updating again does not repeat the copy: the 1.3.0 tables are used as they were left. A site that started on 1.3.0 or later has no old tables: 1.2.x shows no reviews there until each place is connected again, and then only the few Google returns.
 
 **To the original plugin (widget-google-reviews):**
 
