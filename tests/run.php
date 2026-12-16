@@ -548,6 +548,22 @@ test('an active original plugin always counts as installed', function () {
     check(RSGP\Includes\Migration::original_installed() === true, 'the active original was not noticed');
 });
 
+test('an old Google address in the widget gives way to the photo of the place', function () {
+    $photo = function ($place, $conn, $custom = null) {
+        return RSGP\Includes\Core\Place_Settings::photo((object) array('photo' => $place, 'custom_photo' => $custom), $conn === null ? null : (object) array('photo' => $conn));
+    };
+    $saved = 'https://example.com/wp-content/uploads/place.jpg';
+    $old   = 'https://lh3.googleusercontent.com/place-photos/abc=s4800-w300-h300';
+    $own   = 'https://example.com/wp-content/uploads/logo.png';
+    check($photo($saved, $old) === $saved, 'the expired Google address was used, not the saved photo');
+    check($photo($saved, $own) === $own, 'a photo chosen in the widget was dropped');
+    check($photo($saved, 'https://example.com/googleusercontent.com/a.jpg') !== $saved, 'only the host decides what a Google address is');
+    check($photo($saved, $old, $own) === $own, 'the custom photo of the place no longer comes first');
+    check($photo('', $old) === $old, 'the only photo there is was dropped');
+    check($photo($saved, 'https://maps.googleapis.com/photo?key=K') === $saved, 'an address with a key was used');
+    check($photo($saved, null) === $saved && $photo('', null) === RSGP_GOOGLE_BIZ, 'a place without a widget lost its photo');
+});
+
 // The remaining report.
 echo "\n$passes checks passed\n";
 if ($failures) {
