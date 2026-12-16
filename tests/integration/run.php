@@ -569,20 +569,6 @@ test('a large review history is read with a SQL limit, gives the same reviews an
         return array($ids($d), $ms);
     };
 
-    // Where the time goes: the real query, then the same without each suspect part.
-    $captured = '';
-    $cap = function ($q) use (&$captured) { if (strpos($q, 'NOT EXISTS') !== false) $captured = $q; return $q; };
-    add_filter('query', $cap);
-    $core->get_data($feed(array('reviews_limit' => 10)));
-    remove_filter('query', $cap);
-    $time = function ($q) use ($wpdb) { $t = microtime(true); $wpdb->get_results($q); return round((microtime(true) - $t) * 1000); };
-    $no_exists = preg_replace('/AND NOT EXISTS \(.*?\)\s+ORDER BY/s', 'ORDER BY', $captured);
-    $no_text   = preg_replace('/LEFT JOIN \S+ t\s+ON t\.review_id = r\.review_id AND t\.lang IN \([^)]*\)/s', '', str_replace('t.text AS lang_text', 'NULL AS lang_text', $captured));
-    echo "NOTE query as run: " . $time($captured) . " ms; without NOT EXISTS: " . $time($no_exists) . " ms; without the text join: " . $time($no_text) . " ms\n";
-    foreach ((array) $wpdb->get_results('EXPLAIN ' . $captured, ARRAY_A) as $row) {
-        echo 'NOTE explain ' . implode(' | ', array_map('strval', $row)) . "\n";
-    }
-
     foreach (array(10, 50) as $n) {
         list($with, $t_with)       = $run(array('reviews_limit' => $n), true);
         list($without, $t_without) = $run(array('reviews_limit' => $n), false);
@@ -594,7 +580,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     check(count($with) === Core::RENDER_CAP && $with === array_slice($without, 0, Core::RENDER_CAP), 'no limit did not give the newest ' . Core::RENDER_CAP);
     check(count($without) > Core::RENDER_CAP, 'the reference run did not read the whole history');
     echo sprintf("NOTE no limit: %d reviews in %.0f ms with the cap, %d in %.0f ms without\n", count($with), $t_with, count($without), $t_without);
-    check($t_with < 3000, 'a widget with no limit took ' . round($t_with) . ' ms on a large history');
+    check($t_with < 1000, 'a widget with no limit took ' . round($t_with) . ' ms on a large history');
 
     // A minimum text length is applied in PHP afterwards, so it must see every row.
     list($a, ) = $run(array('min_letter' => 20), true);
@@ -602,6 +588,23 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     check($a === $b && count($a) > Core::RENDER_CAP, 'a minimum text length was cut short by the SQL limit');
     // The admin list is never limited.
     check(count($core->get_data($feed(array()), true)['reviews']) === count($without), 'the admin list was limited');
+
+    // Only the newest row of an author counts, whatever the filters do with it: an author whose newest row is hidden is not shown at all.
+    $url = 'https://www.google.com/maps/contrib/perf9000dup';
+    $put = function ($rid, $time, $hide, $author) use ($wpdb, $reviews, $place, $url) {
+        $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => $time, 'author_url' => $url . ($author === 'Solo' ? 'solo' : ''), 'author_name' => $author, 'language' => 'en', 'hide' => $hide));
+    };
+    $put('perf9000_old', 1900000001, '', 'Dup Author');
+    $put('perf9000_new', 1900000002, '', 'Dup Author');
+    $put('perf9000_h_old', 1900000003, '', 'Solo');
+    $wpdb->update($reviews, array('author_url' => $url . 'hidden'), array('review_id' => 'perf9000_h_old'));
+    $put('perf9000_h_new', 1900000004, 'x', 'Hid');
+    $wpdb->update($reviews, array('author_url' => $url . 'hidden'), array('review_id' => 'perf9000_h_new'));
+    $names = array_map(function ($r) { return $r->author_name; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
+    check(count(array_keys($names, 'Dup Author')) === 1, 'an author with two reviews was shown ' . count(array_keys($names, 'Dup Author')) . ' times');
+    $texts = array_map(function ($r) { return $r->text; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
+    check(in_array('Dup Author text', $texts, true), 'the author is not shown at all');
+    check(!in_array('Solo', $names, true) && !in_array('Hid', $names, true), 'an author whose newest review is hidden is shown with an older one');
 
     $wpdb->query("DELETE FROM $reviews WHERE review_id LIKE 'perf9000\\_%'");
     check(review_count() === $before, 'the seeded reviews were not removed');
