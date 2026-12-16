@@ -253,7 +253,7 @@ class Core {
 
             $lang = empty($biz->lang) ? substr(get_locale(), 0, 2) : $biz->lang;
             $all_langs = isset($options->all_langs) ? (int)(bool)$options->all_langs : (empty($biz->lang) ? 1 : 0);
-            $reviews = $this->fetch_reviews([$place->id], $options, $lang, $all_langs, 0, $is_admin);
+            $reviews = $this->fetch_reviews([$place->id], $options, $lang, $all_langs, $this->sql_limit($options, $lang, $is_admin), $is_admin);
 
             // Setup photo
             $place_photo = Place_Settings::photo($place, $biz);
@@ -349,6 +349,23 @@ class Core {
         return $stars >= 2 && $stars <= 5 ? $stars : 0;
     }
 
+    // The most review rows one place's query needs to return, 0 for all of them. A widget that shows at most N reviews needs the newest N of
+    // each place and no more, and the rest are never read from the database. A row is repeated once per stored language of its text, so the
+    // limit leaves room for that; the merged result is trimmed to N afterwards as before. A widget with no limit still stops at a cap, so a
+    // very large history cannot make one page request read every row. Not used where the PHP filters that follow could drop rows (a minimum
+    // text length), in the admin list, or when the rsgp_render_sql_limit filter turns it off.
+    public function sql_limit($options, $lang, $is_admin) {
+        if ($is_admin || !apply_filters('rsgp_render_sql_limit', true) || !empty($options->min_letter)) {
+            return 0;
+        }
+        $copies = max(1, count($this->get_lang_aliases($lang)));
+        $wanted = isset($options->reviews_limit) ? (int) $options->reviews_limit : 0;
+        $cap    = max(1, (int) apply_filters('rsgp_render_review_cap', self::RENDER_CAP));
+        return ($wanted > 0 ? $wanted : $cap) * $copies;
+    }
+
+    const RENDER_CAP = 500;
+
     private function fetch_reviews($place_ids, $options, $lang, $all_langs, $limit, $is_admin) {
         global $wpdb;
 
@@ -376,26 +393,31 @@ class Core {
         $lang_aliases = $this->get_lang_aliases($lang);
         $lang_phs = implode(',', array_fill(0, count($lang_aliases), '%s'));
 
+        // Only the newest row of an author at a place counts, whatever the filters below then do with it. It is found once per place with a
+        // grouped list of the author's rows, newest first, and not with a lookup per row, which read the whole table for every row.
         $sql = "SELECT r.*, t.text AS lang_text
                 FROM {$wpdb->prefix}" . Database::REVIEW_TABLE . " r
                 JOIN {$wpdb->prefix}" . Database::BUSINESS_TABLE . " p ON p.id = r.google_place_id
+                JOIN (
+                    SELECT google_place_id, author_url,
+                           SUBSTRING_INDEX(GROUP_CONCAT(id ORDER BY time DESC, id DESC SEPARATOR ','), ',', 1) AS newest
+                    FROM {$wpdb->prefix}" . Database::REVIEW_TABLE . "
+                    WHERE google_place_id IN ({$place_ids_phs}) AND author_url IS NOT NULL
+                    GROUP BY google_place_id, author_url
+                ) w ON w.google_place_id = r.google_place_id AND w.author_url = r.author_url AND w.newest = r.id
                 LEFT JOIN {$wpdb->prefix}" . Database::TEXT_TABLE . " t
                     ON t.review_id = r.review_id AND t.lang IN ({$lang_phs})
                 WHERE r.google_place_id IN ({$place_ids_phs}){$where_r}
-                  AND r.author_url IS NOT NULL
                   AND (%d = 1 OR t.text IS NOT NULL OR r.language IN ({$lang_phs}) OR r.language IS NULL OR r.language = '')
-                  AND NOT EXISTS (
-                      SELECT 1 FROM {$wpdb->prefix}" . Database::REVIEW_TABLE . " r2
-                      WHERE r2.google_place_id = r.google_place_id AND r2.author_url = r.author_url
-                        AND (r2.time > r.time OR (r2.time = r.time AND r2.id > r.id))
-                  )
                 ORDER BY r.time DESC, r.id DESC";
 
         if ($limit > 0) {
             $sql .= " LIMIT " . (int)$limit;
         }
 
+        // In the order the placeholders appear: the newest-row list, the text join, the places, the filters, the language test.
         $params = array_merge(
+            $place_ids,
             $lang_aliases,
             $place_ids,
             $hidden_ids,
