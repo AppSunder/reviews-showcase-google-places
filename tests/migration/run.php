@@ -168,7 +168,7 @@ function phase_upgraded() {
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review r JOIN {p}grp_google_review o ON o.id = r.id AND o.review_id = r.review_id AND o.author_url = r.author_url AND o.rating = r.rating AND o.time = r.time') === $seed['reviews'], 'a copied review does not match its original by id');
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review_text') === count_rows('SELECT COUNT(*) FROM {p}grp_google_review_text'), 'review texts were lost in the copy');
     check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review WHERE seen IS NULL') === 0, 'copied reviews have no seen time');
-    check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is not scheduled');
+    check(wp_get_schedule('rsgp_revupd_schedule') === 'weekly', 'the refresh is scheduled ' . var_export(wp_get_schedule('rsgp_revupd_schedule'), true) . ', not weekly as it was');
     check(!wp_next_scheduled('grw_revupd_schedule'), 'the old refresh is still scheduled');
     compare_with_original();
 }

@@ -135,9 +135,15 @@ step_migration() {
     phase() { wp eval-file /var/www/rsgp-tests/migration/run.php "$1" || failed=1; }
     phase seed
     phase before
+    echo "== Live smoke script before an install, with only the original active"
+    local page
+    page=$(wp option get mig_test_seed --format=json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).page')
+    scripts/smoke-live "http://localhost:8080/?page_id=$page" --wp "docker compose ${COMPOSE_FILES[*]} run --rm -T cli wp" || failed=1
     wp plugin activate "$SLUG"
     phase both
     wp plugin deactivate "$original"
+    # The original clears its own schedule when it is switched off; an older copy, or one that was deleted, may have left these.
+    wp --skip-plugins eval 'wp_schedule_event(time() + DAY_IN_SECONDS, "weekly", "grw_revupd_schedule"); wp_schedule_single_event(time() + 2 * DAY_IN_SECONDS, "grw_revupd_schedule"); exit(wp_next_scheduled("grw_revupd_schedule") ? 0 : 1);'
     phase upgraded
     phase repeat
     wp plugin deactivate "$SLUG"

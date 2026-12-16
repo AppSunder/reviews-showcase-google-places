@@ -26,6 +26,8 @@ foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1)) as $p
         if (!is_bool($value) && !is_array($value)) $content['options'][$key] = $text;
     }
     $content['options']['view_mode'] = $mode;
+    // A broken card layout falls back to the plain cards; a valid one sends the same data through the card engine too.
+    if ($mode === 'grid' || $mode === 'slider') $content['options']['card_layout'] = 'photo+(name,time)+logo|stars|text';
     foreach ($content['connections'] as &$connection) {
         $connection['name'] = $text;
         $connection['photo'] = $url;

@@ -20,25 +20,43 @@ VENDOR = ('richplugins.com', 'reviewsplugin.com')
 # Runs inside the site through WP-CLI, given on stdin so no shell has to quote it.
 PHP = r'''<?php
 global $wpdb;
-function line($ok, $text) { echo ($ok ? 'PASS ' : 'FAIL ') . $text . "\n"; }
-line(defined('RSGP_VERSION'), defined('RSGP_VERSION') ? 'this plugin is active, version ' . RSGP_VERSION : 'this plugin is not active');
-if (defined('GRW_VERSION')) line(false, 'the original plugin is still active, version ' . GRW_VERSION);
-if (!defined('RSGP_VERSION')) return;
-line((bool) get_option('rsgp_prefix_migrated'), 'settings migrated');
-line((string) get_option('rsgp_google_api_key') !== '', 'a Google API key is set');
-$error = (string) get_option('rsgp_google_api_error');
+function line($ok, $text) { echo ($ok === null ? 'NOTE ' : ($ok ? 'PASS ' : 'FAIL ')) . $text . "\n"; }
+$ours = defined('RSGP_VERSION');
+$theirs = defined('GRW_VERSION');
+if (!$ours && !$theirs) { line(false, 'neither this plugin nor the original is active'); return; }
+if ($ours) line(true, 'this plugin is active, version ' . RSGP_VERSION);
+// Before an install only the original runs: the same questions, asked of its own settings, give the state to compare with.
+if ($theirs) line($ours ? false : null, $ours ? 'the original plugin is still active, version ' . GRW_VERSION : 'before the install: the original plugin is active, version ' . GRW_VERSION);
+$prefix = $ours ? 'rsgp_' : 'grw_';
+if ($ours) line((bool) get_option('rsgp_prefix_migrated'), 'settings migrated');
+line((string) get_option($prefix . 'google_api_key') !== '', 'a Google API key is set');
+$error = (string) get_option($prefix . 'google_api_error');
 line($error === '', $error === '' ? 'no Google API error recorded' : 'Google API error: ' . preg_replace('/AIza[0-9A-Za-z_-]+/', '[key]', str_replace("\n", ' | ', $error)));
-$next = wp_next_scheduled('rsgp_revupd_schedule');
+$next = wp_next_scheduled($prefix . 'revupd_schedule');
 line((bool) $next, 'the review refresh is scheduled');
 $off = defined('DISABLE_WP_CRON') && DISABLE_WP_CRON;
 line(!$off || ($next && $next > time() - 6 * 3600), $off ? 'WP-Cron is switched off in wp-config.php, so a system cron job must call wp-cron.php (the refresh ' . ($next && $next > time() - 6 * 3600 ? 'is on time' : 'is overdue') . ')' : 'WP-Cron runs on visits (not switched off)');
 $days = array('weekly' => 7, 'fortnightly' => 14, 'monthly' => 30);
-$freq = get_option('rsgp_freq_revs_upd', 'daily');
+$freq = get_option($prefix . 'freq_revs_upd', 'daily');
 $limit = (isset($days[$freq]) ? $days[$freq] : 1) + 1;
-$table = $wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}rsgp_place'") ? 'rsgp_place' : 'grp_google_place';
-$newest = (float) $wpdb->get_var("SELECT MAX(updated) FROM {$wpdb->prefix}{$table}") / 1000;
-$age = $newest ? (time() - $newest) / 86400 : null;
-line($age !== null && $age <= $limit, $age === null ? 'no place has ever been fetched' : sprintf('last fetch %.1f days ago (limit %d)', $age, $limit));
+$table = $ours && $wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}rsgp_place'") ? 'rsgp_place' : 'grp_google_place';
+$places = (array) $wpdb->get_results("SELECT * FROM {$wpdb->prefix}{$table} ORDER BY updated DESC");
+$core = 'RSGP\\Includes\\Core\\Core';
+$settings = 'RSGP\\Includes\\Core\\Place_Settings';
+$each = $ours && method_exists($core, 'place_connections') && method_exists($settings, 'refresh');
+if (!$places) line(false, 'no place is connected');
+if (!$each) $places = array_slice($places, 0, 1); // which places refresh by themselves is not known there, so the newest speaks for all
+$widgets = $each ? $core::place_connections() : array();
+foreach ($places as $place) {
+    $name = $each ? $place->name . ': ' : '';
+    $age = $place->updated ? (time() - $place->updated / 1000) / 86400 : null;
+    $said = $age === null ? 'never fetched' : sprintf('last fetch %.1f days ago (limit %d)', $age, $limit);
+    if ($each && !$settings::refresh($place, isset($widgets[$place->place_id]) ? $widgets[$place->place_id]['conns'] : array())) {
+        line(null, $name . $said . ', not refreshed by itself');
+        continue;
+    }
+    line($age !== null && $age <= $limit, $name . $said);
+}
 '''
 
 
@@ -150,9 +168,9 @@ def main():
     if options.wp:
         print('Inside the site')
         run = subprocess.run(shlex.split(options.wp) + ['eval-file', '-'], input=PHP, capture_output=True, text=True, timeout=180)
-        lines = [l for l in run.stdout.splitlines() if l.startswith(('PASS ', 'FAIL '))]
+        lines = [l for l in run.stdout.splitlines() if l.startswith(('PASS ', 'FAIL ', 'NOTE '))]
         for line in lines:
-            report(line.startswith('PASS'), line[5:])
+            report({'PASS': True, 'FAIL': False, 'NOTE': None}[line[:4]], line[5:])
         if run.returncode != 0 or not lines:
             report(False, 'WP-CLI did not run: %s' % (run.stderr.strip().splitlines() or ['no output'])[-1])
 
