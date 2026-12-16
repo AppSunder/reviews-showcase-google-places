@@ -19,6 +19,11 @@ class Google_Key {
     const OLD_DAYS = 365;
 
     public static function save($key) {
+        // The same key pasted again is still the same old key.
+        if ($key === get_option(self::KEY)) {
+            self::stamp();
+            return;
+        }
         update_option(self::KEY, $key);
         update_option(self::SAVED, (string) time(), false);
         update_option(self::SITE, self::host(), false);
@@ -35,7 +40,7 @@ class Google_Key {
     // The site's address without the scheme: host and path, so two sites in folders of one domain are told apart.
     private static function host() {
         $u = wp_parse_url(home_url());
-        return (string) (isset($u['host']) ? $u['host'] : '') . (isset($u['path']) ? untrailingslashit($u['path']) : '');
+        return strtolower(isset($u['host']) ? $u['host'] : '') . (isset($u['path']) ? untrailingslashit($u['path']) : '');
     }
 
     // A key saved before this was tracked counts from the first time it is looked at.
@@ -64,7 +69,8 @@ class Google_Key {
     // The site the key was saved on, when this is another one: a copy of a site (staging) carries the key with it and refreshes with it.
     public static function other_site() {
         $site = (string) get_option(self::SITE);
-        return $site !== '' && strcasecmp($site, self::host()) !== 0 ? $site : '';
+        // Host names ignore case, paths do not: the host is stored in lower case and the whole is compared as it is.
+        return $site !== '' && $site !== self::host() ? $site : '';
     }
 
     // The key area of a settings form. Never prints the key: a new one is typed in, an empty box keeps the saved one.

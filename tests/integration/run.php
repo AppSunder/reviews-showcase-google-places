@@ -530,6 +530,9 @@ test('the Google key is shown masked, dated, and warned about when old or from a
     delete_option($K::SAVED); delete_option($K::SITE);
     $K::stamp();
     check((int) get_option($K::SAVED) > time() - 60 && $K::other_site() === '', 'an undated key was not dated');
+    update_option($K::SAVED, (string) (time() - 400 * DAY_IN_SECONDS));
+    $K::save($secret);
+    check($K::age_days() >= 399, 'pasting the same key again reset its age');
     $K::remove();
     check(get_option('rsgp_google_api_key') === '' && !get_option($K::SAVED), 'the key was not removed');
     update_option('rsgp_google_api_key', $keep);
