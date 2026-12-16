@@ -156,11 +156,6 @@ class Settings_Save {
             }
         }
 
-        if (isset($_POST['del_dup_revs'])) {
-            $this->activator->delete_duplicates();
-            $notice_code = 'settings_del_dup_revs';
-        }
-
         if (isset($_POST['revupd_cron'])) {
             $revupd_cron = $_POST['revupd_cron'] == 'Enable' ? '1' : '0';
             if ($revupd_cron == '0') {
@@ -249,7 +244,7 @@ class Settings_Save {
     private function check_nonce() {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
-            'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
+            'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'revupd_cron' => 'revupd_cron',
             'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key', 'drop_legacy' => 'drop_legacy'
         );
         $checked = false;

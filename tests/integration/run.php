@@ -589,21 +589,18 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     // The admin list is never limited.
     check(count($core->get_data($feed(array()), true)['reviews']) === review_count(), 'the admin list was limited');
 
-    // Only the newest row of an author counts, whatever the filters do with it: an author whose newest row is hidden is not shown at all.
-    $url = 'https://www.google.com/maps/contrib/perf9000dup';
-    $put = function ($rid, $time, $hide, $author, $who, $lang) use ($wpdb, $reviews, $place, $url) {
-        $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => $time, 'author_url' => $url . $who, 'author_name' => $author, 'language' => $lang, 'hide' => $hide));
+    // One row per author and place: a second one is refused by the table, and a row without a profile link is not shown.
+    $put = function ($rid, $url, $author, $lang) use ($wpdb, $reviews, $place) {
+        return $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => 1900000001, 'author_url' => $url, 'author_name' => $author, 'language' => $lang, 'hide' => ''));
     };
-    $put('perf9000_old', 1900000001, '', 'Dup Author', 'dup', 'XX');
-    $put('perf9000_new', 1900000002, '', 'Dup Author', 'dup', 'en');
-    $put('perf9000_h_old', 1900000003, '', 'Solo', 'hidden', 'XX');
-    $put('perf9000_h_new', 1900000004, 'x', 'Hid', 'hidden', 'en');
-    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE time >= 1900000001") === 4, 'the duplicate and hidden test rows were not all stored');
+    $url = 'https://www.google.com/maps/contrib/perf9000dup';
+    check($put('perf9000_one', $url, 'Dup Author', 'en') === 1, 'the test row was not stored');
+    $wpdb->suppress_errors(true);
+    check($put('perf9000_two', $url, 'Dup Author', 'fr') === false, 'a second row for one author at one place was stored');
+    $wpdb->suppress_errors(false);
+    check($put('perf9000_anon', null, 'No Link', 'en') === 1, 'the row without a profile link was not stored');
     $names = array_map(function ($r) { return $r->author_name; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
-    check(count(array_keys($names, 'Dup Author')) === 1, 'an author with two reviews was shown ' . count(array_keys($names, 'Dup Author')) . ' times');
-    $texts = array_map(function ($r) { return $r->text; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
-    check(in_array('Dup Author text', $texts, true), 'the author is not shown at all');
-    check(!in_array('Solo', $names, true) && !in_array('Hid', $names, true), 'an author whose newest review is hidden is shown with an older one: ' . implode(', ', array_slice($names, 0, 6)));
+    check(in_array('Dup Author', $names, true) && !in_array('No Link', $names, true), 'wrong authors shown: ' . implode(', ', array_slice($names, 0, 6)));
 
     $wpdb->query("DELETE FROM $reviews WHERE review_id LIKE 'perf9000\\_%'");
     check(review_count() === $before, 'the seeded reviews were not removed');
@@ -648,6 +645,53 @@ test('the own tables of the plugin are filled from the old ones with the same id
         $wpdb->query("DROP TABLE IF EXISTS " . table($old));
     }
     check(!$T::legacy_exists() && $T::done() && review_count() === $new_total, 'the plugin lost its reviews with the old tables');
+});
+
+test('the copy keeps one row per author, the newest, with the other rows\' languages in the text table', function () {
+    global $wpdb;
+    $T = 'RSGP\\Includes\\Table_Migration';
+    connect();
+    $id      = widget();
+    $reviews = table(Database::REVIEW_TABLE);
+    $texts   = table(Database::TEXT_TABLE);
+    $pairs   = $T::legacy();
+    foreach ($pairs as $new => $old) {
+        $wpdb->query("DROP TABLE IF EXISTS " . table($old));
+        $wpdb->query("CREATE TABLE " . table($old) . " LIKE " . table($new));
+        $wpdb->query("INSERT INTO " . table($old) . " SELECT * FROM " . table($new));
+    }
+    $before = render($id);
+    $total  = review_count();
+    // The original allowed a row per language: an older German one for an author, one with its words in the row and one in the text table.
+    $from = table('grp_google_review');
+    $wpdb->query("ALTER TABLE $from DROP INDEX rsgp_place_author");
+    $alex = $wpdb->get_row("SELECT * FROM $from WHERE author_name = 'Alex Example'", ARRAY_A);
+    foreach (array('de' => 'Sehr gut', 'fr' => null) as $lang => $text) {
+        $row = array('id' => null, 'review_id' => 'old-' . $lang, 'language' => $lang, 'text' => $text, 'time' => $alex['time'] - 1000) + $alex;
+        check($wpdb->insert($from, $row) === 1, "the older $lang row was not stored");
+    }
+    $wpdb->insert(table('grp_google_review_text'), array('review_id' => 'old-fr', 'lang' => 'fr', 'text' => 'Tres bien'));
+
+    delete_option($T::DONE);
+    check($T::run() === true, 'the copy failed: ' . wp_json_encode(get_option($T::ERROR)));
+    check(review_count() === $total, 'the older rows were copied: ' . review_count() . ' of ' . $total);
+    check((int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $reviews WHERE author_url = %s", $alex['author_url'])) === (int) $alex['id'], 'the newest row was not the one kept');
+    foreach (array('de' => 'Sehr gut', 'fr' => 'Tres bien') as $lang => $text) {
+        check($wpdb->get_var($wpdb->prepare("SELECT text FROM $texts WHERE review_id = %s AND lang = %s", $alex['review_id'], $lang)) === $text, "the $lang words were not kept under the kept row");
+    }
+    RSGP\Includes\Core\Core::clear_feed_cache();
+    check(render($id) === $before, 'the widget changed after the copy');
+
+    // A table from before review ids: the kept rows get one, and the other language still goes under it.
+    $wpdb->query("ALTER TABLE $from DROP COLUMN review_id");
+    delete_option($T::DONE);
+    check($T::run() === true, 'the copy of a table without review ids failed: ' . wp_json_encode(get_option($T::ERROR)));
+    $rid = $wpdb->get_var($wpdb->prepare("SELECT review_id FROM $reviews WHERE author_url = %s", $alex['author_url']));
+    check(strlen((string) $rid) === 32 && $wpdb->get_var($wpdb->prepare("SELECT text FROM $texts WHERE review_id = %s AND lang = 'de'", $rid)) === 'Sehr gut', 'the German words were lost without review ids');
+    foreach ($pairs as $old) {
+        $wpdb->query("DROP TABLE IF EXISTS " . table($old));
+    }
+    connect();
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

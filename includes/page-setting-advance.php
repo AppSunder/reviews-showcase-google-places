@@ -93,15 +93,6 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Clear out reviews that were stored twice</label>
-        </div>
-        <div class="wp-review-field-option">
-            <?php wp_nonce_field('grw-wpnonce_del_dup_revs', 'grw-form_nonce_del_dup_revs'); ?>
-            <input type="submit" name="del_dup_revs" value="Remove duplicate reviews" class="button" />
-        </div>
-    </div>
-    <div class="grw-field">
-        <div class="grw-field-label">
             <label>Run the database upgrade again, starting from a version number</label>
         </div>
         <div class="wp-review-field-option">
