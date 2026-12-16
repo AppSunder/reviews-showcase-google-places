@@ -154,12 +154,16 @@ function phase_upgraded() {
 // The scheduled refresh on the upgraded site: the same answers from Google add nothing and hide nothing new.
 function phase_refresh() {
     global $wpdb;
+    $table = $wpdb->prefix . 'rsgp_review';
     $count = count(rows('rsgp_review'));
-    $GLOBALS['rsgp_fake_calls'] = array();
+    $hidden = $wpdb->get_col("SELECT id FROM $table WHERE hide <> ''");
+    // One review taken away: only a refresh that reads Google's answer and stores it brings it back.
+    $gone = $wpdb->get_row("SELECT id, author_url FROM $table WHERE hide = '' ORDER BY id LIMIT 1");
+    $wpdb->delete($table, array('id' => $gone->id));
     do_action('rsgp_revupd_schedule');
-    check(!empty($GLOBALS['rsgp_fake_calls']), 'the scheduled refresh did not ask Google anything');
+    check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $table WHERE author_url = %s", $gone->author_url)) === 1, 'the scheduled refresh did not store what Google answered');
     check(count(rows('rsgp_review')) === $count, 'a refresh after the upgrade changed the number of reviews');
-    check((int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->prefix}rsgp_review WHERE hide <> ''") === 1, 'the hidden review is no longer hidden');
+    check($wpdb->get_col("SELECT id FROM $table WHERE hide <> ''") === $hidden && count($hidden) === 1, 'a different review is hidden after the refresh');
     check(!get_option('rsgp_google_api_error'), 'the refresh reported an error: ' . get_option('rsgp_google_api_error'));
 }
 
