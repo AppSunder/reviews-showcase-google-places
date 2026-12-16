@@ -140,10 +140,23 @@ COMPOSE_FILES=(-f tests/env/docker-compose.yml)
 compose() { docker compose "${COMPOSE_FILES[@]}" "$@"; }
 wp() { compose run --rm -T cli wp "$@"; }
 
+# Docker Hub now and then refuses GitHub's machines. The same official images are on Amazon's public registry, so a run does not depend on one of them.
+fetch_images() {
+    local image
+    for image in $(compose --profile cli config --images | sort -u); do
+        docker image inspect "$image" > /dev/null 2>&1 && continue
+        docker pull -q "$image" && continue
+        echo "Docker Hub did not give $image, trying Amazon's copy"
+        docker pull -q "public.ecr.aws/docker/library/$image"
+        docker tag "public.ecr.aws/docker/library/$image" "$image"
+    done
+}
+
 # A fresh WordPress with the shipped plugin active, removed again when the script ends.
 env_up() {
     step_dist
     trap 'compose --profile cli down -v --remove-orphans > /dev/null 2>&1' EXIT
+    fetch_images
     compose up -d --wait db
     compose up -d wordpress
     for _ in $(seq 60); do

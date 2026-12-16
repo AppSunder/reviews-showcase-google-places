@@ -97,6 +97,8 @@ jobs:
           sleep 2
           scripts/build-zip
           cmp /tmp/first.zip out/*.zip
+      # The machine's own Docker Hub login is sometimes refused, which stops every download; without one they work.
+      - run: docker pull -q mariadb:lts || docker logout
       - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: out/dist/reviews-showcase-google-places
