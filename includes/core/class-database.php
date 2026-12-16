@@ -5,13 +5,15 @@ namespace RSGP\Includes\Core;
 
 class Database {
 
-    const BUSINESS_TABLE = 'grp_google_place';
+    // The plugin's own tables. Until 1.3 it used the names of the original Widget for Google Reviews plugin (grp_google_place and so on,
+    // see Table_Migration), and the first load after the update copies them over.
+    const BUSINESS_TABLE = 'rsgp_place';
 
-    const REVIEW_TABLE = 'grp_google_review';
+    const REVIEW_TABLE = 'rsgp_review';
 
     const TEXT_TABLE = self::REVIEW_TABLE . '_text';
 
-    const STATS_TABLE = 'grp_google_stats';
+    const STATS_TABLE = 'rsgp_stats';
 
     public function create() {
         global $wpdb;
@@ -57,6 +59,7 @@ class Database {
                "reply TEXT,".
                "reply_time INTEGER,".
                "hide VARCHAR(1) DEFAULT '' NOT NULL,".
+               "seen INTEGER,".
                "PRIMARY KEY (`id`),".
                "UNIQUE INDEX grp_author_url_lang (`google_place_id`, `author_url`, `language`),".
                "INDEX grp_google_place_id (`google_place_id`)".

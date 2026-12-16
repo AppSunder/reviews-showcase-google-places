@@ -69,13 +69,13 @@ foreach (array('wp_ajax_', 'wp_ajax_nopriv_') as $prefix) {
         $state = array(
             $wpdb->get_results("SELECT ID, post_type, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type IN ('rsgp_feed', 'page') ORDER BY ID"),
             $wpdb->get_results("SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE 'rsgp\\_%' AND option_name NOT IN ('rsgp_notice_type', 'rsgp_last_error') ORDER BY option_name"),
-            $wpdb->get_results("SELECT * FROM {$wpdb->prefix}grp_google_place ORDER BY id"),
-            $wpdb->get_results("SELECT id, hide FROM {$wpdb->prefix}grp_google_review ORDER BY id"),
+            $wpdb->get_results("SELECT * FROM {$wpdb->prefix}rsgp_place ORDER BY id"),
+            $wpdb->get_results("SELECT id, hide FROM {$wpdb->prefix}rsgp_review ORDER BY id"),
         );
         wp_send_json(array(
             'hash'   => md5(wp_json_encode($state)),
-            'review' => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}grp_google_review"),
-            'place'  => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}grp_google_place"),
+            'review' => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}rsgp_review"),
+            'place'  => (int) $wpdb->get_var("SELECT MIN(id) FROM {$wpdb->prefix}rsgp_place"),
             'feed'   => (int) $wpdb->get_var("SELECT MIN(ID) FROM {$wpdb->posts} WHERE post_type = 'rsgp_feed'"),
             'badge'  => (int) $wpdb->get_var("SELECT ID FROM {$wpdb->posts} WHERE post_type = 'rsgp_feed' AND post_content LIKE '%\"badge\"%' LIMIT 1"),
         ));

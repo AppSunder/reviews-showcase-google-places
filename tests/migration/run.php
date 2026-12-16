@@ -159,8 +159,15 @@ function phase_upgraded() {
         check(get_option('grw_' . $name) !== false, 'original setting removed: ' . $name);
     }
     check(count_rows("SELECT COUNT(*) FROM {p}options WHERE option_name = 'rsgp_revupd_cron_log' AND autoload IN ('no','off')") === 1, 'the log is now autoloaded');
-    check(count_rows('SELECT COUNT(*) FROM {p}grp_google_review') === $seed['reviews'], 'reviews were lost or duplicated');
-    check(count_rows("SELECT COUNT(*) FROM {p}grp_google_review WHERE hide <> ''") === 1, 'the hidden review is no longer hidden');
+    // The plugin's own tables hold a copy, with the same ids; the original's tables are as they were.
+    check(\RSGP\Includes\Table_Migration::done(), 'the reviews were not copied to the plugin\'s own tables');
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review') === $seed['reviews'], 'reviews were lost or duplicated in the copy');
+    check(count_rows('SELECT COUNT(*) FROM {p}grp_google_review') === $seed['reviews'], 'the original plugin\'s reviews table was changed');
+    check(count_rows("SELECT COUNT(*) FROM {p}rsgp_review WHERE hide <> ''") === 1, 'the hidden review is no longer hidden');
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_place') === count_rows('SELECT COUNT(*) FROM {p}grp_google_place'), 'places were lost in the copy');
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review r JOIN {p}grp_google_review o ON o.id = r.id AND o.review_id = r.review_id AND o.author_url = r.author_url AND o.rating = r.rating AND o.time = r.time') === $seed['reviews'], 'a copied review does not match its original by id');
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review_text') === count_rows('SELECT COUNT(*) FROM {p}grp_google_review_text'), 'review texts were lost in the copy');
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review WHERE seen IS NULL') === 0, 'copied reviews have no seen time');
     check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is not scheduled');
     check(!wp_next_scheduled('grw_revupd_schedule'), 'the old refresh is still scheduled');
     compare_with_original();
@@ -170,6 +177,14 @@ function phase_upgraded() {
 function phase_repeat() {
     $report = \RSGP\Includes\Migration::run();
     check($report['options'] === 0 && $report['widgets'] === 0, 'a second run changed something: ' . wp_json_encode($report));
+
+    // The copy of the tables, run again with the flag off, gives the same rows and does not add to them.
+    $before = count_rows('SELECT COUNT(*) FROM {p}rsgp_review');
+    delete_option(\RSGP\Includes\Table_Migration::DONE);
+    $start = microtime(true);
+    check(\RSGP\Includes\Table_Migration::run() === true, 'running the table copy again failed');
+    printf("table copy of %d reviews: %.3fs\n", $before, microtime(true) - $start);
+    check(count_rows('SELECT COUNT(*) FROM {p}rsgp_review') === $before, 'a second table copy changed the number of reviews');
 
     delete_option('rsgp_prefix_migrated');
     $language = get_option('rsgp_language');

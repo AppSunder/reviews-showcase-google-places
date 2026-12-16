@@ -50,6 +50,18 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
             <input type="submit" value="Remove reviewer" name="remove_reviewer" onclick="return confirm('Remove every stored review by this reviewer? This cannot be undone.')" class="button" />
         </div>
     </div>
+    <?php if (\RSGP\Includes\Table_Migration::done() && \RSGP\Includes\Table_Migration::legacy_exists() && !\RSGP\Includes\Migration::original_installed()) { ?>
+    <div class="grw-field">
+        <div class="grw-field-label">
+            <label><b>Cannot be undone.</b> Remove the old copy of the reviews</label>
+            <p class="description">Before version 1.3 the reviews were kept in tables named like the original Google Reviews plugin's. They were copied to this plugin's own tables, and the old ones were left in place so you could go back. Remove them once you are sure you do not need them.</p>
+        </div>
+        <div class="wp-review-field-option">
+            <?php wp_nonce_field('grw-wpnonce_drop_legacy', 'grw-form_nonce_drop_legacy'); ?>
+            <input type="submit" value="Remove old tables" name="drop_legacy" onclick="return confirm('Remove the old review tables? This cannot be undone.')" class="button" />
+        </div>
+    </div>
+    <?php } ?>
     <div class="grw-field">
         <div class="grw-field-label">
             <label>Create any of the plugin's database tables that are missing</label>

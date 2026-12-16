@@ -96,6 +96,9 @@ class Activator {
         // An update that is activated rather than loaded must carry the old settings over before the defaults below are written.
         Migration::maybe_run();
 
+        // The plugin's own tables, filled from the old ones, before the column checks below look at them.
+        Table_Migration::ensure();
+
         $current_version     = RSGP_SCHEMA_VERSION;
         $last_active_version = get_option('rsgp_version');
 
@@ -170,7 +173,7 @@ class Activator {
             if (drop_index($rev, 'grp_google_review_hash')) {
                 maybe_drop_column($rev, "hash", "ALTER TABLE {$rev} DROP COLUMN hash");
             }
-            $sql = "CREATE TABLE IF NOT EXISTS " . $wpdb->prefix . "grp_google_stats (".
+            $sql = "CREATE TABLE IF NOT EXISTS " . $wpdb->prefix . Database::STATS_TABLE . " (".
                 "id BIGINT(20) UNSIGNED NOT NULL AUTO_INCREMENT,".
                 "google_place_id BIGINT(20) UNSIGNED NOT NULL,".
                 "time INTEGER NOT NULL,".
@@ -318,11 +321,8 @@ class Activator {
     }
 
     private function drop_db_single_site() {
-        // Whatever calls this, the original plugin's tables stay while it is installed.
-        if (Migration::original_installed()) {
-            return;
-        }
-        $this->database->drop();
+        // Only the plugin's own tables: the old copies the original plugin may use are never dropped here.
+        Table_Migration::erase(array($this->database, 'drop'));
     }
 
     /**

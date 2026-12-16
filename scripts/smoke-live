@@ -35,7 +35,8 @@ line(!$off || ($next && $next > time() - 6 * 3600), $off ? 'WP-Cron is switched 
 $days = array('weekly' => 7, 'fortnightly' => 14, 'monthly' => 30);
 $freq = get_option('rsgp_freq_revs_upd', 'daily');
 $limit = (isset($days[$freq]) ? $days[$freq] : 1) + 1;
-$newest = (float) $wpdb->get_var("SELECT MAX(updated) FROM {$wpdb->prefix}grp_google_place") / 1000;
+$table = $wpdb->get_var("SHOW TABLES LIKE '{$wpdb->prefix}rsgp_place'") ? 'rsgp_place' : 'grp_google_place';
+$newest = (float) $wpdb->get_var("SELECT MAX(updated) FROM {$wpdb->prefix}{$table}") / 1000;
 $age = $newest ? (time() - $newest) / 86400 : null;
 line($age !== null && $age <= $limit, $age === null ? 'no place has ever been fetched' : sprintf('last fetch %.1f days ago (limit %d)', $age, $limit));
 '''

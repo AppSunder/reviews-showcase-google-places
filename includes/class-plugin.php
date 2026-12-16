@@ -74,6 +74,9 @@ final class Plugin {
         // First: everything below reads options, and activation would otherwise write empty defaults over the ones to be copied.
         Migration::maybe_run();
 
+        // Before anything reads a table: the plugin's own tables, filled from the old ones on the first load after an update.
+        Table_Migration::ensure();
+
         $database = new Database();
 
         $activator = new Activator($database);

@@ -1,0 +1,209 @@
+<?php
+// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.SchemaChange -- the plugin's own tables, and the original plugin's tables it copies from: table names come from $wpdb->prefix and constants, never from input
+
+namespace RSGP\Includes;
+
+use RSGP\Includes\Core\Database;
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+// Gives a site the plugin's own tables (rsgp_*) and fills them from the tables the plugin was built on (grp_google_*, the same names
+// the original Widget for Google Reviews plugin uses).
+//
+// It only copies. The old tables are never altered or emptied here: the original plugin may still be using them, and a site that goes
+// back to it finds them as they were. Row ids are kept as they are, because widgets store the reviews they hide by id.
+//
+// It runs once per site, before anything reads a table, and again harmlessly if it was interrupted: the new tables are emptied and
+// copied afresh until the flag that says it is done, which is written last, after the row counts agree. Nothing writes to the new
+// tables before then, because every request waits for this first.
+class Table_Migration {
+
+    const DONE = 'rsgp_tables_migrated';
+
+    const ERROR = 'rsgp_tables_error';
+
+    // Seconds a request waits for another one that is copying.
+    const WAIT_SECONDS = 15;
+
+    // The old name of each table, by the new one.
+    public static function legacy() {
+        return array(
+            Database::BUSINESS_TABLE => 'grp_google_place',
+            Database::REVIEW_TABLE   => 'grp_google_review',
+            Database::TEXT_TABLE     => 'grp_google_review_text',
+            Database::STATS_TABLE    => 'grp_google_stats',
+        );
+    }
+
+    private static function exists($table) {
+        global $wpdb;
+        return (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table)));
+    }
+
+    public static function legacy_exists() {
+        global $wpdb;
+        foreach (self::legacy() as $old) {
+            if (self::exists($wpdb->prefix . $old)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static function done() {
+        return get_option(self::DONE) === '1';
+    }
+
+    // Called before anything reads the tables. Cheap once it is done: one autoloaded option.
+    public static function ensure() {
+        if (self::done()) {
+            return true;
+        }
+        // A failed attempt is not repeated on every request.
+        $error = get_option(self::ERROR);
+        if (is_array($error) && isset($error['at']) && time() - (int) $error['at'] < 300) {
+            return false;
+        }
+        return self::run();
+    }
+
+    // One at a time: a database lock, which belongs to this connection and goes with it, so none is ever left behind and nobody can
+    // release another's. Returns the lock's name, or an empty string if it was not got in time.
+    private static function lock() {
+        global $wpdb;
+        $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
+        return (string) $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS)) === '1' ? $name : '';
+    }
+
+    // Erasing on purpose, after any copy under way has finished: the old rows must not come back afterwards.
+    public static function erase(callable $drop) {
+        global $wpdb;
+        $name = self::lock();
+        try {
+            $drop();
+            update_option(self::DONE, '1');
+            delete_option(self::ERROR);
+        } finally {
+            if ($name !== '') {
+                $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+            }
+        }
+    }
+
+    public static function run() {
+        global $wpdb;
+
+        // The others wait rather than read empty tables.
+        $name = self::lock();
+        if ($name === '') {
+            return false;
+        }
+
+        try {
+            // Whoever held the lock before may have finished the job.
+            wp_cache_delete(self::DONE, 'options');
+            wp_cache_delete('alloptions', 'options');
+            if (self::done()) {
+                return true;
+            }
+            return self::copy();
+        } catch (\Throwable $e) {
+            self::fail($e->getMessage());
+            return false;
+        } finally {
+            $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+        }
+    }
+
+    private static function copy() {
+        global $wpdb;
+
+        (new Database())->create();
+
+        $copied = array();
+        foreach (self::legacy() as $new => $old) {
+            $from = $wpdb->prefix . $old;
+            $to   = $wpdb->prefix . $new;
+            if (!self::exists($to)) {
+                return self::fail('The table ' . $to . ' could not be created.');
+            }
+            if (!self::exists($from)) {
+                continue;
+            }
+            // Only the columns both have: an old install may lack a newer one (it gets its default), and ours may add one.
+            $have = $wpdb->get_col("SHOW COLUMNS FROM {$from}", 0);
+            $want = $wpdb->get_col("SHOW COLUMNS FROM {$to}", 0);
+            $cols = array_values(array_intersect($have, $want));
+            if (!$cols) {
+                continue;
+            }
+            $list = '`' . implode('`,`', $cols) . '`';
+            // Emptied first: a copy that was interrupted must not leave half of it to be added to.
+            if ($wpdb->query("DELETE FROM {$to}") === false) {
+                return self::fail('The table ' . $to . ' could not be emptied: ' . $wpdb->last_error);
+            }
+            if ($wpdb->query("INSERT INTO {$to} ({$list}) SELECT {$list} FROM {$from}") === false) {
+                return self::fail('Copying ' . $from . ' failed: ' . $wpdb->last_error);
+            }
+            $a = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$from}");
+            $b = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$to}");
+            if ($a !== $b) {
+                return self::fail('Copying ' . $from . ' gave ' . $b . ' rows of ' . $a . '.');
+            }
+            $copied[$new] = $b;
+        }
+
+        // Reviews copied from before the retention rule count as seen now.
+        $review = $wpdb->prefix . Database::REVIEW_TABLE;
+        if ($wpdb->query($wpdb->prepare("UPDATE {$review} SET seen = %d WHERE seen IS NULL", time())) === false) {
+            return self::fail('Setting the seen time on the copied reviews failed: ' . $wpdb->last_error);
+        }
+
+        delete_option(self::ERROR);
+        update_option('rsgp_tables_report', wp_json_encode(array('rows' => $copied, 'at' => time())), false);
+        update_option(self::DONE, '1');
+
+        // Anything built from the tables before this is out of date.
+        if (class_exists('RSGP\\Includes\\Core\\Core')) {
+            Core\Core::clear_feed_cache();
+        }
+        return true;
+    }
+
+    private static function fail($message) {
+        update_option(self::ERROR, array('message' => $message, 'at' => time()), false);
+        return false;
+    }
+
+    // Shown with the refresh problems: the reviews are in the old tables and widgets read the new, empty ones until this works.
+    public static function problem() {
+        $error = get_option(self::ERROR);
+        return is_array($error) && !self::done() ? (string) $error['message'] : '';
+    }
+
+    // Removes the copies the plugin was built on, for a site that no longer has the original plugin. Returns the tables dropped.
+    public static function drop_legacy() {
+        return !self::done() ? 0 : self::drop_legacy_forced();
+    }
+
+    // The same without needing the copy to be done: on uninstall with "remove all data", when nothing is wanted back.
+    public static function drop_legacy_forced() {
+        global $wpdb;
+        if (Migration::original_installed()) {
+            return 0;
+        }
+        $dropped = 0;
+        foreach (self::legacy() as $old) {
+            if (self::exists($wpdb->prefix . $old)) {
+                if ($wpdb->query('DROP TABLE ' . $wpdb->prefix . $old) !== false) {
+                    $dropped++;
+                }
+            }
+        }
+        return $dropped;
+    }
+}
+
+// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.DirectDatabaseQuery.SchemaChange
