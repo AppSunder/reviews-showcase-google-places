@@ -49,10 +49,10 @@ class Connect_Helper {
 
         // The photo there now stays until the new one is complete: written beside it, then moved over it.
         $upload = wp_upload_bits($old ? $name . '_new.jpg' : $filename, null, $bits);
-        // WordPress may store it under another name, so the file to check is the one it reports.
-        $written = !empty($upload['file']) ? $upload['file'] : $full_filepath;
-        if (!empty($upload['error']) || !file_exists($written) || filesize($written) !== strlen($bits)) {
-            if (file_exists($written)) {
+        // WordPress may store it under another name, so the file to check, and to clean up, is the one it reports and never the old photo.
+        $written = !empty($upload['file']) ? $upload['file'] : '';
+        if (!empty($upload['error']) || $written === '' || !file_exists($written) || filesize($written) !== strlen($bits)) {
+            if ($written !== '' && file_exists($written)) {
                 wp_delete_file($written);
             }
             $this->log_error('upload_bits: ' . (!empty($upload['error']) ? $upload['error'] : 'Incomplete write'));

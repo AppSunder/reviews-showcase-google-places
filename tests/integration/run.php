@@ -851,11 +851,14 @@ test('two requests saving the same new place at once end up with one place and n
     global $wpdb;
     connect();
     // This request looks before the other one has written, so it finds neither the place nor any review.
-    $blind = 0;
+    $blind = array();
     $hide = function ($sql) use (&$blind) {
-        if ($blind < 2 && (strpos($sql, 'SELECT id FROM ' . table(Database::BUSINESS_TABLE)) === 0 || strpos($sql, 'SELECT id FROM ' . table(Database::REVIEW_TABLE)) === 0)) {
-            $blind++;
-            return 'SELECT NULL';
+        // The review is looked up twice, by its id and by its author.
+        foreach (array(Database::BUSINESS_TABLE => 1, Database::REVIEW_TABLE => 2) as $name => $times) {
+            if (strpos($sql, 'SELECT id FROM ' . table($name)) === 0 && (!isset($blind[$name]) || $blind[$name] < $times)) {
+                $blind[$name] = isset($blind[$name]) ? $blind[$name] + 1 : 1;
+                return 'SELECT NULL';
+            }
         }
         return $sql;
     };
@@ -864,7 +867,7 @@ test('two requests saving the same new place at once end up with one place and n
     $res = connect();
     remove_filter('query', $hide);
     $wpdb->suppress_errors($shown);
-    check($blind === 2, 'the test hid nothing');
+    check(array_sum($blind) === 3, 'the test did not hide what it should: ' . wp_json_encode($blind));
     check($res['status'] === 'success', 'the second request failed: ' . wp_json_encode($res['result']));
     check((int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::BUSINESS_TABLE)) === 1 && review_count() === 3, 'the place or its reviews are there twice');
     check((int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::REVIEW_TABLE) . ' WHERE google_place_id NOT IN (SELECT id FROM ' . table(Database::BUSINESS_TABLE) . ')') === 0, 'a review belongs to no place');
