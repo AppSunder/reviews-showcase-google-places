@@ -11,13 +11,13 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 | `scripts/ci build` | `assets/dist` is what `assets/src` builds | Node 22 |
 | `scripts/ci dist` | The set of files a release holds | rsync |
 | `scripts/ci integration` | The plugin in a real WordPress, then who may call what, hostile data and injection (`tests/security`) | Docker, Python 3 |
-| `scripts/ci migration` | From the original plugin and back, `MIGRATE_FROM=7.2` or `7.3.3` | Docker, Node, the full git history |
+| `scripts/ci migration` | From the original plugin and back, `MIGRATE_FROM=7.2` or `7.3.3` | Docker, Node, Python 3, the full git history |
 | `scripts/ci multisite` | A network of sites: activation, a site added later, separate data, deletion | Docker |
 | `scripts/ci compat` | Firefox, WebKit, and the latest of the themes, builders and optimisation plugins our sites use. Weekly, not per change: a release of theirs must not block ours | Docker, Node |
-| `scripts/ci upgrade` | From an earlier release, `UPGRADE_FROM=1.3.0` | Docker |
+| `scripts/ci upgrade` | From an earlier release, `UPGRADE_FROM=1.3.0` | Docker, curl, unzip |
 | `scripts/ci e2e` | Widgets and admin pages in Chromium (`tests/e2e`) | Docker, Node |
 
-`WP_IMAGE` and `CLI_IMAGE` choose the WordPress and PHP version, for example `WP_IMAGE=6.0-php7.4-apache CLI_IMAGE=cli-php7.4 scripts/ci integration`. The test site is http://localhost:8080 with user `admin` and password `test`. Screenshots of failures land in `out/e2e`.
+Every command that starts a WordPress also needs rsync. `WP_IMAGE` and `CLI_IMAGE` choose the WordPress and PHP version, for example `WP_IMAGE=6.0-php7.4-apache CLI_IMAGE=cli-php7.4 scripts/ci integration`. The test site is http://localhost:8080 with user `admin` and password `test`. Screenshots of failures land in `out/e2e`.
 
 `scripts/smoke-live https://example.com/` looks at a real site without changing it. Run it before and after an install.
 
@@ -36,6 +36,6 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 - Google is never called. `tests/env/fake-google.php` answers with the files in `tests/fixtures/google` and refuses every other address. `rsgp_test_google` picks the answer.
 - Fixtures are made up. No review, name, place or key of a real business goes into this repository, which is public.
 - `php tests/golden.php --write` rewrites the expected markup. Use it only for a change meant to alter the markup, and read the diff.
-- The figures in `tests/coverage.json` only go up.
+- In `tests/coverage.json`, `percent` only goes up and `unloaded` only goes down.
 - A test that fails now and then is fixed or removed within a week. It is not run again until it passes.
 - After a release, add its version and checksum as RELEASING.md says, so upgrades from it are tested.
