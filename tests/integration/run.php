@@ -753,7 +753,7 @@ test('exported reviews come back on an empty site, and importing twice changes n
     // What the site decided since stays, and a refresh finds the imported rows instead of adding its own.
     $wpdb->query("UPDATE $reviews SET hide = '' WHERE author_name = 'Jordan Test'");
     $t->import(json_decode($json, true));
-    check($wpdb->get_var("SELECT hide FROM $reviews WHERE author_name = 'Jordan Test'") === '', 'the import hid a review the site shows');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE author_name = 'Jordan Test' AND hide = ''") === 1, 'the import hid a review the site shows');
     connect();
     check(review_count() === $total, 'a refresh after the import added reviews twice');
 });
