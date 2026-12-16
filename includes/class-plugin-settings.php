@@ -143,7 +143,7 @@ class Plugin_Settings {
                                 <label>Google Places API key</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <input type="text" id="rsgp_google_api_key" name="rsgp_google_api_key" class="regular-text" value="<?php echo esc_attr($rsgp_google_api_key); ?>">
+                                <?php \RSGP\Includes\Google_Key::render_field(); ?>
                                 <?php if ($rsgp_google_api_error) { ?>
                                 <div class="grw-warn">Google rejected the last request with this key:<br><?php echo nl2br(esc_html($rsgp_google_api_error)); ?></div>
                                 <?php } ?>
@@ -154,7 +154,7 @@ class Plugin_Settings {
                                 <p>Google asks for a billing account before it issues a Places API key. Requests are billed per use, with a free monthly allowance, so refreshing a few places daily normally costs little. Check your usage and the current pricing in the Google Cloud Console.</p>
                                 <p>Here is a complete guide on <a href="<?php echo esc_url(admin_url('admin.php?page=grw-support&grw_tab=fig#fig_api_key')); ?>" target="_blank">how to create your own API key</a>.</p>
                                 <div style="padding-top:15px">
-                                    <input type="submit" value="Save" name="save" class="button" />
+                                    <input type="submit" value="Save" name="save" class="button" /> <?php \RSGP\Includes\Google_Key::render_remove(); ?>
                                 </div>
                             </div>
                         </div>

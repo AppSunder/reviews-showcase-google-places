@@ -76,7 +76,7 @@ class Google_Connect {
                 if (isset($_POST['key'])) {
                     $key = sanitize_text_field(wp_unslash($_POST['key']));
                     if (strlen($key) > 0) {
-                        update_option('rsgp_google_api_key', $key);
+                        \RSGP\Includes\Google_Key::save($key);
                     }
                 }
 

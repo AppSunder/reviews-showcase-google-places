@@ -511,6 +511,34 @@ test('reviews Google stopped returning go after the owners retention period, and
     connect();
 });
 
+test('the Google key is shown masked, dated, and warned about when old or from another site', function () {
+    $K = 'RSGP\\Includes\\Google_Key';
+    $secret = 'AIzaSyTESTKEY1234567890abcdefghijklmn';
+    $keep = get_option('rsgp_google_api_key');
+    $K::save($secret);
+    ob_start(); $K::render_field(); $html = ob_get_clean();
+    check(strpos($html, $secret) === false && strpos($html, 'AIza') !== false && strpos($html, 'klmn') !== false, 'the key is printed in full or the mask is missing');
+    check(strpos($html, 'value=""') !== false, 'the key input is not empty');
+    check(strpos($html, 'over a year old') === false && strpos($html, 'not on this site') === false, 'a fresh key from this site is warned about');
+    update_option($K::SAVED, (string) (time() - 400 * DAY_IN_SECONDS));
+    ob_start(); $K::render_field(); $html = ob_get_clean();
+    check(strpos($html, 'over a year old') !== false, 'an old key is not warned about');
+    update_option($K::SITE, 'production.example.org');
+    ob_start(); $K::render_field(); $html = ob_get_clean();
+    check(strpos($html, 'production.example.org') !== false && strpos($html, 'not on this site') !== false, 'a key from another site is not warned about');
+    // A key saved before dating existed is dated from the first look.
+    delete_option($K::SAVED); delete_option($K::SITE);
+    $K::stamp();
+    check((int) get_option($K::SAVED) > time() - 60 && $K::other_site() === '', 'an undated key was not dated');
+    update_option($K::SAVED, (string) (time() - 400 * DAY_IN_SECONDS));
+    $K::save($secret);
+    check($K::age_days() >= 399, 'pasting the same key again reset its age');
+    $K::remove();
+    check(get_option('rsgp_google_api_key') === '' && !get_option($K::SAVED), 'the key was not removed');
+    update_option('rsgp_google_api_key', $keep);
+    delete_option($K::SAVED); delete_option($K::SITE);
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

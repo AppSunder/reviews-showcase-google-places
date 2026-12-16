@@ -21,6 +21,8 @@ class Activator {
             'rsgp_async_css',
             'rsgp_freq_revs_upd',
             'rsgp_google_api_key',
+            'rsgp_google_key_saved',
+            'rsgp_google_key_site',
             'rsgp_gpa_old',
             'rsgp_google_api_error',
             'rsgp_language',

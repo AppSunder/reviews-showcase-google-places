@@ -84,9 +84,9 @@ class Plugin_Support {
                                 <label>Google Places API key</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <input type="text" id="rsgp_google_api_key" name="rsgp_google_api_key" class="regular-text" value="<?php echo esc_attr($rsgp_google_api_key); ?>">
+                                <?php \RSGP\Includes\Google_Key::render_field(); ?>
                                 <div style="padding-top:15px">
-                                    <input type="submit" value="Save" name="save" class="button" />
+                                    <input type="submit" value="Save" name="save" class="button" /> <?php \RSGP\Includes\Google_Key::render_remove(); ?>
                                 </div>
                             </div>
                         </div>
