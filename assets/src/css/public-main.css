@@ -573,6 +573,11 @@
     color: #8ab4f8!important;
 }
 
+/* A header can have a light background of its own: the link goes with the colour chosen for the text beside it. */
+.wp-gr.wp-dark .grw-header .wp-google-url {
+    color: var(--head-based-color, #8ab4f8)!important;
+}
+
 .wp-gr.wp-dark .wp-google-scale {
     color: var(--head-scale-color, #eeeeee)!important
 }
