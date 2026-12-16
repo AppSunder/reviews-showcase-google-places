@@ -35,7 +35,12 @@ final class Place_Settings {
     }
 
     public static function photo($place, $conn = null) {
-        return !empty($place->custom_photo) ? $place->custom_photo : (!empty($conn->photo) && strpos($conn->photo, 'key=') === false ? $conn->photo : self::clean($place->photo));
+        if (!empty($place->custom_photo)) return $place->custom_photo;
+        $own = self::clean($place->photo);
+        if (empty($conn->photo) || strpos($conn->photo, 'key=') !== false) return $own;
+        // A photo address on Google's servers stops working after a while, and the one in the widget is from the day it was connected. The place's own is renewed with every refresh.
+        $temporary = preg_match('#^https?://([a-z0-9-]+\.)*(googleusercontent|ggpht)\.com/#i', $conn->photo);
+        return $temporary && $own !== RSGP_GOOGLE_BIZ ? $own : $conn->photo;
     }
 
     // Google's own photo, apart from the custom one (the Places form's "Google's photo").
