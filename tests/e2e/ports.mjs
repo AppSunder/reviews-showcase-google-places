@@ -127,6 +127,40 @@ for (const side of ['left', 'right']) {
     });
 }
 
+await test('one slider twice on a page keeps its columns for each width', async () => {
+    const page = await open({ viewport: { width: 1280, height: 900 } });
+    await page.goto(BASE + seed.twice, { waitUntil: 'load' });
+    await page.waitForFunction(() => document.querySelectorAll('.wp-gr[data-exec="true"]').length === 2, null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const cols = await page.$$eval('.wp-gr', roots => roots.map(r => getComputedStyle(r.querySelector('.grw-review')).getPropertyValue('--col').trim()));
+    if (cols[0] !== '3' || cols[1] !== '1') throw new Error(`columns are ${cols.join(' and ')}, not 3 and 1`);
+    // A photo in a review opens and pages by keyboard.
+    const thumb = page.locator('.wp-gr .rpi-thumb').first();
+    await thumb.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.rpi-lightbox-media').waitFor({ state: 'visible', timeout: 5000 });
+    const before = await page.locator('.rpi-lightbox-media img').getAttribute('src');
+    await page.locator('.rpi-lightbox-next').focus();
+    await page.keyboard.press('Enter');
+    if (await page.locator('.rpi-lightbox-media img').getAttribute('src') === before) throw new Error('the next photo does not open by keyboard');
+    await page.context().close();
+});
+
+await test('the editor reads nested groups as PHP does, keeps an old card colour, and has its message area ready', async () => {
+    const page = await open({ viewport: { width: 1280, height: 900 } });
+    await page.goto(BASE + '/wp-login.php');
+    await page.fill('#user_login', 'admin');
+    await page.fill('#user_pass', 'test');
+    await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
+    await page.goto(`${BASE}/wp-admin/admin.php?page=grw-widget&grw_feed_id=${seed.settings.feed}`, { waitUntil: 'load' });
+    for (const [src, want] of Object.entries(seed.layouts)) {
+        const got = await page.evaluate(s => rpi.Card.serialize(rpi.Card.parse(s)), src);
+        if (got !== want) failures.push(`${src} is ${got} in the editor and ${want} in PHP`);
+    }
+    if (!await page.locator('.rpi-toast[aria-live]').count()) failures.push('there is no live region before the first message');
+    await page.context().close();
+});
+
 await test('the Places page exports the reviews and takes the file back', async () => {
     const page = await open({ viewport: { width: 375, height: 800 }, acceptDownloads: true });
     await page.goto(BASE + '/wp-login.php');

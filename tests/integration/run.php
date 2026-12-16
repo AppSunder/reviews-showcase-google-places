@@ -436,12 +436,26 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     check(count($privacy->export('privacy9000@example.com')['data']) === 2, 'a profile link added by a filter was not exported');
     remove_filter('rsgp_privacy_identifiers', $add);
 
-    // A stored photo file goes with the review.
+    // A photo two reviews share stays while one of them does, and a copy cached by an older version goes.
+    $up     = wp_upload_dir();
+    $name   = '/ChIJfakeTestPlace000000001_img_' . md5('shared') . '.jpg';
+    $shared = $up['basedir'] . $name;
+    file_put_contents($shared, 'x');
+    $wpdb->query($wpdb->prepare("UPDATE $reviews SET images = %s", $up['baseurl'] . $name));
+    // The same file by the site's old address, and a picture of the site itself that an import may point at.
+    $old    = 'http://old-address.example' . wp_parse_url($up['baseurl'], PHP_URL_PATH);
+    $media  = $up['basedir'] . '/rsgp-team-9000.jpg';
+    file_put_contents($media, 'x');
+    $wpdb->query($wpdb->prepare("UPDATE $reviews SET images = %s WHERE author_name = 'Sam Sample'", $old . $name . ';' . $up['baseurl'] . '/rsgp-team-9000.jpg'));
+    set_transient('rsgp_feed_1.2.1_' . $id . '_reviews', 'Sam Sample', HOUR_IN_SECONDS);
+
+    // A stored photo file goes with the review, also one saved when the site had another address.
     $up   = wp_upload_dir();
-    $file = $up['basedir'] . '/rsgp-privacy-9000.jpg';
+    $name = '/ChIJfakeTestPlace000000001_' . md5('privacy') . '.jpg';
+    $file = $up['basedir'] . $name;
     file_put_contents($file, 'x');
     $sam = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name = 'Sam Sample'");
-    $wpdb->update($reviews, array('profile_photo_url' => $up['baseurl'] . '/rsgp-privacy-9000.jpg'), array('id' => $sam->id));
+    $wpdb->update($reviews, array('profile_photo_url' => $old . $name), array('id' => $sam->id));
     $wpdb->insert($texts, array('review_id' => $sam->review_id, 'lang' => 'fr', 'text' => 'translated'));
 
     $res = $privacy->erase('privacy9000@example.com');
@@ -449,6 +463,12 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews") === $total - 1, 'the review row is still there');
     check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $texts WHERE review_id = %s", $sam->review_id)) === 0, 'the review texts are still there');
     check(!file_exists($file), 'the photo file is still there');
+    check(file_exists($shared), 'a photo another review still shows was deleted');
+    check(get_transient('rsgp_feed_1.2.1_' . $id . '_reviews') === false, 'a copy cached by an older version still holds the reviewer');
+    $wpdb->query("UPDATE $reviews SET images = NULL");
+    check(file_exists($media), 'a picture this plugin did not save was deleted');
+    unlink($shared);
+    unlink($media);
     check(strpos(render($id), 'Sam Sample') === false, 'the widget still shows the erased reviewer');
     check(count($privacy->export('privacy9000@example.com')['data']) === 0, 'the erased reviewer is still found');
 

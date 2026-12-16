@@ -192,8 +192,9 @@ function rsgp_badge_kit(W, data, cfg) {
 
         // A pill's width is its plate, a bar's is its phrase column: each form keeps its own (and the slider's number under Fit)
         // while the other is shown. Stickers go down to 86px; Fit off brings back the width the slider still holds.
-        const width = v => v == 320 ? '' : +v;
-        let widthNum = o.badge_width && o.badge_width !== 'auto' ? o.badge_width : 320;
+        // No number: the badge keeps the stylesheet's width, which grows with the text size (24.6em, 320px at the usual 13).
+        let widthNum = o.badge_width && o.badge_width !== 'auto' ? +o.badge_width : '';
+        const widthShown = () => widthNum || (o.badge_bar ? 320 : Math.round(24.6 * (o.badge_size || 13)));
         const widths = {};
         // A bar in a corner is drawn at that edge, so its button lights up the edge it collapses to.
         const posOf = () => { const bar = !!o.badge_bar, pos = o.badge_pos || 'right'; return {bar, v: bar && pos !== 'embed' ? (/^top/.test(pos) ? 'top' : 'bottom') : pos}; };
@@ -210,7 +211,7 @@ function rsgp_badge_kit(W, data, cfg) {
                         const to = widths[bar ? 'bar' : 'pill'];
                         widths[bar ? 'pill' : 'bar'] = {width: o.badge_width, num: widthNum};
                         o.badge_width = to ? to.width : '';
-                        widthNum = to ? to.num : 320;
+                        widthNum = to ? to.num : '';
                     }
                     o.badge_bar = bar;
                     sync();
@@ -288,9 +289,9 @@ function rsgp_badge_kit(W, data, cfg) {
                 {type: 'slider', label: 'Opacity', min: 40, max: 100, step: 5, unit: '%', get: () => Math.round((parseFloat(W.styleVar('--badge-opacity')) || 1) * 100), set: v => { const c = v == 100 ? '' : String(v / 100); W.setStyleVar('--badge-opacity', c); paint('--badge-opacity', c); }}
             ]},
             {title: 'Size', open: false, rows: [
-                {type: 'slider', label: 'Text size', min: 11, max: 20, step: 0.5, unit: 'px', get: () => o.badge_size || 13, set: v => { o.badge_size = +v; drawLive(); }},
-                {type: 'toggle', key: 'badge_width', label: 'Fit the first line', get: () => o.badge_width === 'auto', set: v => { o.badge_width = v ? 'auto' : width(widthNum); }},
-                {type: 'slider', label: 'Width', min: 80, max: 480, step: 1, unit: 'px', get: () => o.badge_width && o.badge_width !== 'auto' ? o.badge_width : widthNum, set: v => { widthNum = +v; o.badge_width = width(v); drawLive(); }, if: () => o.badge_width !== 'auto'}
+                {type: 'slider', label: 'Text size', min: 11, max: 20, step: 0.5, unit: 'px', get: () => o.badge_size || 13, set: v => { o.badge_size = +v; drawLive(); W.sync(); }},
+                {type: 'toggle', key: 'badge_width', label: 'Fit the first line', get: () => o.badge_width === 'auto', set: v => { o.badge_width = v ? 'auto' : widthNum; }},
+                {type: 'slider', label: 'Width', min: 80, max: 480, step: 1, unit: 'px', get: widthShown, set: v => { widthNum = o.badge_width = +v; drawLive(); }, if: () => o.badge_width !== 'auto'}
             ]},
             {title: 'Content', open: false, rows: [
                 // A bar always has the logo on the rating line; a wordmark (powered) on the line already is the brand, so the stars get no icon beside it.

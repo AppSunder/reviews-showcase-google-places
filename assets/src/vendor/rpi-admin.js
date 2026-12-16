@@ -36,6 +36,10 @@ rpi.Toast = function(gopts) {
 
     let rootEl = document.querySelector('.rpi-toast');
 
+    // In the page before the first message: a live region that arrives together with its text is often not read out.
+    if (document.body) getRootEl(gopts.position);
+    else document.addEventListener('DOMContentLoaded', function() { getRootEl(gopts.position); });
+
     function getRootEl(position) {
         if (!rootEl) {
             rootEl = document.createElement('div');
@@ -440,7 +444,7 @@ rpi.Card = (function () {
         function item() {
             const hidden = s[i] === '-';
             if (hidden) i++;
-            let node;
+            let node, a;
             if (s[i] === '(') {
                 if (++depth > MAX_DEPTH) fail('groups nested too deep');
                 i++;
@@ -448,7 +452,10 @@ rpi.Card = (function () {
                 if (s[i] !== ')') fail('missing )');
                 i++;
                 depth--;
-                node = inner.dir === 'col' ? Object.assign({}, inner) : {dir: 'col', items: [inner]};
+                a = attrs();
+                // A group holding only a group opens into it, unless both carry attributes: then both stay. As Card_Engine does.
+                const nested = inner.group && inner.attrs && a;
+                node = !nested && inner.dir === 'col' ? Object.assign({}, inner) : {dir: 'col', items: [inner]};
                 node.group = true;
             } else if (s[i] === '~') {
                 i++;
@@ -459,7 +466,7 @@ rpi.Card = (function () {
                 i += m[0].length;
                 node = {el: m[0]};
             }
-            const a = attrs();
+            if (a === undefined) a = attrs();
             if (a) node.attrs = a;
             if (hidden) node.hidden = true;
             return node;
@@ -528,7 +535,7 @@ rpi.Card = (function () {
             // Serialize writes a one-item row as a group, and parse merges a group that holds only a group: undo both here.
             const only = n.items.length === 1 && n.items[0];
             if (only && !n.group) return only;
-            if (only && only.group) return Object.assign(only, n.attrs && {attrs: n.attrs});
+            if (only && only.group && !(n.attrs && only.attrs)) return Object.assign(only, n.attrs && {attrs: n.attrs});
             return n;
         };
         model.sections = model.sections

@@ -167,7 +167,8 @@ const RSGP_MODEL = (function () {
         const v = pairs(o.style_vars), s = Object.assign({}, LIGHT, o.dark_theme ? {bg: 'none', text: '#ececec', date: '#bbbbbb'} : {});
         // Widgets saved before the card background checkbox hid the background by making the card colour itself transparent.
         if (o.hide_backgnd || v['--rev-color'] === 'transparent' || (v['--rev-bg'] || (o.dark_theme ? 'transparent' : '')) === 'transparent') s.bg = 'none';
-        else Object.assign(s, {bg: 'color', bg1: v['--rev-color'] || (o.dark_theme ? '#ffffff14' : s.bg1)});
+        // --rev-bg is what the card was painted with; it follows --rev-color unless the widget set it itself.
+        else Object.assign(s, {bg: 'color', bg1: (/^var\(/.test(v['--rev-bg'] || '') ? '' : v['--rev-bg']) || v['--rev-color'] || (o.dark_theme ? '#ffffff14' : s.bg1)});
         s.radius = o.show_round ? 8 : 0;
         s.shadow = o.show_shadow ? 'grw' : 'none';
         if (v['--text-color']) s.text = v['--text-color'];

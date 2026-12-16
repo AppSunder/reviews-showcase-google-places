@@ -89,6 +89,21 @@ class Core {
     }
 
     // A place's data changed: it can stand in any widget, the site-wide badge among them.
+    // The copies an earlier version of the plugin stored, under names with its version in them: they would show an erased review again if
+    // that version were put back. On a site with a persistent object cache these cannot be listed and end by themselves.
+    public static function clear_old_caches() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- to find the plugin's own transients by name, whatever version made them
+        $names = (array) $wpdb->get_col($wpdb->prepare("SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like('_transient_rsgp_feed_') . '%'));
+        foreach ($names as $name) {
+            $name = substr($name, strlen('_transient_'));
+            delete_transient($name);
+            // With a persistent object cache that leaves the copy in the database, from before the cache was installed.
+            delete_option('_transient_' . $name);
+            delete_option('_transient_timeout_' . $name);
+        }
+    }
+
     public static function clear_feed_cache($feed_id = null) {
         $ids = explode(',', (string) get_option('rsgp_feed_ids'));
         array_push($ids, $feed_id);
