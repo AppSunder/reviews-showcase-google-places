@@ -93,12 +93,12 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
     </div>
     <div class="grw-field">
         <div class="grw-field-label">
-            <label>Run the database upgrade again, starting from a version number</label>
+            <label for="update_db_ver">Run the database upgrade again, starting from a version number</label>
         </div>
         <div class="wp-review-field-option">
             <?php wp_nonce_field('grw-wpnonce_update_db', 'grw-form_nonce_update_db'); ?>
             <input type="submit" name="update_db" class="button" value="Run upgrade" />
-            <input type="text" name="update_db_ver" style="width:94px;height:22px" placeholder="version" />
+            <input type="text" id="update_db_ver" name="update_db_ver" style="width:94px;height:22px" placeholder="version" />
         </div>
     </div>
     <div class="grw-field">
@@ -111,7 +111,7 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
     </div>
     <div id="debug_info" class="grw-field">
         <div class="grw-field-label">
-            <label>Details to send with a support request: settings, widgets and stored reviews. Your API key is left out.</label>
+            <label for="grw_debug_info">Details to send with a support request: settings, widgets and stored reviews. Your API key is left out.</label>
         </div>
         <div class="wp-review-field-option">
             <input type="button" value="Copy debug information" name="reset_all" onclick="window.grw_debug_info.select();document.execCommand('copy');window.grw_debug_msg.innerHTML='Copied. Paste it into your email.';" class="button" />

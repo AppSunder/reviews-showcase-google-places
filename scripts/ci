@@ -214,6 +214,7 @@ step_e2e() {
     local quality_ok=1
     wp eval-file /var/www/rsgp-tests/e2e/quality.php > out/e2e-quality.json
     node tests/e2e/quality.mjs "$PWD/out/e2e-quality.json" || quality_ok=0
+    wp option update rsgp_demand_assets '' > /dev/null
     wp eval-file /var/www/rsgp-tests/e2e/ports.php > out/e2e-ports.json
     local ports_ok=1 settings_feed
     node tests/e2e/ports.mjs "$PWD/out/e2e-ports.json" || ports_ok=0

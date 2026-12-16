@@ -59,7 +59,7 @@ add_action('widgets_init', function () {
 });
 
 // A right to left page without a language pack, which would have to be downloaded.
-add_action('init', function () {
+add_action('after_setup_theme', function () {
     if (isset($_GET['rsgp_test_rtl'])) $GLOBALS['wp_locale']->text_direction = 'rtl';
 });
 

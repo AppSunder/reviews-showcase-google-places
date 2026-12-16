@@ -340,7 +340,7 @@
 }
 
 .wp-gr a.wp-google-name {
-    color: #427fed!important;
+    color: #154fc1!important;
     text-decoration: none!important
 }
 
@@ -562,6 +562,15 @@
 .wp-gr.rpi.wp-dark .wp-google-name a,
 .wp-gr.rpi.wp-dark .wp-google-name span {
     color: var(--head-name-color, #eeeeee)!important
+}
+
+/* The names and links of reviews: the blue of the light look cannot be read on a dark page. */
+.wp-gr.rpi.wp-dark a.wp-google-name {
+    color: var(--name-color, #eeeeee)!important;
+}
+
+.wp-gr.wp-dark .wp-google-url {
+    color: #8ab4f8!important;
 }
 
 .wp-gr.wp-dark .wp-google-scale {

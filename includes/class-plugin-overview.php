@@ -53,14 +53,14 @@ class Plugin_Overview {
             <?php } ?>
 
             <div class="grw-overview-places">
-                <select id="grw-overview-months">
+                <select id="grw-overview-months" aria-label="Period">
                     <option value="6" selected>6 months</option>
                     <option value="12">a year</option>
                     <option value="24">2 years</option>
                     <option value="36">3 years</option>
                     <option value="60">5 years</option>
                 </select>
-                <select id="grw-overview-places" style="max-width:256px"></select>
+                <select id="grw-overview-places" aria-label="Place" style="max-width:256px"></select>
             </div>
 
             <div class="grw-flex-row">

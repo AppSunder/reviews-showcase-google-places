@@ -9,7 +9,8 @@ foreach ($wpdb->get_col("SELECT id FROM {$wpdb->prefix}rsgp_review ORDER BY id")
 $pages = array();
 $ids = array();
 foreach (array('list', 'grid', 'slider', 'rating', 'badge') as $layout) {
-    foreach (array('light', 'dark') as $look) {
+    // A badge has tones of its own instead of the dark look.
+    foreach ($layout === 'badge' ? array('light') : array('light', 'dark') as $look) {
         $feed = wp_insert_post(array('post_type' => 'rsgp_feed', 'post_status' => 'publish', 'post_title' => "$layout $look", 'post_content' => wp_slash(wp_json_encode(array(
             'connections' => array(array('id' => 'ChIJfakeTestPlace000000001', 'name' => 'Example Test Cafe', 'platform' => 'google')),
             'options'     => array('view_mode' => $layout, 'dark_theme' => $look === 'dark', 'slider_autoplay' => false),
@@ -22,6 +23,8 @@ foreach (array('list', 'grid', 'slider', 'rating', 'badge') as $layout) {
     }
 }
 update_option('rsgp_feed_ids', get_option('rsgp_feed_ids') . ',' . implode(',', $ids));
+// The setting that loads scripts and styles only where a widget is. The other browser tests run without it, as new sites do.
+update_option('rsgp_demand_assets', 'true');
 $plain = wp_insert_post(array('post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'plain', 'post_content' => 'No widget here.'));
 
 echo wp_json_encode(array('pages' => $pages, 'plain' => '/?page_id=' . $plain));
