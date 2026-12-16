@@ -86,7 +86,7 @@ class Plugin_Support {
                             <div class="wp-review-field-option">
                                 <?php \RSGP\Includes\Google_Key::render_field(); ?>
                                 <div style="padding-top:15px">
-                                    <input type="submit" value="Save" name="save" class="button" />
+                                    <input type="submit" value="Save" name="save" class="button" /> <?php \RSGP\Includes\Google_Key::render_remove(); ?>
                                 </div>
                             </div>
                         </div>

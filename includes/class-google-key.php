@@ -32,8 +32,10 @@ class Google_Key {
         Refresh_Health::reset();
     }
 
+    // The site's address without the scheme: host and path, so two sites in folders of one domain are told apart.
     private static function host() {
-        return (string) wp_parse_url(home_url(), PHP_URL_HOST);
+        $u = wp_parse_url(home_url());
+        return (string) (isset($u['host']) ? $u['host'] : '') . (isset($u['path']) ? untrailingslashit($u['path']) : '');
     }
 
     // A key saved before this was tracked counts from the first time it is looked at.
@@ -79,7 +81,11 @@ class Google_Key {
             }
         }
         echo '<input type="text" id="rsgp_google_api_key" name="rsgp_google_api_key" class="regular-text" autocomplete="off" value="" placeholder="' . esc_attr($key ? 'Paste a new key to replace this one' : 'Paste your Google Places API key') . '">';
-        if ($key) {
+    }
+
+    // After the Save button, so Enter in the key box saves rather than removes.
+    public static function render_remove() {
+        if (get_option(self::KEY)) {
             wp_nonce_field('grw-wpnonce_remove_key', 'grw-form_nonce_remove_key');
             echo ' <input type="submit" value="Remove key" name="remove_key" class="button" onclick="return confirm(\'Remove the saved key? Reviews stop refreshing until you save another.\')" />';
         }
