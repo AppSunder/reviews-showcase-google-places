@@ -326,9 +326,9 @@ function rsgp_steps(root, cfg) {
             cb(res);
             if (res.status === 'success') state.saved = meanwhile ? sent : snapshot();
             // The choice of places may have changed while this one waited: what could not be saved by the button is not saved from here.
-            if (waiting.length) {
+            while (waiting.length) {
                 const [extra, then] = waiting.shift(), why = blocked();
-                if (why) then({status: 'failed', result: {error_message: why.replace(/<[^>]+>/g, '')}}); else W.save(extra, then);
+                if (why) then({status: 'failed', result: {error_message: why.replace(/<[^>]+>/g, '')}}); else { W.save(extra, then); break; }
             }
             foot();
             // A commit while it saved goes now; after a failure the next commit tries again.

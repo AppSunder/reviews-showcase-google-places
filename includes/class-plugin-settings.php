@@ -127,13 +127,13 @@ class Plugin_Settings {
                         <?php wp_nonce_field('grw-wpnonce_save', 'grw-form_nonce_save'); ?>
                         <div class="grw-field">
                             <div class="grw-field-label">
-                                <label>Frequency of review updates</label>
+                                <label for="rsgp_freq_revs_upd">Frequency of review updates</label>
                             </div>
                             <div class="wp-review-field-option">
-                                <select name="rsgp_freq_revs_upd">
+                                <select id="rsgp_freq_revs_upd" name="rsgp_freq_revs_upd">
                                     <option value="daily" <?php selected('daily', $rsgp_freq_revs_upd); ?>>Daily</option>
                                     <option value="weekly" <?php selected('weekly', $rsgp_freq_revs_upd); ?>>Once weekly</option>
-                                    <option value="fortnightly " <?php selected('fortnightly', $rsgp_freq_revs_upd); ?>>Every two weeks </option>
+                                    <option value="fortnightly" <?php selected('fortnightly', $rsgp_freq_revs_upd); ?>>Every two weeks </option>
                                     <option value="monthly" <?php selected('monthly', $rsgp_freq_revs_upd); ?>>Once monthly</option>
                                 </select>
                             </div>

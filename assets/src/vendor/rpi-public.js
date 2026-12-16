@@ -1400,6 +1400,8 @@ rpi.Slider = function(rootEl, options, names, libs) {
 
     function measure() {
         const n = cards.length;
+        // Cards without a link or button leave nothing to reach by keyboard, so the track itself takes the focus and scrolls.
+        if (n > 1 && !trackEl.hasAttribute('tabindex') && !trackEl.querySelector('a[href],button,[tabindex="0"]')) trackEl.tabIndex = 0;
         rtl = getComputedStyle(trackEl).direction === 'rtl';
         pitch = n > 1 ? Math.abs(pos(1)) : n ? cards[0].offsetWidth : 0;
         perView = pitch ? Math.max(1, Math.round(trackEl.clientWidth / pitch)) : 1;
