@@ -58,6 +58,11 @@ add_action('widgets_init', function () {
     register_sidebar(array('id' => 'rsgp-test-sidebar', 'name' => 'Test sidebar'));
 });
 
+// A right to left page without a language pack, which would have to be downloaded.
+add_action('init', function () {
+    if (isset($_GET['rsgp_test_rtl'])) $GLOBALS['wp_locale']->text_direction = 'rtl';
+});
+
 // Helpers for the security tests: a valid nonce for whoever is asking, and a fingerprint of everything the plugin can change.
 foreach (array('wp_ajax_', 'wp_ajax_nopriv_') as $prefix) {
     add_action($prefix . 'rsgp_test_nonce', function () {

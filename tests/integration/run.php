@@ -1060,6 +1060,48 @@ test('the Places page knows which reviewer photos still load from Google', funct
     check((int) $dao->get_places()[0]->remote_photos === 2, 'photos on Google\'s servers are not counted');
 });
 
+test('a widget stays within its budget, also with 10,000 reviews and 100 places', function () {
+    global $wpdb;
+    $budget = json_decode(file_get_contents('/var/www/rsgp-tests/budgets.json'), true)['render'];
+    connect();
+    $id = widget();
+    $queries = function ($fn) use ($wpdb) { $before = $wpdb->num_queries; $fn(); return $wpdb->num_queries - $before; };
+    wp_cache_flush();
+    $cold = $queries(function () use ($id) { render($id); });
+    wp_cache_flush();
+    $warm = $queries(function () use ($id) { render($id); });
+    check($cold <= $budget['cold_queries'], "the first view takes $cold queries");
+    check($warm <= $budget['warm_queries'], "a later view takes $warm queries");
+
+    $place = (int) $wpdb->get_var('SELECT id FROM ' . table(Database::BUSINESS_TABLE));
+    foreach (array_chunk(range(1, 10000), 1000) as $chunk) {
+        $rows = array();
+        foreach ($chunk as $i) $rows[] = "($place, 'big$i', 5, " . (1700000000 + $i) . ", 'https://example.com/u/$i', 'en', 'Reviewer $i', 'A review of ordinary length, number $i, with a few words in it.')";
+        check($wpdb->query('INSERT INTO ' . table(Database::REVIEW_TABLE) . ' (google_place_id, review_id, rating, time, author_url, language, author_name, text) VALUES ' . implode(',', $rows)) === count($rows), 'the large data was not written: ' . $wpdb->last_error);
+    }
+    for ($i = 1; $i < 100; $i++) $wpdb->insert(table(Database::BUSINESS_TABLE), array('place_id' => 'big' . $i, 'name' => 'Place ' . $i));
+    $post = get_post($id);
+    $content = json_decode($post->post_content, true);
+    $content['options']['reviews_limit'] = 50;
+    wp_update_post(array('ID' => $id, 'post_content' => wp_slash(wp_json_encode($content))));
+    RSGP\Includes\Core\Core::clear_feed_cache();
+    $from = memory_get_usage();
+    if (function_exists('memory_reset_peak_usage')) memory_reset_peak_usage();
+    $start = microtime(true);
+    $html = render($id);
+    $seconds = microtime(true) - $start;
+    $megabytes = (memory_get_peak_usage() - $from) / MB_IN_BYTES;
+    check(strpos($html, 'Reviewer ') !== false, 'the large widget shows nothing');
+    check($seconds <= $budget['large_seconds'], sprintf('10,000 reviews take %.2f seconds', $seconds));
+    check(!function_exists('memory_reset_peak_usage') || $megabytes <= $budget['large_megabytes'], sprintf('10,000 reviews take %.0f MB', $megabytes));
+    $dao = new Google_Dao(new Connect_Helper());
+    $start = microtime(true);
+    $places = $queries(function () use ($dao) { check(count($dao->get_places()) === 100, 'not all places are listed'); });
+    $list = microtime(true) - $start;
+    check($places <= $budget['places_queries'] && $list <= $budget['large_seconds'], "listing 100 places takes $places queries and $list seconds");
+    printf("  queries: first view %d, later view %d; 10,000 reviews: %.2f s, %.0f MB; 100 places: %d queries, %.2f s\n", $cold, $warm, $seconds, $megabytes, $places, $list);
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

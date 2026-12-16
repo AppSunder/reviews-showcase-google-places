@@ -1,0 +1,4 @@
+{
+  "page": { "files": 4, "bytes": 125000, "shift": 0.1 },
+  "render": { "cold_queries": 25, "warm_queries": 10, "large_seconds": 3, "large_megabytes": 64, "places_queries": 10 }
+}
