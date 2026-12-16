@@ -148,6 +148,16 @@ function phase_both() {
     compare_with_original();
 }
 
+// The original gone without being switched off, as when its folder is deleted: nothing clears its schedule, and only the next request
+// notices. Further down it is switched off the ordinary way.
+function phase_vanish() {
+    update_option('active_plugins', array_values(array_diff(get_option('active_plugins'), array('widget-google-reviews/grw.php'))));
+    wp_schedule_event(time() + DAY_IN_SECONDS, 'weekly', 'grw_revupd_schedule');
+    wp_schedule_single_event(time() + 2 * DAY_IN_SECONDS, 'grw_revupd_schedule');
+    check((bool) wp_next_scheduled('grw_revupd_schedule'), 'the old schedule was not planted');
+    check(get_option('rsgp_prefix_migrated') === false, 'the migration is marked done while the original runs');
+}
+
 // Only ours.
 function phase_upgraded() {
     $seed = get_option('mig_test_seed');
