@@ -18,6 +18,7 @@ class Plugin_Places {
     public function register() {
         add_action('rsgp_admin_page_grw-places', array($this, 'render'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_media'));
+        (new Transfer())->register();
         add_action('wp_ajax_grw_delete_place', array($this, 'delete_place'));
         add_action('wp_ajax_grw_place_settings', array($this, 'save_settings'));
         add_filter('wp_insert_post_data', array($this, 'drop_missing_places'), 10, 2);
@@ -81,6 +82,7 @@ class Plugin_Places {
             <div class="grw-places-workspace">
                 <p class="description">No business connected yet.</p>
                 <p><a class="button button-primary" href="<?php echo esc_url(admin_url('admin.php?page=grw-widget')); ?>"><?php echo esc_html__('Create Widget', 'reviews-showcase-google-places'); ?></a></p>
+                <?php (new Transfer())->render(false); ?>
             </div><?php
             return;
         }
@@ -168,6 +170,7 @@ class Plugin_Places {
                 <?php } ?>
                 </tbody>
             </table>
+            <?php (new Transfer())->render(true); ?>
         </div>
         <?php
     }

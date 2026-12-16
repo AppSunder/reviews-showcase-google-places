@@ -85,6 +85,8 @@ def endpoints(ids):
         ('grw_settings_save', '/wp-admin/admin-post.php?action=grw_settings_save', [('save', 'Save'), ('rsgp_freq_revs_upd', 'weekly')],
             'grw-form_nonce_save', 'grw-wpnonce_save', admin, True),
         ('rsgp_dismiss_health', '/wp-admin/admin-post.php?action=rsgp_dismiss_health&print=abc123', [], '_wpnonce', 'rsgp_dismiss_health', admin, False),
+        ('rsgp_export_reviews', '/wp-admin/admin-post.php?action=rsgp_export_reviews', [], 'rsgp_nonce', 'rsgp_export_reviews', admin, False),
+        ('rsgp_import_reviews', '/wp-admin/admin-post.php?action=rsgp_import_reviews', [], 'rsgp_nonce', 'rsgp_import_reviews', admin, False),
         # Last: it removes the place the others work on.
         ajax('grw_delete_place', [('id', str(ids['place']))], changes=True),
     ]
@@ -121,7 +123,7 @@ def test_who_may_call_what(clients):
         for who in may:
             before = state(admin)['hash']
             status, body = clients[who].request(path, data + [(field, clients[who].nonce(action))])
-            worked = status == 302 if 'admin-post' in path else (status < 500 and not refused(status, body))
+            worked = (status == 200 and '"format":"rsgp-reviews"' in body and KEY not in body) if name == 'rsgp_export_reviews' else status == 302 if 'admin-post' in path else (status < 500 and not refused(status, body))
             check(worked, '%s: the control call by %s did not work (%s %s)' % (name, who, status, body[:200]))
             if changes:
                 check(state(admin)['hash'] != before, '%s: the control call changed nothing, so the refusals prove nothing (answer: %s)' % (name, body[:300]))

@@ -127,6 +127,28 @@ for (const side of ['left', 'right']) {
     });
 }
 
+await test('the Places page exports the reviews and takes the file back', async () => {
+    const page = await open({ viewport: { width: 375, height: 800 }, acceptDownloads: true });
+    await page.goto(BASE + '/wp-login.php');
+    await page.fill('#user_login', 'admin');
+    await page.fill('#user_pass', 'test');
+    await Promise.all([page.waitForURL(/wp-admin/), page.click('#wp-submit')]);
+    await page.goto(BASE + '/wp-admin/admin.php?page=grw-places');
+    if (await page.evaluate(() => document.querySelector('.grw-places-transfer').scrollWidth > innerWidth)) failures.push('the export section is wider than a phone');
+    const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export reviews' }).click()]);
+    if (!/^google-reviews-.*\.json$/.test(file.suggestedFilename())) failures.push('the file is called ' + file.suggestedFilename());
+    const path = await file.path();
+    const data = JSON.parse(readFileSync(path, 'utf8'));
+    if (!data.places?.[0]?.reviews?.length) throw new Error('the file has no reviews');
+    for (const [body, want] of [[readFileSync(path), /Imported 0 reviews.*already here/], [Buffer.from('not json'), /not a reviews file/]]) {
+        await page.setInputFiles('#rsgp-import-file', { name: 'reviews.json', mimeType: 'application/json', buffer: body });
+        await Promise.all([page.waitForURL(/grw_notice=custom_msg/), page.waitForEvent('load'), page.getByRole('button', { name: 'Import reviews' }).click()]);
+        const notice = await page.locator('.notice', { hasText: want }).count();
+        if (!notice) failures.push(`no notice like ${want}: ` + (await page.locator('.notice').allInnerTexts()).join(' / ').slice(0, 200));
+    }
+    await page.context().close();
+});
+
 await browser.close();
 if (failures.length) {
     console.log('\n' + failures.length + ' failure(s):\n  ' + failures.join('\n  '));

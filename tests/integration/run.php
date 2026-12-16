@@ -712,6 +712,85 @@ test('the table copy works on a database without GET_LOCK, and never twice at on
     remove_filter('rsgp_tables_database_lock', '__return_false');
 });
 
+test('exported reviews come back on an empty site, and importing twice changes nothing', function () {
+    global $wpdb;
+    $t = new RSGP\Includes\Transfer();
+    connect();
+    $id      = widget();
+    $reviews = table(Database::REVIEW_TABLE);
+    $texts   = table(Database::TEXT_TABLE);
+    $alex    = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name = 'Alex Example'");
+    $wpdb->insert($texts, array('review_id' => $alex->review_id, 'lang' => 'de', 'text' => "Sehr gut \xF0\x9F\x98\x80"));
+    $wpdb->query("UPDATE $reviews SET hide = 'y' WHERE author_name = 'Jordan Test'");
+    $wpdb->query("UPDATE $reviews SET profile_photo_url = 'https://maps.googleapis.com/photo?key=TEST_KEY' WHERE author_name = 'Jordan Test'");
+    $before = render($id);
+    // Everything that has no row number in it.
+    $all = function () use ($wpdb, $reviews, $texts) {
+        $out = array();
+        $out[] = $wpdb->get_results("SELECT r.review_id, r.rating, r.text, r.time, r.url, r.language, r.author_name, r.author_url, r.provider, r.images, r.reply, r.reply_time, r.hide, p.place_id FROM $reviews r JOIN " . table(Database::BUSINESS_TABLE) . " p ON p.id = r.google_place_id ORDER BY r.review_id", ARRAY_A);
+        $out[] = $wpdb->get_results("SELECT review_id, lang, text FROM $texts ORDER BY review_id, lang", ARRAY_A);
+        $out[] = $wpdb->get_results("SELECT place_id, name, photo, address, rating, url, map_url, website, review_count, updated, refresh, local_img, custom_photo FROM " . table(Database::BUSINESS_TABLE), ARRAY_A);
+        $out[] = $wpdb->get_results("SELECT time, rating, review_count FROM " . table(Database::STATS_TABLE) . " ORDER BY time", ARRAY_A);
+        return $out;
+    };
+    $was  = $all();
+    $json = wp_json_encode($t->export());
+    check(strpos($json, 'TEST_KEY') === false, 'the Google key is in the file');
+    $total = review_count();
+
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $table) {
+        $wpdb->query('DELETE FROM ' . table($table));
+    }
+    $done = $t->import(json_decode($json, true));
+    check(!is_wp_error($done) && $done['added'] === $total && $done['places'] === 1 && $done['skipped'] === 0, 'the import answered ' . wp_json_encode($done));
+    check($all() == $was, 'what came back is not what was exported');
+    RSGP\Includes\Core\Core::clear_feed_cache();
+    check(render($id) === $before, 'the widget is different after the import');
+
+    $done = $t->import(json_decode($json, true));
+    check(!is_wp_error($done) && $done['added'] === 0 && $done['kept'] === $total && $done['places'] === 0 && $all() == $was, 'a second import changed something: ' . wp_json_encode($done));
+
+    // What the site decided since stays, and a refresh finds the imported rows instead of adding its own.
+    $wpdb->query("UPDATE $reviews SET hide = '' WHERE author_name = 'Jordan Test'");
+    $t->import(json_decode($json, true));
+    check($wpdb->get_var("SELECT hide FROM $reviews WHERE author_name = 'Jordan Test'") === '', 'the import hid a review the site shows');
+    connect();
+    check(review_count() === $total, 'a refresh after the import added reviews twice');
+});
+
+test('a wrong or broken reviews file changes nothing it should not', function () {
+    global $wpdb;
+    $t = new RSGP\Includes\Transfer();
+    foreach (array(null, 'text', array(), array('format' => 'other', 'version' => 1, 'places' => array()), array('format' => 'rsgp-reviews', 'version' => 2, 'places' => array()), array('format' => 'rsgp-reviews', 'version' => 1, 'places' => 'x')) as $bad) {
+        check(is_wp_error($t->import($bad)), 'accepted: ' . wp_json_encode($bad));
+    }
+    $good = array('review_id' => 'r1', 'rating' => 5, 'time' => 1700000000, 'author_name' => 'A', 'author_url' => 'https://example.com/a');
+    $file = function ($reviews) { return array('format' => 'rsgp-reviews', 'version' => 1, 'places' => array('junk', array('place_id' => "x' OR 1", 'name' => 'Bad', 'reviews' => array(1, 2)), array('place_id' => 'ChIJimport1', 'name' => 'Imported', 'website' => 'javascript:alert(1)', 'stats' => array('x', array('time' => 5)), 'reviews' => $reviews))); };
+    $done = $t->import($file(array(
+        $good,
+        array('review_id' => 'r2', 'author_url' => 'https://example.com/A') + $good,
+        array('review_id' => 'r3', 'author_url' => 'javascript:alert(1)') + $good,
+        array('review_id' => 'r4', 'author_url' => 'https://example.com/4', 'rating' => 9) + $good,
+        array('review_id' => array('x'), 'author_url' => 'https://example.com/5') + $good,
+        array('review_id' => 'r6', 'author_url' => 'https://example.com/6', 'author_name' => str_repeat('n', 400), 'images' => 'javascript:x;https://example.com/i.jpg', 'texts' => array('en' => 'ok', 'no such language' => 'x', 'fr' => array('x'))) + $good,
+        'junk',
+    )));
+    check($done === array('places' => 1, 'added' => 2, 'kept' => 1, 'skipped' => 6), 'the import answered ' . wp_json_encode($done));
+    $row = $wpdb->get_row("SELECT * FROM " . table(Database::REVIEW_TABLE) . " WHERE review_id = 'r6'");
+    check(strlen($row->author_name) === 255 && $row->images === 'https://example.com/i.jpg', 'the values were not cleaned: ' . wp_json_encode($row));
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM " . table(Database::TEXT_TABLE)) === 1, 'a bad text was stored');
+    check($wpdb->get_var("SELECT website FROM " . table(Database::BUSINESS_TABLE)) === null, 'a script address was stored');
+
+    // A row the database refuses undoes the whole file.
+    $fail = function ($sql) { return strpos($sql, "'r8'") !== false && strpos($sql, 'INSERT') === 0 ? 'INSERT INTO no_such_table_9000 VALUES (1)' : $sql; };
+    add_filter('query', $fail);
+    $quiet = $wpdb->suppress_errors(true);
+    $res = $t->import($file(array(array('review_id' => 'r7', 'author_url' => 'https://example.com/7') + $good, array('review_id' => 'r8', 'author_url' => 'https://example.com/8') + $good)));
+    $wpdb->suppress_errors($quiet);
+    remove_filter('query', $fail);
+    check(is_wp_error($res) && review_count() === 2, 'half a file was imported');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();
