@@ -339,7 +339,7 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
     );
     $autoload = array('grw_save_log' => 'no');
     $GLOBALS['wpdb'] = new class($autoload) {
-        public $options = 'wp_options', $posts = 'wp_posts', $moved = array();
+        public $options = 'wp_options', $posts = 'wp_posts', $moved = array(), $last_error = '';
         private $autoload;
         public function __construct($a) { $this->autoload = $a; }
         public function esc_like($s) { return addcslashes($s, '_%\\'); }
@@ -401,6 +401,7 @@ test('Migration: what could not be moved is tried again, and nothing is called d
 
     // Not on the very next page, but soon, or at once when the plugin is activated.
     $GLOBALS['wpdb']->answer = 2;
+    $GLOBALS['wpdb']->last_error = '';
     $M::maybe_run();
     check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'tried again straight away');
     $M::release();

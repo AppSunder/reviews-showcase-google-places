@@ -99,6 +99,9 @@ class Migration {
             // moved now: an earlier try may have moved them and failed here.
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, before its post type is registered
             $published = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish'", self::NEW_POST_TYPE));
+            if ($wpdb->last_error !== '') {
+                $failed[] = 'the list of widgets';
+            }
             $ids = array_unique(array_filter(array_map('intval', array_merge(explode(',', (string) get_option('rsgp_feed_ids', '')), $published))));
             sort($ids);
             $ids = implode(',', $ids);
