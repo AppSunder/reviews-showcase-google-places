@@ -591,15 +591,14 @@ test('a large review history is read with a SQL limit, gives the same reviews an
 
     // Only the newest row of an author counts, whatever the filters do with it: an author whose newest row is hidden is not shown at all.
     $url = 'https://www.google.com/maps/contrib/perf9000dup';
-    $put = function ($rid, $time, $hide, $author) use ($wpdb, $reviews, $place, $url) {
-        $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => $time, 'author_url' => $url . ($author === 'Solo' ? 'solo' : ''), 'author_name' => $author, 'language' => 'en', 'hide' => $hide));
+    $put = function ($rid, $time, $hide, $author, $who) use ($wpdb, $reviews, $place, $url) {
+        $wpdb->insert($reviews, array('google_place_id' => $place, 'review_id' => $rid, 'rating' => 5, 'text' => $author . ' text', 'time' => $time, 'author_url' => $url . $who, 'author_name' => $author, 'language' => 'en', 'hide' => $hide));
     };
-    $put('perf9000_old', 1900000001, '', 'Dup Author');
-    $put('perf9000_new', 1900000002, '', 'Dup Author');
-    $put('perf9000_h_old', 1900000003, '', 'Solo');
-    $wpdb->update($reviews, array('author_url' => $url . 'hidden'), array('review_id' => 'perf9000_h_old'));
-    $put('perf9000_h_new', 1900000004, 'x', 'Hid');
-    $wpdb->update($reviews, array('author_url' => $url . 'hidden'), array('review_id' => 'perf9000_h_new'));
+    $put('perf9000_old', 1900000001, '', 'Dup Author', 'dup');
+    $put('perf9000_new', 1900000002, '', 'Dup Author', 'dup');
+    $put('perf9000_h_old', 1900000003, '', 'Solo', 'hidden');
+    $put('perf9000_h_new', 1900000004, 'x', 'Hid', 'hidden');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE review_id LIKE 'perf9000\\_%' AND author_url LIKE '%dup%' OR review_id LIKE 'perf9000\\_h%'") === 4, 'the duplicate and hidden test rows were not all stored');
     $names = array_map(function ($r) { return $r->author_name; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
     check(count(array_keys($names, 'Dup Author')) === 1, 'an author with two reviews was shown ' . count(array_keys($names, 'Dup Author')) . ' times');
     $texts = array_map(function ($r) { return $r->text; }, $core->get_data($feed(array('reviews_limit' => 10)))['reviews']);
