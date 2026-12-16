@@ -193,17 +193,27 @@ class Table_Migration {
         global $wpdb;
         $from = $wpdb->prefix . 'grp_google_review';
         $from_text = $wpdb->prefix . 'grp_google_review_text';
-        if (!self::exists($from) || !in_array('review_id', $wpdb->get_col("SHOW COLUMNS FROM {$from}", 0), true)) {
+        if (!self::exists($from)) {
             return true;
         }
         $kept = $wpdb->prefix . Database::REVIEW_TABLE;
+        $has_ids = in_array('review_id', $wpdb->get_col("SHOW COLUMNS FROM {$from}", 0), true);
+        // A table from before review ids (original 6.9.6 and older): give the kept rows theirs, by the same formula the upgrade used.
+        if (!$has_ids && $wpdb->query(
+            "UPDATE {$kept} r JOIN {$wpdb->prefix}" . Database::BUSINESS_TABLE . " b ON b.id = r.google_place_id" .
+            " SET r.review_id = MD5(CONCAT(COALESCE(NULLIF(r.provider, ''), 'google'), ':', b.place_id, ':'," .
+            " COALESCE(NULLIF(r.author_url, ''), CONCAT(COALESCE(NULLIF(r.author_name, ''), ''), ':', r.time))))" .
+            " WHERE r.review_id IS NULL OR r.review_id = ''"
+        ) === false) {
+            return false;
+        }
         $into = 'INSERT IGNORE INTO ' . $wpdb->prefix . Database::TEXT_TABLE . ' (review_id, lang, text) ';
         // d is a row left out, k the row kept for the same author and place.
         $pairs = "FROM {$from} d JOIN {$kept} k ON k.google_place_id = d.google_place_id AND k.author_url = d.author_url AND k.id <> d.id";
         $steps = array(
             "{$into} SELECT k.review_id, k.language, k.text {$pairs} WHERE k.review_id <> '' AND k.language <> '' AND k.text <> ''",
         );
-        if (self::exists($from_text)) {
+        if ($has_ids && self::exists($from_text)) {
             $steps[] = "{$into} SELECT k.review_id, t.lang, t.text {$pairs} JOIN {$from_text} t ON t.review_id = d.review_id" .
                        " WHERE k.review_id <> '' AND d.review_id <> k.review_id ORDER BY d.time DESC, d.id DESC";
         }

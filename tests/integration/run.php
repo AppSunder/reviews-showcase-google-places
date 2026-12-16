@@ -681,6 +681,13 @@ test('the copy keeps one row per author, the newest, with the other rows\' langu
     }
     RSGP\Includes\Core\Core::clear_feed_cache();
     check(render($id) === $before, 'the widget changed after the copy');
+
+    // A table from before review ids: the kept rows get one, and the other language still goes under it.
+    $wpdb->query("ALTER TABLE $from DROP COLUMN review_id");
+    delete_option($T::DONE);
+    check($T::run() === true, 'the copy of a table without review ids failed: ' . wp_json_encode(get_option($T::ERROR)));
+    $rid = $wpdb->get_var($wpdb->prepare("SELECT review_id FROM $reviews WHERE author_url = %s", $alex['author_url']));
+    check(strlen((string) $rid) === 32 && $wpdb->get_var($wpdb->prepare("SELECT text FROM $texts WHERE review_id = %s AND lang = 'de'", $rid)) === 'Sehr gut', 'the German words were lost without review ids');
     foreach ($pairs as $old) {
         $wpdb->query("DROP TABLE IF EXISTS " . table($old));
     }
