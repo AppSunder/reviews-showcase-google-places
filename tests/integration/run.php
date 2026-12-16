@@ -444,9 +444,10 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     $wpdb->query($wpdb->prepare("UPDATE $reviews SET images = %s", $up['baseurl'] . $name));
     // The same file by the site's old address, and a picture of the site itself that an import may point at.
     $old    = 'http://old-address.example' . wp_parse_url($up['baseurl'], PHP_URL_PATH);
-    $media  = $up['basedir'] . '/rsgp-team-9000.jpg';
+    $team   = '/team_' . md5('team') . '.jpg';
+    $media  = $up['basedir'] . $team;
     file_put_contents($media, 'x');
-    $wpdb->query($wpdb->prepare("UPDATE $reviews SET images = %s WHERE author_name = 'Sam Sample'", $old . $name . ';' . $up['baseurl'] . '/rsgp-team-9000.jpg'));
+    $wpdb->query($wpdb->prepare("UPDATE $reviews SET images = %s WHERE author_name = 'Sam Sample'", $old . $name . ';https://external.example' . wp_parse_url($up['baseurl'], PHP_URL_PATH) . $team));
     set_transient('rsgp_feed_1.2.1_' . $id . '_reviews', 'Sam Sample', HOUR_IN_SECONDS);
 
     // A stored photo file goes with the review, also one saved when the site had another address.
@@ -1052,7 +1053,7 @@ test('the Places page knows which reviewer photos still load from Google', funct
     global $wpdb;
     connect();
     $review = table(Database::REVIEW_TABLE);
-    $wpdb->query("UPDATE $review SET profile_photo_url = 'https://example.org/wp-content/uploads/a.jpg'");
+    $wpdb->query("UPDATE $review SET profile_photo_url = 'https://example.org/.googleusercontent./a.jpg'");
     $dao = new Google_Dao(new Connect_Helper());
     check((int) $dao->get_places()[0]->remote_photos === 0, 'photos on this site count as Google\'s');
     $wpdb->query("UPDATE $review SET profile_photo_url = 'https://lh3.googleusercontent.com/a/x=s128' LIMIT 2");

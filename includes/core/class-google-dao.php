@@ -275,7 +275,7 @@ class Google_Dao {
         $reviews = " FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " r WHERE r.google_place_id = p.id";
         return $wpdb->get_results(
             "SELECT p.*, (SELECT COUNT(DISTINCT COALESCE(r.author_url, r.review_id))" . $reviews . ") AS db_review_count," .
-            " (SELECT COUNT(*)" . $reviews . " AND r.profile_photo_url LIKE '%.googleusercontent.%') AS remote_photos" .
+            " (SELECT COUNT(*)" . $reviews . " AND SUBSTRING_INDEX(r.profile_photo_url, '/', 3) LIKE '%.googleusercontent.%') AS remote_photos" .
             " FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " p ORDER BY p.name ASC"
         );
     }
@@ -411,18 +411,23 @@ class Google_Dao {
         if (!$rows) {
             return 0;
         }
-        $ids  = array_map('intval', wp_list_pluck($rows, 'id'));
+        $ids   = array_map('intval', wp_list_pluck($rows, 'id'));
+        $marks = implode(',', array_fill(0, count($ids), '%d'));
+        // As they are now: another removal may have been faster than this one's wait for the lock.
+        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT id, review_id, profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks)", $ids));
+        if (!$rows) {
+            return 0;
+        }
         $urls = array();
         foreach ($rows as $row) {
             $urls[] = $row->profile_photo_url;
             $urls   = array_merge($urls, explode(';', (string) $row->images));
         }
-        // Two reviews of one place can show the same file, and the one that stays still needs it.
-        $marks  = implode(',', array_fill(0, count($ids), '%d'));
+        // Two reviews can show the same file, and the one that stays still needs it. Only addresses in an uploads folder can be one.
+        $folder = '%' . $wpdb->esc_like($this->uploads_tail()) . '%';
         $others = $wpdb->get_results($wpdb->prepare(
-            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks)" .
-            " AND google_place_id IN (SELECT google_place_id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks))",
-            array_merge($ids, $ids)
+            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks) AND (profile_photo_url LIKE %s OR images LIKE %s)",
+            array_merge($ids, array($folder, $folder))
         ));
         if ($wpdb->last_error !== '') {
             return 0;
@@ -469,29 +474,34 @@ class Google_Dao {
     }
 
     // The files in uploads behind these addresses, only those this plugin saved. save() and Connect_Helper name a review's photo by a
-    // hash and a place's by its id: an address that came in with an import may lead to a picture that is the site's own.
+    // hash and a place's by its id: an address that came in with an import may lead to a picture that is the site's own. The place id
+    // before the hash is 20 characters or more, so no name a person or another program gives a picture is taken for one.
     private function local_files($urls, $place_id = '') {
         $upload_dir = wp_upload_dir(null, false);
-        // The uploads folder by its path alone: the address before it may have changed since the file was saved, from http to https or to
-        // another domain. The last two folders (wp-content/uploads, or sites/2 on a network) also survive a move out of a subfolder.
-        $folders = array_slice(array_filter(explode('/', (string) wp_parse_url($upload_dir['baseurl'], PHP_URL_PATH)), 'strlen'), -2);
-        $tail = '/' . implode('/', $folders) . '/';
+        $tail = $this->uploads_tail();
         $base_dir = trailingslashit($upload_dir['basedir']);
         $place = $place_id === '' ? '' : sanitize_file_name($place_id . '.jpg');
         $files = array();
         foreach (array_unique(array_filter($urls)) as $url) {
-            $at = $folders ? strpos((string) wp_parse_url($url, PHP_URL_PATH), $tail) : false;
+            $at = $tail !== '//' ? strpos((string) wp_parse_url($url, PHP_URL_PATH), $tail) : false;
             if ($at === false) {
                 continue;
             }
             $path = $base_dir . str_replace('..', '', substr((string) wp_parse_url($url, PHP_URL_PATH), $at + strlen($tail)));
             // WordPress puts a number after a name that was taken.
             $name = preg_replace('/(-\d+|_new)+\.jpg$/', '.jpg', basename($path));
-            if (preg_match('/_[0-9a-f]{32}\.jpg$/', $name) || ($place !== '' && ($name === $place || basename($path) === $place))) {
+            if (preg_match('/^[A-Za-z0-9_-]{20,}_(img_)?[0-9a-f]{32}\.jpg$/', $name) || ($place !== '' && ($name === $place || basename($path) === $place))) {
                 $files[] = $path;
             }
         }
         return array_unique($files);
+    }
+
+    // The uploads folder by its path alone: the address before it may have changed since the file was saved, from http to https or to
+    // another domain. The last two folders (wp-content/uploads, or sites/2 on a network) also survive a move out of a subfolder.
+    private function uploads_tail() {
+        $path = (string) wp_parse_url(wp_upload_dir(null, false)['baseurl'], PHP_URL_PATH);
+        return '/' . implode('/', array_slice(array_filter(explode('/', $path), 'strlen'), -2)) . '/';
     }
 
     // Whether none of them is left.

@@ -6,7 +6,7 @@ The rebuild will remove the RichPlugins hosted connector (app.richplugins.com) a
 
 ## ApexCharts
 
-`assets/src/js/admin-apexcharts.js`, shipped unchanged, is `dist/apexcharts.min.js` of the npm package `apexcharts` 3.36.0 (MIT), byte for byte: sha256 `9a290ec684efee0d23cd52997fd17f76552404f2cf7e38b8e4a977ce9c33f9dc`. `tests/run.php` checks it. To update, take the file of the new version from npm and change the checksum in both places.
+`assets/src/js/admin-apexcharts.js`, shipped unchanged, is `dist/apexcharts.min.js` of the npm package `apexcharts` 3.36.0 (MIT), byte for byte: sha256 `9a290ec684efee0d23cd52997fd17f76552404f2cf7e38b8e4a977ce9c33f9dc`. `tests/run.php` checks it. To update, put the file of the new version from npm in both `assets/src/js` and `assets/dist/js` (the build does not copy it), and change the version and checksum here and in `tests/run.php`.
 
 ## The rpi library
 

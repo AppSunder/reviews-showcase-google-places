@@ -15,10 +15,15 @@ class Activity_Log {
     const KEEP = 50;
 
     public static function add($what) {
+        // Two requests at once would each write the list without the other's entry. Without the lock the entry is still better written.
+        $lock = Table_Migration::take('rsgp_activity', 'rsgp_activity_lock', 2);
+        wp_cache_delete(self::OPTION, 'options');
+        wp_cache_delete('notoptions', 'options');
         $log  = self::all();
         $user = function_exists('wp_get_current_user') ? wp_get_current_user() : null;
         array_unshift($log, array('time' => time(), 'user' => $user && $user->exists() ? $user->user_login : '', 'what' => (string) $what));
         update_option(self::OPTION, array_slice($log, 0, self::KEEP), false);
+        Table_Migration::unlock($lock);
     }
 
     // Newest first.

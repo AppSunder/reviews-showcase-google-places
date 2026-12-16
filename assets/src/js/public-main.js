@@ -223,7 +223,7 @@ function rsgp_init(el, layout) {
     common.init();
     rootEl.querySelectorAll('.rpi-card .wp-google-feedback').forEach(fb => rsgp_more(fb, options));
 
-    const media = rpi.Media(rootEl, {}, {
+    const media = rpi.Media(rootEl, options, {
         root : 'wp-gr',
         card : 'grw-review'
     }).init();

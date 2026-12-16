@@ -24,18 +24,23 @@ class Google_Key {
             self::stamp();
             return;
         }
-        update_option(self::KEY, $key);
+        if (!update_option(self::KEY, $key)) {
+            return;
+        }
         update_option(self::SAVED, (string) time(), false);
         update_option(self::SITE, self::host(), false);
         Activity_Log::add('Saved a new Google API key');
     }
 
     public static function remove() {
-        update_option(self::KEY, '');
+        $had  = (string) get_option(self::KEY) !== '';
+        $gone = update_option(self::KEY, '');
         delete_option(self::SAVED);
         delete_option(self::SITE);
         delete_option('rsgp_google_api_error');
-        Activity_Log::add('Removed the Google API key');
+        if ($had && $gone) {
+            Activity_Log::add('Removed the Google API key');
+        }
         Refresh_Health::reset();
     }
 
