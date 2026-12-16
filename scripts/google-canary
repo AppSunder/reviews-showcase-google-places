@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Does Google still answer the way this plugin reads it? Asks Places API (New) for one real place, once.
+
+  RSGP_CANARY_KEY=... scripts/google-canary --place ChIJ... --referer https://example.com/
+  scripts/google-canary --file answer.json      judge a saved answer, without asking Google
+
+The saved answers in tests/fixtures/google cannot notice Google changing a field, tightening a key rule or switching an API off; this can.
+It prints no key and no review. Exit status: 0 for a pass, 1 when something has to be looked at, 2 for a wrong call.
+"""
+import argparse, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
+
+# Google_Api_New::FIELDS plus the address parts, which is everything the plugin asks for.
+FIELDS = 'id,displayName,photos,googleMapsUri,websiteUri,formattedAddress,rating,userRatingCount,reviews,addressComponents'
+TEXT, NUMBER = (str,), (int, float)
+PLACE = {'id': TEXT, 'displayName.text': TEXT, 'googleMapsUri': TEXT, 'websiteUri': TEXT, 'formattedAddress': TEXT, 'rating': NUMBER,
+         'userRatingCount': NUMBER, 'photos.0.name': TEXT, 'addressComponents.0.types.0': TEXT, 'addressComponents.0.shortText': TEXT}
+REVIEW = {'rating': NUMBER, 'publishTime': TEXT, 'authorAttribution.displayName': TEXT, 'authorAttribution.uri': TEXT,
+          'authorAttribution.photoUri': TEXT}
+# A review may be stars only, so one of them having words is enough.
+SOME_REVIEW = {'text.text': TEXT, 'text.languageCode': TEXT}
+
+
+def at(data, path):
+    for part in path.split('.'):
+        if isinstance(data, list):
+            data = data[int(part)] if int(part) < len(data) else None
+        else:
+            data = data.get(part) if isinstance(data, dict) else None
+    return data
+
+
+def right(data, path, kinds):
+    value = at(data, path)
+    return isinstance(value, kinds) and not isinstance(value, bool) and value != ''
+
+
+def judge(answer):
+    """What is wrong with the answer, in plain words. Empty when the plugin can read all of it."""
+    if not isinstance(answer, dict):
+        return ['the answer is not a JSON object']
+    if 'error' in answer:
+        error = answer['error'] if isinstance(answer['error'], dict) else {}
+        return ['Google refused the request: %s, %s' % (error.get('status', 'no status'), error.get('message', 'no message'))]
+    wrong = ['%s is missing or of another type' % path for path, kinds in PLACE.items() if not right(answer, path, kinds)]
+    reviews = answer.get('reviews')
+    if not isinstance(reviews, list) or not reviews:
+        return wrong + ['no reviews came back']
+    for path, kinds in REVIEW.items():
+        bad = sum(not right(review, path, kinds) for review in reviews)
+        if bad:
+            wrong.append('%s is missing or of another type in %d of %d reviews' % (path, bad, len(reviews)))
+    for path, kinds in SOME_REVIEW.items():
+        if not any(right(review, path, kinds) for review in reviews):
+            wrong.append('no review has %s' % path)
+    if any(not re.match(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$', str(at(review, 'publishTime'))) for review in reviews):
+        wrong.append('publishTime is written in another way')
+    return wrong
+
+
+def ask(place, key, referer):
+    """The same request the plugin makes. A hiccup is tried again, a refusal is an answer."""
+    url = 'https://places.googleapis.com/v1/places/%s?%s' % (urllib.parse.quote(place), urllib.parse.urlencode({'fields': FIELDS}, safe=','))
+    request = urllib.request.Request(url, headers={'Referer': referer, 'X-Goog-Api-Key': key})
+    problem = ''
+    for wait in (0, 30, 120):
+        time.sleep(wait)
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            body = error.read().decode('utf-8', 'replace')
+            if error.code < 500:
+                try:
+                    return json.loads(body)
+                except ValueError:
+                    return {'error': {'status': 'HTTP %d' % error.code, 'message': 'an answer that is not JSON'}}
+            problem = 'HTTP %d' % error.code
+        except (OSError, ValueError) as error:
+            problem = type(error).__name__
+    return {'error': {'status': 'no answer after 3 tries', 'message': problem}}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--place')
+    parser.add_argument('--referer', help='the site address the key is limited to')
+    parser.add_argument('--file')
+    args = parser.parse_args()
+    key = os.environ.get('RSGP_CANARY_KEY', '')
+    if args.file:
+        with open(args.file, encoding='utf-8') as handle:
+            answer = json.load(handle)
+    elif args.place and args.referer and key:
+        answer = ask(args.place, key, args.referer)
+    else:
+        print('needs --file, or RSGP_CANARY_KEY with --place and --referer', file=sys.stderr)
+        return 2
+    wrong = judge(answer)
+    for line in wrong:
+        line = re.sub(r'AIza[0-9A-Za-z_-]+', '[key]', line)
+        print('FAIL ' + (line.replace(key, '[key]') if key else line))
+    if not wrong:
+        print('PASS the place and its %d reviews have everything the plugin reads' % len(answer['reviews']))
+    return 1 if wrong else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

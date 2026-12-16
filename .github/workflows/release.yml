@@ -32,3 +32,22 @@ jobs:
       - run: gh release create "$GITHUB_REF_NAME" out/*.zip out/*.zip.sha256 --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # Off until the plugin is accepted there and the login is in the environment. See RELEASING.md.
+  wordpress-org:
+    name: Publish to wordpress.org
+    needs: release
+    if: vars.WPORG_PUBLISH == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: wordpress-org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq subversion
+      - run: scripts/build-zip --tag "$GITHUB_REF_NAME"
+      - run: scripts/publish-wporg "${GITHUB_REF_NAME#v}"
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}

@@ -22,11 +22,14 @@ The Release workflow runs every check, builds the zip, runs Plugin Check with no
 
 ## wordpress.org
 
-The first release is a manual submission of the zip. After approval, each release goes to the plugin's SVN repository:
+The first release is a manual submission of the zip. After approval, the Release workflow also publishes each tag there with `scripts/publish-wporg`: `trunk/` and `assets/` become the release and `.wordpress-org/`, and `trunk/` is copied to `tags/X.Y.Z/`. A version that is already there is refused.
 
-- [ ] Replace `trunk/` with the unpacked zip, and `assets/` with `.wordpress-org/`.
-- [ ] Copy `trunk/` to `tags/X.Y.Z/`.
-- [ ] Commit, then install the published plugin on a throwaway site and run `scripts/smoke-live` against it.
+That job is off until it is set up, once, in the GitHub repository settings:
+
+- [ ] Environments: create `wordpress-org`, with the people who may approve a release as required reviewers, and the secrets `SVN_USERNAME` and `SVN_PASSWORD` (the SVN password of the wordpress.org profile, not the account password).
+- [ ] Variables: set `WPORG_PUBLISH` to `true`.
+
+After each release, install the published plugin on a throwaway site and run `scripts/smoke-live` against it.
 
 ## Rolling back
 
