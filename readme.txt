@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.2.3
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,13 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.3.0 =
+* Changed: the plugin keeps its reviews in its own database tables (rsgp_place, rsgp_review, rsgp_review_text, rsgp_stats) instead of the ones it shared with the original Widget for Google Reviews plugin. The first page load after the update copies everything over, hidden reviews and statistics included. Back up before updating, as for any update that moves data.
+* Changed: a reviewer has one review per place, as on Google. Where the old tables held one per language, the newest is kept and the words in the other languages are stored with it. The "Remove duplicate reviews" button is gone, as there is nothing left for it to do.
+* Note on going back: the old tables are left as they were at the update. An older version put back afterwards shows the reviews as they were then, without anything fetched, hidden or removed since, so a reviewer removed on request has to be removed there again. Updating again later does not copy the old tables a second time.
+* New: once the original plugin is deleted, Settings, Advance can remove the old tables. After that, going back to an older version needs a backup.
+* Fixed: Start over, Erase all data and uninstalling touch only the plugin's own tables, so they work while the original plugin is installed. If the copy cannot finish, the refresh warning says so and it is tried again every few minutes.
 
 = 1.2.3 =
 * Faster: a widget reads only the reviews it shows. The query that picked each reviewer's newest review read the whole table for every row (about 3 seconds with 4,000 stored reviews, growing with the square of the history); it now takes a few milliseconds. A widget with no review limit reads at most the newest 500 reviews of each of its places (filter rsgp_render_review_cap).

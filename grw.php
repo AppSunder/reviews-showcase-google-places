@@ -2,7 +2,7 @@
 /*
 Plugin Name: Reviews Showcase for Google Places
 Description: Put your Google rating and reviews on your website as a slider, grid, list or badge, using your own Google API key.
-Version: 1.2.3
+Version: 1.3.0
 Requires at least: 6.0
 Requires PHP: 7.2
 Author: AppSunder
@@ -21,7 +21,7 @@ if (!defined('ABSPATH')) {
 
 require(ABSPATH . 'wp-includes/version.php');
 
-define('RSGP_VERSION'              , '1.2.3');
+define('RSGP_VERSION'              , '1.3.0');
 // The database layout the stored data is at. It is not the plugin version: upgrade steps compare against it, so it stays where the upstream left it.
 define('RSGP_SCHEMA_VERSION'       , '7.2');
 define('RSGP_PLUGIN_FILE'          , __FILE__);
