@@ -101,6 +101,14 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
             <input type="text" name="update_db_ver" style="width:94px;height:22px" placeholder="version" />
         </div>
     </div>
+    <div class="grw-field">
+        <div class="grw-field-label">
+            <label>The latest changes to the key, the settings and the stored data</label>
+        </div>
+        <div class="wp-review-field-option">
+            <?php \RSGP\Includes\Activity_Log::render(); ?>
+        </div>
+    </div>
     <div id="debug_info" class="grw-field">
         <div class="grw-field-label">
             <label>Details to send with a support request: settings, widgets and stored reviews. Your API key is left out.</label>

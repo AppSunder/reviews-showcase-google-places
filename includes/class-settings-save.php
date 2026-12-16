@@ -227,6 +227,18 @@ class Settings_Save {
             $notice_code = 'settings_remove_data_' . $remove_data;
         }
 
+        // Last, as erasing everything erases the log too. The key has an entry of its own.
+        $names = array(
+            'active' => 'Switched the plugin on or off', 'save' => 'Saved the settings', 'create_db' => 'Created the tables', 'install' => 'Reinstalled the plugin data',
+            'reset_all' => 'Erased all data', 'debug_mode' => 'Switched debug mode', 'update_db' => 'Ran the database upgrade', 'revupd_cron' => 'Switched the daily refresh',
+            'save_retention' => 'Changed how long old reviews are kept', 'remove_data' => 'Changed what deleting the plugin removes',
+        );
+        foreach ($names as $field => $what) {
+            if (isset($_POST[$field])) {
+                Activity_Log::add($what . (get_option('rsgp_notice_type') === 'error' ? ' (with a problem)' : ''));
+            }
+        }
+
         $this->redirect_to_tab($notice_code);
     }
 

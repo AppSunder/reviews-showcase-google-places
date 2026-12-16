@@ -45,6 +45,7 @@ class Activator {
             'rsgp_rev_notice_hide',
             'rsgp_last_error',
             'rsgp_refresh_health',
+            Activity_Log::OPTION,
             'rsgp_upgrade_tried',
             'rsgp_migration_tried',
             'rsgp_migration_hold',

@@ -172,6 +172,7 @@ class Privacy {
     public function remove($rows) {
         $removed = $this->dao->delete_reviews($rows);
         if ($removed > 0) {
+            Activity_Log::add('Removed ' . $removed . ' stored review' . ($removed === 1 ? '' : 's'));
             Core::clear_feed_cache();
             Core::clear_old_caches();
             Page_Cache::purge();
