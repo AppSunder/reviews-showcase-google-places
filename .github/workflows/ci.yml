@@ -122,6 +122,16 @@ jobs:
           persist-credentials: false
       - run: scripts/ci integration
 
+  multisite:
+    name: Multisite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci multisite
+
   migration:
     name: Migration from ${{ matrix.from }}
     runs-on: ubuntu-24.04
