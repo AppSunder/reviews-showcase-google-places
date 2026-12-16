@@ -609,7 +609,7 @@ test('a large review history is read with a SQL limit, gives the same reviews an
     check(review_count() === $before, 'the seeded reviews were not removed');
 });
 
-test('the plugin's own tables are filled from the old ones with the same ids, and the old ones are left alone', function () {
+test('the own tables of the plugin are filled from the old ones with the same ids, and the old ones are left alone', function () {
     global $wpdb;
     $T = 'RSGP\\Includes\\Table_Migration';
     connect();
