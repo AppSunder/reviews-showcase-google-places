@@ -426,8 +426,8 @@ class Google_Dao {
         // Two reviews can show the same file, and the one that stays still needs it. Only addresses in an uploads folder can be one.
         $folder = '%' . $wpdb->esc_like($this->uploads_tail()) . '%';
         $others = $wpdb->get_results($wpdb->prepare(
-            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks) AND (profile_photo_url LIKE %s OR images LIKE %s)",
-            array_merge($ids, array($folder, $folder))
+            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks) AND CONCAT_WS(';', profile_photo_url, images) LIKE %s",
+            array_merge($ids, array($folder))
         ));
         if ($wpdb->last_error !== '') {
             return 0;
