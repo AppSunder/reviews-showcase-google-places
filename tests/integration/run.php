@@ -473,6 +473,44 @@ test('the settings say when WordPress does not run scheduled tasks, and give the
     remove_filter('site_url', $filter);
 });
 
+test('reviews Google stopped returning go after the owners retention period, and nothing else does', function () {
+    global $wpdb;
+    $reviews  = table(Database::REVIEW_TABLE);
+    $business = table(Database::BUSINESS_TABLE);
+    $dao      = new Google_Dao(new Connect_Helper());
+    $r        = new RSGP\Includes\Retention();
+    delete_option(RSGP\Includes\Retention::OPTION);
+    check(RSGP\Includes\Retention::months() === 0 && $r->expired() === array(), 'retention is on by default');
+    update_option(RSGP\Includes\Retention::OPTION, '2');
+    check(RSGP\Includes\Retention::months() === 0, 'a period under three months was accepted');
+    update_option(RSGP\Includes\Retention::OPTION, '6');
+    connect();
+    check(RSGP\Includes\Retention::ready() && in_array('seen', $wpdb->get_col("SHOW COLUMNS FROM $reviews", 0), true), 'the seen column was not added');
+    $total = review_count();
+    check($total >= 3 && (int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE seen IS NULL") === 0, 'reviews have no seen time');
+    check($r->expired() === array(), 'a review seen just now is due for removal');
+
+    // One review not returned for eight months, but the place was not fetched lately: nothing goes.
+    $old = time() - 8 * 30 * DAY_IN_SECONDS;
+    $id  = (int) $wpdb->get_var("SELECT id FROM $reviews WHERE author_name = 'Jordan Test'");
+    $wpdb->update($reviews, array('seen' => $old), array('id' => $id));
+    $wpdb->query("UPDATE $business SET updated = " . ((time() - 30 * DAY_IN_SECONDS) * 1000));
+    check($r->expired() === array(), 'a review went although the places were not fetched lately');
+
+    // A review Google returns again is seen again.
+    connect();
+    check((int) $wpdb->get_var("SELECT seen FROM $reviews WHERE id = $id") > time() - 300, 'a returned review was not stamped seen again');
+
+    // Not returned for eight months, places fetched lately: it goes, the others stay.
+    $wpdb->update($reviews, array('seen' => $old), array('id' => $id));
+    $due = $r->expired();
+    check(count($due) === 1 && (int) $due[0]->id === $id, 'the due review was not found: ' . count($due));
+    check($r->prune($dao) === 1 && review_count() === $total - 1, 'the due review was not removed alone');
+    check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE id = $id") === 0, 'the removed review is still stored');
+    delete_option(RSGP\Includes\Retention::OPTION);
+    connect();
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

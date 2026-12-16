@@ -27,6 +27,8 @@ class Activator {
             'rsgp_activation_time',
             'rsgp_debug_mode',
             'rsgp_remove_data',
+            'rsgp_retention_months',
+            'rsgp_seen_column',
             'rsgp_feed_ids',
             'rsgp_do_activation',
             'rsgp_demand_assets',

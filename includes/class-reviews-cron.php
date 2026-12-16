@@ -127,6 +127,11 @@ class Reviews_Cron {
 
         Refresh_Health::record_run($ok, $failed, $why);
 
+        // Only after a run in which Google answered for every place it asked about.
+        if ($ok > 0 && $failed === 0) {
+            (new Retention())->prune($this->dao);
+        }
+
         // A run stopped part way, by a denied answer or the time limit, may still have saved something.
         if ($this->dao->shown_fingerprint() !== $shown) {
             // The widgets' own stored copies first, those of a place the run did not finish included, or the page is rebuilt from them.
