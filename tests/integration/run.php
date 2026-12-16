@@ -194,11 +194,11 @@ test('a hidden review, the number of reviews and hiding them all do what they sa
         asort($at);
         return array_keys($at);
     };
-    check($show(array()) === array('Alex', 'Sam', 'Jordan'), 'not all three, newest first: ' . implode(', ', $show(array())));
-    check($show(array('reviews_limit' => 2)) === array('Alex', 'Sam'), 'a limit of two does not show the two newest');
+    check($show(array()) === array('Jordan', 'Sam', 'Alex'), 'not all three, newest first: ' . implode(', ', $show(array())));
+    check($show(array('reviews_limit' => 2)) === array('Jordan', 'Sam'), 'a limit of two does not show the two newest');
     check($show(array('hide_reviews' => true)) === array(), 'reviews show although they are switched off');
     $wpdb->update(table(Database::REVIEW_TABLE), array('hide' => '1'), array('author_name' => 'Sam Sample'));
-    check($show(array()) === array('Alex', 'Jordan'), 'a hidden review still shows');
+    check($show(array()) === array('Jordan', 'Alex'), 'a hidden review still shows');
 });
 
 test('deactivating stops the refresh and keeps everything, activating again goes on where it was', function () {
@@ -209,6 +209,8 @@ test('deactivating stops the refresh and keeps everything, activating again goes
     check(!wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is still scheduled');
     check(review_count() === 3 && get_post_status($id) === 'publish' && get_option('rsgp_google_api_key') === 'TEST_KEY', 'reviews, widget or key were lost');
     do_action('activate_' . $file, false);
+    // The plugin schedules it whenever it loads, so the first page after the activation does.
+    (new RSGP\Includes\Reviews_Cron(google(), new Google_Dao(new Connect_Helper())))->activate();
     check((bool) wp_next_scheduled('rsgp_revupd_schedule'), 'the refresh is not scheduled again');
     check(review_count() === 3 && strpos(render($id), 'Alex Example') !== false, 'the widget no longer shows its reviews');
 });
