@@ -264,7 +264,11 @@ step_compat() {
     local result=()
     look() {
         echo "== $1"
-        if node tests/e2e/smoke.mjs "$PWD/out/e2e-pages.json"; then result+=("PASS $1"); else result+=("FAIL $1"); fi
+        if node tests/e2e/smoke.mjs "$PWD/out/e2e-pages.json"; then result+=("PASS $1"); else
+            result+=("FAIL $1")
+            compose exec -T wordpress sh -c 'tail -n 15 wp-content/debug.log 2>/dev/null || true'
+            compose logs --tail 15 wordpress
+        fi
     }
     for browser in firefox webkit; do BROWSER=$browser look "browser $browser"; done
     for theme in twentytwentyone astra hello-elementor; do
