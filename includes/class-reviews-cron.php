@@ -66,6 +66,19 @@ class Reviews_Cron {
 	}
 
     public function update_schedule() {
+        // Some hosts start WordPress's scheduled tasks twice, and a retry can meet the schedule's own run: one of them is enough.
+        $lock = Table_Migration::take('rsgp_refresh', 'rsgp_refresh_lock', 0);
+        if ($lock === '') {
+            return;
+        }
+        try {
+            $this->run();
+        } finally {
+            Table_Migration::unlock($lock);
+        }
+    }
+
+    private function run() {
 
         // A key Google keeps refusing is left alone for a while, so it does not hammer the API or burn quota.
         if (Refresh_Health::backing_off()) {

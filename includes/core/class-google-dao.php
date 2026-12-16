@@ -270,8 +270,10 @@ class Google_Dao {
     public function get_places() {
         global $wpdb;
 
+        $reviews = " FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " r WHERE r.google_place_id = p.id";
         return $wpdb->get_results(
-            "SELECT p.*, (SELECT COUNT(DISTINCT COALESCE(r.author_url, r.review_id)) FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " r WHERE r.google_place_id = p.id) AS db_review_count" .
+            "SELECT p.*, (SELECT COUNT(DISTINCT COALESCE(r.author_url, r.review_id))" . $reviews . ") AS db_review_count," .
+            " (SELECT COUNT(*)" . $reviews . " AND r.profile_photo_url LIKE 'https://%.googleusercontent.com/%') AS remote_photos" .
             " FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " p ORDER BY p.name ASC"
         );
     }

@@ -1006,6 +1006,59 @@ test('an upgrade that fails is not recorded as done, and the next one finishes i
     check(get_option($hold) === false, 'activating did not end the hold');
 });
 
+test('two refreshes never run at once, with or without a database lock', function () {
+    connect();
+    widget();
+    $table = 'RSGP\\Includes\\Table_Migration';
+    // Another connection holds it: the same connection could take its own lock twice.
+    $other = new wpdb(DB_USER, DB_PASSWORD, DB_NAME, DB_HOST);
+    $name = $GLOBALS['wpdb']->prefix . 'rsgp_refresh';
+    check($other->get_var("SELECT GET_LOCK('$name', 1)") === '1', 'the test could not take the lock');
+    $GLOBALS['rsgp_fake_calls'] = array();
+    do_action('rsgp_revupd_schedule');
+    check(!$GLOBALS['rsgp_fake_calls'], 'refreshed while another refresh was running');
+    $other->query("SELECT RELEASE_LOCK('$name')");
+
+    add_filter('rsgp_tables_database_lock', '__return_false');
+    $lock = $table::take('rsgp_refresh', 'rsgp_refresh_lock', 0);
+    do_action('rsgp_revupd_schedule');
+    check($lock !== '' && !$GLOBALS['rsgp_fake_calls'], 'refreshed while another refresh was running, without database locks');
+    $table::unlock($lock);
+    do_action('rsgp_revupd_schedule');
+    check(count($GLOBALS['rsgp_fake_calls']) > 0, 'the lock was not given back');
+    remove_filter('rsgp_tables_database_lock', '__return_false');
+    check((int) $GLOBALS['wpdb']->get_var("SELECT COUNT(*) FROM {$GLOBALS['wpdb']->options} WHERE option_name = 'rsgp_refresh_lock'") === 0, 'the lock row was left behind');
+});
+
+test('changes to the key are logged with who made them, never with the key', function () {
+    $log = 'RSGP\\Includes\\Activity_Log';
+    delete_option($log::OPTION);
+    wp_set_current_user(1);
+    RSGP\Includes\Google_Key::save('SECRET_KEY_9000');
+    RSGP\Includes\Google_Key::save('SECRET_KEY_9000');
+    wp_set_current_user(0);
+    $all = $log::all();
+    check(count($all) === 1 && $all[0]['user'] === 'admin' && strpos($all[0]['what'], 'key') !== false, 'the log holds ' . wp_json_encode($all));
+    check(strpos(wp_json_encode($all), 'SECRET') === false, 'the key is in the log');
+    for ($i = 0; $i < 60; $i++) $log::add('Entry <b>' . $i . '</b>');
+    check(count($log::all()) === $log::KEEP && $log::all()[0]['what'] === 'Entry <b>59</b>', 'the log does not keep the newest entries only');
+    ob_start();
+    $log::render();
+    $html = ob_get_clean();
+    check(strpos($html, 'Entry &lt;b&gt;59') !== false, 'the log prints an entry as markup');
+});
+
+test('the Places page knows which reviewer photos still load from Google', function () {
+    global $wpdb;
+    connect();
+    $review = table(Database::REVIEW_TABLE);
+    $wpdb->query("UPDATE $review SET profile_photo_url = 'https://example.org/wp-content/uploads/a.jpg'");
+    $dao = new Google_Dao(new Connect_Helper());
+    check((int) $dao->get_places()[0]->remote_photos === 0, 'photos on this site count as Google\'s');
+    $wpdb->query("UPDATE $review SET profile_photo_url = 'https://lh3.googleusercontent.com/a/x=s128' LIMIT 2");
+    check((int) $dao->get_places()[0]->remote_photos === 2, 'photos on Google\'s servers are not counted');
+});
+
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {
     connect();
     widget();

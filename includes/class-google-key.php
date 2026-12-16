@@ -27,6 +27,7 @@ class Google_Key {
         update_option(self::KEY, $key);
         update_option(self::SAVED, (string) time(), false);
         update_option(self::SITE, self::host(), false);
+        Activity_Log::add('Saved a new Google API key');
     }
 
     public static function remove() {
@@ -34,6 +35,7 @@ class Google_Key {
         delete_option(self::SAVED);
         delete_option(self::SITE);
         delete_option('rsgp_google_api_error');
+        Activity_Log::add('Removed the Google API key');
         Refresh_Health::reset();
     }
 

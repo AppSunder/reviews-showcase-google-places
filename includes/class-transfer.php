@@ -271,6 +271,7 @@ class Transfer {
         }
         Core::clear_feed_cache();
         Page_Cache::purge();
+        Activity_Log::add('Imported reviews from a file');
         $this->back('success', self::summary($done));
     }
 

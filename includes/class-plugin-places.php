@@ -145,7 +145,8 @@ class Plugin_Places {
                         </td>
                         <td class="grw-col-reviews" data-colname="Reviews">
                             <span class="grw-place-count"><?php echo esc_html(number_format_i18n((int) $place->review_count)); ?></span> on Google<br>
-                            <span class="description"><?php echo esc_html(number_format_i18n((int) $place->db_review_count)); ?> in the plugin</span>
+                            <span class="description"><?php echo esc_html(number_format_i18n((int) $place->db_review_count)); ?> in the plugin</span><?php if ((int) $place->remote_photos > 0) { ?><br>
+                            <span class="description grw-place-remote" title="These reviewer photos load from Google's servers, not from this site. Switch on saving photos in the place settings, then update the reviews."><?php echo esc_html(number_format_i18n((int) $place->remote_photos)); ?> photos from Google</span><?php } ?>
                         </td>
                         <td class="grw-col-updated grw-place-updated" data-colname="Last updated" title="<?php echo $updated ? esc_attr(wp_date(get_option('date_format') . ' ' . get_option('time_format'), $updated)) : ''; ?>">
                             <?php echo $updated ? esc_html(human_time_diff($updated) . ' ago') : '&mdash;'; ?>
@@ -226,7 +227,11 @@ class Plugin_Places {
         check_admin_referer('grw_wpnonce', 'grw_nonce');
 
         $id = isset($_POST['id']) ? (int) $_POST['id'] : 0;
-        $deleted = $id > 0 && $this->dao->get_place_by_id($id) && $this->dao->delete_place($id);
+        $place = $id > 0 ? $this->dao->get_place_by_id($id) : null;
+        $deleted = $place && $this->dao->delete_place($id);
+        if ($place) {
+            Activity_Log::add(($deleted ? 'Deleted the place ' : 'Tried to delete the place ') . $place->name);
+        }
         // A delete that stopped halfway may already have removed reviews, so the caches go either way.
         Core::clear_feed_cache();
         Page_Cache::purge();

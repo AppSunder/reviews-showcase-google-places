@@ -422,6 +422,14 @@ test('Migration: what could not be moved is tried again, and nothing is called d
     unset($GLOBALS['wpdb']);
 });
 
+test('ApexCharts is the published file, unchanged', function () {
+    foreach (array('src', 'dist') as $dir) {
+        $sum = hash_file('sha256', RSGP_PLUGIN_PATH . 'assets/' . $dir . '/js/admin-apexcharts.js');
+        check($sum === '9a290ec684efee0d23cd52997fd17f76552404f2cf7e38b8e4a977ce9c33f9dc', "assets/$dir/js/admin-apexcharts.js is not apexcharts 3.36.0 from npm");
+        check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'ORIGIN.md'), $sum) !== false, 'ORIGIN.md names another checksum');
+    }
+});
+
 test('Names: the new prefix is used, and the old tags and block stay registered', function () {
     $shortcode = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-feed-shortcode.php');
     check(strpos($shortcode, "const TAG        = 'rsgp_reviews'") !== false, 'the new shortcode tag is missing');

@@ -80,12 +80,17 @@ class Table_Migration {
     // release another's. Some clustered databases refuse GET_LOCK; there a row in the options table does the job. Returns what unlock()
     // needs, or an empty string if another request holds the lock.
     private static function lock() {
+        return self::take('rsgp_tables', self::LOCK, self::WAIT_SECONDS);
+    }
+
+    // The same for other work that must not run twice at once: $db names the database lock, $row the options row.
+    public static function take($db, $row, $wait) {
         global $wpdb;
-        $name = substr($wpdb->prefix . 'rsgp_tables', 0, 64);
+        $name = substr($wpdb->prefix . $db, 0, 64);
         $got  = null;
         if (apply_filters('rsgp_tables_database_lock', true)) {
             $quiet = $wpdb->suppress_errors(true);
-            $got   = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, self::WAIT_SECONDS));
+            $got   = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, %d)', $name, $wait));
             $wpdb->suppress_errors($quiet);
         }
         if ($got !== null) {
@@ -94,19 +99,20 @@ class Table_Migration {
         // Microseconds, always 16 digits, so they compare as text and tell one holder from another.
         $now   = sprintf('%.0f', microtime(true) * 1000000);
         $stale = sprintf('%.0f', (microtime(true) - self::LOCK_SECONDS) * 1000000);
-        $mine  = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK, $now));
+        $mine  = $wpdb->query($wpdb->prepare("INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", $row, $now));
         if (!$mine) {
-            $mine = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %s", $now, self::LOCK, $stale));
+            $mine = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value < %s", $now, $row, $stale));
         }
-        return $mine ? 'row:' . $now : '';
+        return $mine ? 'row:' . $row . ':' . $now : '';
     }
 
-    private static function unlock($lock) {
+    public static function unlock($lock) {
         global $wpdb;
         if (strpos($lock, 'db:') === 0) {
             $wpdb->query($wpdb->prepare('SELECT RELEASE_LOCK(%s)', substr($lock, 3)));
         } elseif (strpos($lock, 'row:') === 0) {
-            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", self::LOCK, substr($lock, 4)));
+            list(, $row, $at) = explode(':', $lock);
+            $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name = %s AND option_value = %s", $row, $at));
         }
     }
 
