@@ -510,6 +510,13 @@ class Google_Dao {
 
         if (!empty($update_params)) {
             $wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, $update_params, array('id' => $db_review_id));
+            // An upgraded install can have a row per language under one review_id: all of them are still returned.
+            if (isset($update_params['seen']) && !empty($review_id)) {
+                $wpdb->query($wpdb->prepare(
+                    "UPDATE " . $wpdb->prefix . Database::REVIEW_TABLE . " SET seen = %d WHERE review_id = %s AND provider <=> %s",
+                    $update_params['seen'], $review_id, isset($review->provider) ? $review->provider : null
+                ));
+            }
         }
 
         $this->upsert_review_text($pid, $review, $review_lang, $text);
