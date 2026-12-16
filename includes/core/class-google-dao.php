@@ -3,6 +3,8 @@
 
 namespace RSGP\Includes\Core;
 
+use RSGP\Includes\Table_Migration;
+
 class Google_Dao {
 
     private $helper;
@@ -273,7 +275,7 @@ class Google_Dao {
         $reviews = " FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " r WHERE r.google_place_id = p.id";
         return $wpdb->get_results(
             "SELECT p.*, (SELECT COUNT(DISTINCT COALESCE(r.author_url, r.review_id))" . $reviews . ") AS db_review_count," .
-            " (SELECT COUNT(*)" . $reviews . " AND r.profile_photo_url LIKE 'https://%.googleusercontent.com/%') AS remote_photos" .
+            " (SELECT COUNT(*)" . $reviews . " AND r.profile_photo_url LIKE '%.googleusercontent.com/%') AS remote_photos" .
             " FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " p ORDER BY p.name ASC"
         );
     }
@@ -390,6 +392,19 @@ class Google_Dao {
     // Reviews by their rows (id, review_id, profile_photo_url, images): the files, then the texts, then the rows. Returns how many rows
     // went; a failed step leaves the rows in place so the same call can be made again.
     public function delete_reviews($rows) {
+        // One removal at a time: two reviews sharing a photo, removed at once, would each leave the file to the other.
+        $lock = Table_Migration::take('rsgp_delete', 'rsgp_delete_lock', 10);
+        if ($lock === '') {
+            return 0;
+        }
+        try {
+            return $this->delete_rows($rows);
+        } finally {
+            Table_Migration::unlock($lock);
+        }
+    }
+
+    private function delete_rows($rows) {
         global $wpdb;
 
         $rows = array_values((array) $rows);
