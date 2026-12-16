@@ -30,6 +30,8 @@ for (const { layout, path } of pages) {
         const reviews = page.waitForResponse((r) => r.url().includes('action=grw_reviews'), { timeout: 8000 }).then((r) => r.text());
         const [text] = await Promise.all([reviews, page.locator('.rpi-badge-body').first().dispatchEvent('click', {}, { timeout: 5000 })]).catch((e) => [e.message.split('\n')[0]]);
         if (!text.includes('zzx')) failures.push('badge: the reviews did not open: ' + text.slice(0, 150));
+        // The answer alone is not the markup: the page has to have built the popup from it.
+        await page.locator('.grw-popup', { hasText: 'zzx' }).first().waitFor({ state: 'attached', timeout: 5000 }).catch(() => failures.push('badge: the popup does not show the reviews'));
     }
     await page.waitForTimeout(1000);
     await holes();
