@@ -3,6 +3,7 @@
 // Run with: scripts/ci integration
 
 use RSGP\Includes\Core\Connect_Helper;
+use RSGP\Includes\Core\Core;
 use RSGP\Includes\Core\Database;
 use RSGP\Includes\Core\Google_Api_New;
 use RSGP\Includes\Core\Google_Api_Old;
@@ -537,6 +538,59 @@ test('the Google key is shown masked, dated, and warned about when old or from a
     check(get_option('rsgp_google_api_key') === '' && !get_option($K::SAVED), 'the key was not removed');
     update_option('rsgp_google_api_key', $keep);
     delete_option($K::SAVED); delete_option($K::SITE);
+});
+
+test('a large review history is read with a SQL limit, gives the same reviews and is faster', function () {
+    global $wpdb;
+    $reviews  = table(Database::REVIEW_TABLE);
+    $business = table(Database::BUSINESS_TABLE);
+    connect();
+    $place = (int) $wpdb->get_var("SELECT id FROM $business WHERE place_id = '" . PID . "'");
+    $before = review_count();
+    // 4000 more reviews by 4000 different authors, with a spread of times, some hidden.
+    $rows = array();
+    for ($i = 1; $i <= 4000; $i++) {
+        $rows[] = $wpdb->prepare('(%d, %s, %d, %s, %d, %s, %s, %s, %s)', $place, 'perf9000_' . $i, 1 + $i % 5, 'Review number ' . $i . ' with some words in it', 1700000000 + $i * 997 % 86400000, 'https://www.google.com/maps/contrib/perf9000' . $i, 'Perf Reviewer ' . $i, 'en', $i % 37 === 0 ? 'x' : '');
+        if ($i % 500 === 0) {
+            $wpdb->query("INSERT INTO $reviews (google_place_id, review_id, rating, text, time, author_url, author_name, language, hide) VALUES " . implode(',', $rows));
+            $rows = array();
+        }
+    }
+    $core = new Core();
+    $feed = function ($opts) { return (object) array('connections' => array((object) array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google')), 'options' => (object) $opts); };
+    $ids  = function ($d) { return array_map(function ($r) { return (int) $r->id; }, $d['reviews']); };
+    $run  = function ($opts, $limit_on) use ($core, $feed, $ids) {
+        $f = function () use ($limit_on) { return $limit_on; };
+        add_filter('rsgp_render_sql_limit', $f);
+        $t = microtime(true);
+        $d = $core->get_data($feed($opts));
+        $ms = (microtime(true) - $t) * 1000;
+        remove_filter('rsgp_render_sql_limit', $f);
+        return array($ids($d), $ms);
+    };
+
+    foreach (array(10, 50) as $n) {
+        list($with, $t_with)       = $run(array('reviews_limit' => $n), true);
+        list($without, $t_without) = $run(array('reviews_limit' => $n), false);
+        check(count($with) === $n && $with === $without, "a limit of $n gave other reviews with the SQL limit");
+        echo sprintf("NOTE %d stored reviews, limit %d: %.0f ms with the SQL limit, %.0f ms without\n", $before + 4000, $n, $t_with, $t_without);
+    }
+    list($with, $t_with)       = $run(array(), true);
+    list($without, $t_without) = $run(array(), false);
+    check(count($with) === Core::RENDER_CAP && $with === array_slice($without, 0, Core::RENDER_CAP), 'no limit did not give the newest ' . Core::RENDER_CAP);
+    check(count($without) > Core::RENDER_CAP, 'the reference run did not read the whole history');
+    echo sprintf("NOTE no limit: %d reviews in %.0f ms with the cap, %d in %.0f ms without\n", count($with), $t_with, count($without), $t_without);
+    check($t_with < 3000, 'a widget with no limit took ' . round($t_with) . ' ms on a large history');
+
+    // A minimum text length is applied in PHP afterwards, so it must see every row.
+    list($a, ) = $run(array('min_letter' => 20), true);
+    list($b, ) = $run(array('min_letter' => 20), false);
+    check($a === $b && count($a) > Core::RENDER_CAP, 'a minimum text length was cut short by the SQL limit');
+    // The admin list is never limited.
+    check(count($core->get_data($feed(array()), true)['reviews']) === count($without), 'the admin list was limited');
+
+    $wpdb->query("DELETE FROM $reviews WHERE review_id LIKE 'perf9000\\_%'");
+    check(review_count() === $before, 'the seeded reviews were not removed');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

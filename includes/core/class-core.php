@@ -253,7 +253,7 @@ class Core {
 
             $lang = empty($biz->lang) ? substr(get_locale(), 0, 2) : $biz->lang;
             $all_langs = isset($options->all_langs) ? (int)(bool)$options->all_langs : (empty($biz->lang) ? 1 : 0);
-            $reviews = $this->fetch_reviews([$place->id], $options, $lang, $all_langs, 0, $is_admin);
+            $reviews = $this->fetch_reviews([$place->id], $options, $lang, $all_langs, $this->sql_limit($options, $lang, $is_admin), $is_admin);
 
             // Setup photo
             $place_photo = Place_Settings::photo($place, $biz);
@@ -348,6 +348,23 @@ class Core {
         $stars = (int) $options->min_rating;
         return $stars >= 2 && $stars <= 5 ? $stars : 0;
     }
+
+    // The most review rows one place's query needs to return, 0 for all of them. A widget that shows at most N reviews needs the newest N of
+    // each place and no more, and the rest are never read from the database. A row is repeated once per stored language of its text, so the
+    // limit leaves room for that; the merged result is trimmed to N afterwards as before. A widget with no limit still stops at a cap, so a
+    // very large history cannot make one page request read every row. Not used where the PHP filters that follow could drop rows (a minimum
+    // text length), in the admin list, or when the rsgp_render_sql_limit filter turns it off.
+    public function sql_limit($options, $lang, $is_admin) {
+        if ($is_admin || !apply_filters('rsgp_render_sql_limit', true) || !empty($options->min_letter)) {
+            return 0;
+        }
+        $copies = max(1, count($this->get_lang_aliases($lang)));
+        $wanted = isset($options->reviews_limit) ? (int) $options->reviews_limit : 0;
+        $cap    = max(1, (int) apply_filters('rsgp_render_review_cap', self::RENDER_CAP));
+        return ($wanted > 0 ? $wanted : $cap) * $copies;
+    }
+
+    const RENDER_CAP = 500;
 
     private function fetch_reviews($place_ids, $options, $lang, $all_langs, $limit, $is_admin) {
         global $wpdb;
