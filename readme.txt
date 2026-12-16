@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -137,6 +137,11 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.2.3 =
+* Faster: a widget reads only the reviews it shows. The query that picked each reviewer's newest review read the whole table for every row (about 3 seconds with 4,000 stored reviews, growing with the square of the history); it now takes a few milliseconds. A widget with no review limit shows at most its newest 500 reviews (filter rsgp_render_review_cap).
+* New: Settings, Advance can remove reviews Google has stopped returning after a period you choose (3 months or more, off by default). A review Google still returns is never removed, and a removed review is deleted for good, with its photo and text.
+* Changed: the Google key is no longer printed back on the settings screens; it is shown masked with the date it was saved. An empty box keeps the saved key and there is a Remove key button. A key over a year old, or saved on a different site (a copy of this one), gets a warning. The setup guide now puts the API restriction first and adds a daily quota cap.
 
 = 1.2.2 =
 * New: the administrator is emailed once when a scheduled refresh fails (and again only for a different problem; if WordPress's task runner is off and nothing else calls it, no refresh runs and no email is sent, but the admin warning and Site Health show it once the refresh is more than six hours overdue), the warning shows on every admin screen with a Dismiss link, and Tools, Site Health has a "Google reviews refresh" test.
