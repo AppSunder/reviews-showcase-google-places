@@ -32,26 +32,27 @@ class Transfer {
 
     // ---------------------------------------------------------------- Out
 
+    // Throws when anything could not be read: a copy with a part missing would look like a good one.
     public function export() {
-        global $wpdb;
-
-        $p = $wpdb->prefix;
-        $reviews = $stats = $texts = array();
-        foreach ((array) $wpdb->get_results('SELECT review_id, lang, text FROM ' . $p . Database::TEXT_TABLE . ' ORDER BY id') as $t) {
-            $texts[$t->review_id][$t->lang] = (string) $t->text;
+        if (!Table_Migration::done()) {
+            throw new \RuntimeException('the reviews are still being moved to the plugin\'s own tables, try again in a few minutes');
         }
-        foreach ((array) $wpdb->get_results('SELECT * FROM ' . $p . Database::REVIEW_TABLE . ' ORDER BY id', ARRAY_A) as $r) {
+        $reviews = $stats = $texts = array();
+        foreach ($this->read('review_id, lang, text', Database::TEXT_TABLE) as $t) {
+            $texts[$t['review_id']][$t['lang']] = (string) $t['text'];
+        }
+        foreach ($this->read('*', Database::REVIEW_TABLE) as $r) {
             $row = $this->pick($r, self::REVIEW_COLUMNS);
             $row['profile_photo_url'] = $this->without_key($row['profile_photo_url']);
             $row['images'] = $this->images((string) $row['images']);
             $row['texts']  = (object) (isset($texts[$r['review_id']]) ? $texts[$r['review_id']] : array());
             $reviews[$r['google_place_id']][] = $row;
         }
-        foreach ((array) $wpdb->get_results('SELECT * FROM ' . $p . Database::STATS_TABLE . ' ORDER BY id', ARRAY_A) as $s) {
+        foreach ($this->read('*', Database::STATS_TABLE) as $s) {
             $stats[$s['google_place_id']][] = $this->pick($s, array('time', 'rating', 'review_count'));
         }
         $places = array();
-        foreach ((array) $wpdb->get_results('SELECT * FROM ' . $p . Database::BUSINESS_TABLE . ' ORDER BY id', ARRAY_A) as $b) {
+        foreach ($this->read('*', Database::BUSINESS_TABLE) as $b) {
             $place = $this->pick($b, self::PLACE_COLUMNS);
             $place['photo'] = $this->without_key($place['photo']);
             $place['reviews'] = isset($reviews[$b['id']]) ? $reviews[$b['id']] : array();
@@ -68,10 +69,24 @@ class Transfer {
         );
     }
 
+    private function read($columns, $table) {
+        global $wpdb;
+        $rows = $wpdb->get_results('SELECT ' . $columns . ' FROM ' . $wpdb->prefix . $table . ' ORDER BY id', ARRAY_A);
+        if ($wpdb->last_error !== '' || !is_array($rows)) {
+            throw new \RuntimeException(esc_html('the table ' . $table . ' could not be read: ' . $wpdb->last_error));
+        }
+        return $rows;
+    }
+
     public function download() {
         $this->allow('rsgp_export_reviews');
 
-        $json = wp_json_encode($this->export(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+        try {
+            $data = $this->export();
+        } catch (\Throwable $e) {
+            $this->back('error', 'The reviews could not be exported: ' . $e->getMessage() . '.');
+        }
+        $json = wp_json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         if (!$json) {
             $this->back('error', 'The reviews could not be exported: ' . json_last_error_msg() . '.');
         }
@@ -86,7 +101,7 @@ class Transfer {
 
     // ---------------------------------------------------------------- In
 
-    // Adds what the site does not have. Returns the counts, or a WP_Error with nothing changed.
+    // Adds what the site does not have. Returns the counts, or a WP_Error.
     public function import($data) {
         global $wpdb;
 
@@ -100,7 +115,7 @@ class Transfer {
             return new \WP_Error('rsgp_tables', 'The reviews are still being moved to the plugin\'s own tables. Try again in a few minutes.');
         }
 
-        // All or nothing.
+        // All or nothing, where the tables support it; where they do not, importing the file again adds only the rest.
         $wpdb->query('START TRANSACTION');
         try {
             $count = array('places' => 0, 'added' => 0, 'kept' => 0, 'skipped' => 0);
@@ -112,7 +127,7 @@ class Transfer {
             }
         } catch (\Throwable $e) {
             $wpdb->query('ROLLBACK');
-            return new \WP_Error('rsgp_database', 'Nothing was imported, the database refused a row: ' . $e->getMessage());
+            return new \WP_Error('rsgp_database', 'The import stopped, the database refused a row: ' . $e->getMessage() . '. Importing the file again is safe, nothing is added twice.');
         }
         return $count;
     }

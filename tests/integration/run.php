@@ -758,6 +758,26 @@ test('exported reviews come back on an empty site, and importing twice changes n
     check(review_count() === $total, 'a refresh after the import added reviews twice');
 });
 
+test('an export that cannot read everything stops', function () {
+    global $wpdb;
+    $t = new RSGP\Includes\Transfer();
+    connect();
+    $stopped = function () use ($t) { try { $t->export(); } catch (RuntimeException $e) { return true; } return false; };
+    check(!$stopped(), 'a good export stopped');
+    foreach (array(Database::BUSINESS_TABLE, Database::REVIEW_TABLE, Database::TEXT_TABLE, Database::STATS_TABLE) as $name) {
+        $fail = function ($sql) use ($name) { return strpos($sql, 'FROM ' . table($name) . ' ORDER') !== false ? 'SELECT * FROM no_such_table_9000' : $sql; };
+        add_filter('query', $fail);
+        $quiet = $wpdb->suppress_errors(true);
+        check($stopped(), "a failed read of $name gave a file");
+        $wpdb->suppress_errors($quiet);
+        remove_filter('query', $fail);
+    }
+    $flag = RSGP\Includes\Table_Migration::DONE;
+    delete_option($flag);
+    check($stopped(), 'a file was made before the tables were copied');
+    update_option($flag, '1');
+});
+
 test('a wrong or broken reviews file changes nothing it should not', function () {
     global $wpdb;
     $t = new RSGP\Includes\Transfer();
