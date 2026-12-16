@@ -842,6 +842,10 @@ test('a place or review the database refuses is reported, and the place is not m
     check($res['status'] === 'failed', 'reviews that were not saved count as saved');
     check(!$wpdb->get_var("SELECT updated FROM $place"), 'the place was marked as refreshed without its reviews');
 
+    $wpdb->query('TRUNCATE TABLE ' . table(Database::STATS_TABLE));
+    $res = with_broken_queries(function ($sql) { return strpos($sql, 'INSERT INTO `' . table(Database::STATS_TABLE)) === 0; }, 'connect');
+    check($res['status'] === 'failed', 'rating history that was not saved counts as saved');
+
     $res = connect();
     check($res['status'] === 'success' && review_count() === 3 && $wpdb->get_var("SELECT updated FROM $place") > 0, 'the next try did not put it right');
     check(Refresh_Health::explain('The reviews could not be saved: The table is full.')[0] === 'database', 'the reason is not put in plain words');
@@ -962,8 +966,24 @@ test('an upgrade that fails is not recorded as done, and the next one finishes i
     check($activator->activate(false) === true && get_option('rsgp_version') === RSGP_SCHEMA_VERSION, 'the second try did not finish: ' . get_option('rsgp_last_error'));
     check($wpdb->get_var($wpdb->prepare("SELECT text FROM $text WHERE review_id = %s AND lang = %s", $row->review_id, $row->lang)) === 'The newer words', 'the upgrade put an old text over a newer one');
 
-    $ok = with_broken_queries(function ($sql) { return strpos($sql, 'DROP TABLE') === 0; }, function () { return (new Database())->drop(); });
+    // Nothing says the old tables were dealt with when the new ones could not even be removed.
+    $done = RSGP\Includes\Table_Migration::DONE;
+    $was = get_option($done);
+    delete_option($done);
+    $ok = with_broken_queries(function ($sql) { return strpos($sql, 'DROP TABLE') === 0; }, function () use ($activator) { return $activator->drop_db(false); });
     check($ok === false && review_count() === 3, 'tables that could not be removed count as removed');
+    check(get_option($done) === false, 'a failed removal marked the copy of the old tables as done');
+    update_option($done, $was);
+
+    // The hold of a deactivation survives an upgrade that a page still loading notices, and ends when somebody activates the plugin.
+    $hold = RSGP\Includes\Migration::HOLD;
+    update_option($hold, time());
+    update_option('rsgp_version', '6.9.6');
+    delete_option('rsgp_upgrade_tried');
+    $activator->check_version();
+    check(get_option('rsgp_version') === RSGP_SCHEMA_VERSION && get_option($hold) !== false, 'an automatic upgrade ended the hold');
+    $activator->activate(false);
+    check(get_option($hold) === false, 'activating did not end the hold');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

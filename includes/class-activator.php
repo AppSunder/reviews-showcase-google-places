@@ -85,19 +85,19 @@ class Activator {
     // WordPress runs the activation hook before it records a network activation, so the hook says so itself.
     public function activate($network_wide = null) {
         if ($network_wide === null ? $this->is_multisite_flag() : (is_multisite() && $network_wide)) {
-            return $this->activate_multisite();
+            return $this->activate_multisite($network_wide !== null);
         }
-        return $this->activate_single_site();
+        return $this->activate_single_site($network_wide !== null);
     }
 
-    private function activate_multisite() {
+    private function activate_multisite($by_hand) {
         $site_ids = $this->site_ids();
         $ok = true;
 
         foreach($site_ids as $site_id) {
             try {
                 switch_to_blog($site_id);
-                $ok = $this->activate_single_site() && $ok;
+                $ok = $this->activate_single_site($by_hand) && $ok;
             } finally {
                 restore_current_blog();
             }
@@ -106,8 +106,11 @@ class Activator {
     }
 
     // The version is recorded only once the tables are right, so whatever failed is tried again.
-    private function activate_single_site() {
-        Migration::release();
+    private function activate_single_site($by_hand) {
+        // Only when someone activates the plugin: an upgrade noticed by a page still loading must not undo a deactivation.
+        if ($by_hand) {
+            Migration::release();
+        }
 
         // An update that is activated rather than loaded must carry the old settings over before the defaults below are written.
         Migration::maybe_run();

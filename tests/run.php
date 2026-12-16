@@ -351,8 +351,9 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
             }
             return $rows;
         }
-        public function query($q) { $this->moved = $q['args']; return 1; }
+        public function query($q) { $this->moved = array_slice($q['args'], 0, 2); return 1; }
         public function get_col($q) { return array('1'); }
+        public function get_var($q) { return null; }
     };
     $GLOBALS['grw_cleared'] = array();
     $GLOBALS['grw_autoload_seen'] = array();
@@ -386,8 +387,10 @@ test('Migration: what could not be moved is tried again, and nothing is called d
         public function esc_like($s) { return addcslashes($s, '_%\\'); }
         public function prepare($sql, ...$args) { return array('sql' => $sql, 'args' => $args); }
         public function get_results($q) { return array((object) array('option_name' => 'grw_google_api_key', 'autoload' => 'auto-off'), (object) array('option_name' => 'grw_feed_ids', 'autoload' => 'yes')); }
+        public $held = null;
         public function query($q) { return $this->answer; }
         public function get_col($q) { return array('7', '9'); }
+        public function get_var($q) { return $this->held; }
     };
     $M = 'RSGP\\Includes\\Migration';
     $M::maybe_run();
@@ -409,6 +412,12 @@ test('Migration: what could not be moved is tried again, and nothing is called d
     $GLOBALS['grw_options'][$M::HOLD] = time();
     $M::maybe_run();
     check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'took the widgets back during deactivation');
+
+    // Set by another request after this one had started.
+    unset($GLOBALS['grw_options'][$M::HOLD]);
+    $GLOBALS['wpdb']->held = (string) time();
+    $M::maybe_run();
+    check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'called done although the plugin was deactivated meanwhile');
     unset($GLOBALS['wpdb']);
 });
 

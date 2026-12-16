@@ -93,14 +93,21 @@ class Migration {
         $moved = self::move_widgets(self::OLD_POST_TYPE, self::NEW_POST_TYPE);
         if ($moved === false) {
             $failed[] = 'the widgets';
-        } elseif ($moved > 0) {
+        } else {
             $report['widgets'] = $moved;
-            // The list was copied while the original was still running, perhaps before its last widget was made.
+            // The list was copied while the original was still running, perhaps before its last widget was made. Also when nothing was
+            // moved now: an earlier try may have moved them and failed here.
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, before its post type is registered
             $published = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish'", self::NEW_POST_TYPE));
             $ids = array_unique(array_filter(array_map('intval', array_merge(explode(',', (string) get_option('rsgp_feed_ids', '')), $published))));
             sort($ids);
-            update_option('rsgp_feed_ids', implode(',', $ids));
+            $ids = implode(',', $ids);
+            if ($ids !== '' && $ids !== (string) get_option('rsgp_feed_ids', '')) {
+                update_option('rsgp_feed_ids', $ids);
+                if ((string) get_option('rsgp_feed_ids', '') !== $ids) {
+                    $failed[] = 'the list of widgets';
+                }
+            }
         }
 
         // The refresh schedule under its old name would never run again; the new one is scheduled by Reviews_Cron once the options are in place.
@@ -110,6 +117,11 @@ class Migration {
             if (!$report['cron']) {
                 $failed[] = 'the old refresh schedule';
             }
+        }
+
+        // Deactivated while this was running: the widgets are the original's again.
+        if (self::held()) {
+            return $report;
         }
 
         // Not done: what did work is skipped next time, the rest is tried again.
@@ -172,14 +184,31 @@ class Migration {
         return false;
     }
 
-    // How many were moved, or false when the database refused.
+    // Asked of the database itself: another request may have set it since this one read its options.
+    private static function held() {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the point is to bypass the cache
+        $at = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::HOLD));
+        return time() - (int) $at < self::HOLD_SECONDS;
+    }
+
+    // How many were moved, or false when the database refused. Moving to this plugin checks the hold in the same statement, so it cannot
+    // slip in behind a deactivation, which sets the hold before it moves them the other way.
     private static function move_widgets($from, $to) {
         global $wpdb;
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, to clear their caches after the move
         $ids = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", $from));
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts
-        $moved = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", $to, $from));
+        if ($to === self::NEW_POST_TYPE) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts
+            $moved = $wpdb->query($wpdb->prepare(
+                "UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s AND NOT EXISTS (SELECT 1 FROM {$wpdb->options} WHERE option_name = %s AND option_value + 0 > %d)",
+                $to, $from, self::HOLD, time() - self::HOLD_SECONDS
+            ));
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts
+            $moved = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", $to, $from));
+        }
         if ($moved === false) {
             return false;
         }

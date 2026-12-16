@@ -514,12 +514,12 @@ class Google_Dao {
     public function insert_stats($rating, $review_count, $db_place_id) {
         global $wpdb;
 
-        $wpdb->insert($wpdb->prefix . Database::STATS_TABLE, array(
+        $this->wrote($wpdb->insert($wpdb->prefix . Database::STATS_TABLE, array(
             'google_place_id' => $db_place_id,
             'time'            => time(),
             'rating'          => $rating,
             'review_count'    => $review_count
-        ));
+        )));
         $this->log_last_error($wpdb);
     }
 
