@@ -199,8 +199,8 @@ final class Plugin {
         $activator->activate(is_multisite() && $network_wide);
     }
 
-    public function deactivate() {
-        $this->deactivator->deactivate();
+    public function deactivate($network_wide = false) {
+        $this->deactivator->deactivate($network_wide);
     }
 }
 

@@ -339,7 +339,7 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
     );
     $autoload = array('grw_save_log' => 'no');
     $GLOBALS['wpdb'] = new class($autoload) {
-        public $options = 'wp_options', $posts = 'wp_posts', $moved = array();
+        public $options = 'wp_options', $posts = 'wp_posts', $moved = array(), $last_error = '';
         private $autoload;
         public function __construct($a) { $this->autoload = $a; }
         public function esc_like($s) { return addcslashes($s, '_%\\'); }
@@ -351,8 +351,9 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
             }
             return $rows;
         }
-        public function query($q) { $this->moved = $q['args']; return 1; }
+        public function query($q) { $this->moved = array_slice($q['args'], 0, 2); return 1; }
         public function get_col($q) { return array('1'); }
+        public function get_var($q) { return null; }
     };
     $GLOBALS['grw_cleared'] = array();
     $GLOBALS['grw_autoload_seen'] = array();
@@ -360,7 +361,7 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
     $report = RSGP\Includes\Migration::maybe_run();
     $o = $GLOBALS['grw_options'];
     check($o['rsgp_google_api_key'] === 'KEY123', 'the API key was not copied');
-    check($o['rsgp_feed_ids'] === '5327' && $o['rsgp_version'] === '7.2', 'the widget list or the schema version was not copied');
+    check($o['rsgp_feed_ids'] === '1,5327' && $o['rsgp_version'] === '7.2', 'the widget list was not copied and completed from the widgets themselves, or the schema version was not copied');
     check($o['rsgp_active'] === 'kept-as-is', 'a value that already existed under the new name was overwritten');
     check(!isset($o['rsgp_do_activation']), 'a one-shot activation flag must not be copied');
     check($o['grw_google_api_key'] === 'KEY123' && $o['grw_active'] === '1', 'the old options must stay in place');
@@ -375,6 +376,49 @@ test('Migration: copies the old settings, moves the widgets, and never overwrite
     $before = $GLOBALS['grw_options'];
     RSGP\Includes\Migration::maybe_run();
     check($GLOBALS['grw_options'] === $before && $GLOBALS['wpdb']->moved === array(), 'a second run changed something');
+    unset($GLOBALS['wpdb']);
+});
+
+test('Migration: what could not be moved is tried again, and nothing is called done before that', function () {
+    $GLOBALS['grw_options'] = array('grw_google_api_key' => 'KEY123', 'grw_feed_ids' => '7');
+    $GLOBALS['grw_cleared'] = array();
+    $GLOBALS['wpdb'] = new class {
+        public $options = 'wp_options', $posts = 'wp_posts', $last_error = 'The table is read only', $answer = false;
+        public function esc_like($s) { return addcslashes($s, '_%\\'); }
+        public function prepare($sql, ...$args) { return array('sql' => $sql, 'args' => $args); }
+        public function get_results($q) { return array((object) array('option_name' => 'grw_google_api_key', 'autoload' => 'auto-off'), (object) array('option_name' => 'grw_feed_ids', 'autoload' => 'yes')); }
+        public $held = null;
+        public function query($q) { return $this->answer; }
+        public function get_col($q) { return array('7', '9'); }
+        public function get_var($q) { return $this->held; }
+    };
+    $M = 'RSGP\\Includes\\Migration';
+    $M::maybe_run();
+    $o = $GLOBALS['grw_options'];
+    check(!isset($o['rsgp_prefix_migrated']), 'called done although the widgets were not moved');
+    check(strpos($o['rsgp_last_error'] ?? '', 'the widgets') !== false, 'the failure was not recorded');
+    check($o['rsgp_google_api_key'] === 'KEY123' && $GLOBALS['grw_autoload_seen']['rsgp_google_api_key'] === 'no', 'what could be moved was not, or is loaded on every page now');
+
+    // Not on the very next page, but soon, or at once when the plugin is activated.
+    $GLOBALS['wpdb']->answer = 2;
+    $GLOBALS['wpdb']->last_error = '';
+    $M::maybe_run();
+    check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'tried again straight away');
+    $M::release();
+    $M::maybe_run();
+    check(isset($GLOBALS['grw_options']['rsgp_prefix_migrated']) && $GLOBALS['grw_options']['rsgp_feed_ids'] === '7,9', 'the second try did not finish, or left a widget off the list');
+
+    // While the widgets are being handed back, a request already under way must not take them again.
+    unset($GLOBALS['grw_options']['rsgp_prefix_migrated']);
+    $GLOBALS['grw_options'][$M::HOLD] = time();
+    $M::maybe_run();
+    check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'took the widgets back during deactivation');
+
+    // Set by another request after this one had started.
+    unset($GLOBALS['grw_options'][$M::HOLD]);
+    $GLOBALS['wpdb']->held = (string) time();
+    $M::maybe_run();
+    check(!isset($GLOBALS['grw_options']['rsgp_prefix_migrated']), 'called done although the plugin was deactivated meanwhile');
     unset($GLOBALS['wpdb']);
 });
 

@@ -42,19 +42,30 @@ class Connect_Helper {
 
         $filename = $name . '.jpg';
         $full_filepath = trailingslashit($upload_dir['path']) . $filename;
-        if (file_exists($full_filepath)) {
-            wp_delete_file($full_filepath);
+        $old = file_exists($full_filepath);
+        if ($old && md5_file($full_filepath) === md5($bits)) {
+            return trailingslashit($upload_dir['url']) . $filename;
         }
 
-        $upload = wp_upload_bits($filename, null, $bits);
-        // WordPress may store it under another name, so the file to check is the one it reports.
-        $written = !empty($upload['file']) ? $upload['file'] : $full_filepath;
-        if (!empty($upload['error']) || !file_exists($written) || filesize($written) !== strlen($bits)) {
-            if (file_exists($written)) {
+        // The photo there now stays until the new one is complete: written beside it, then moved over it.
+        $upload = wp_upload_bits($old ? $name . '_new.jpg' : $filename, null, $bits);
+        // WordPress may store it under another name, so the file to check, and to clean up, is the one it reports and never the old photo.
+        $written = !empty($upload['file']) ? $upload['file'] : '';
+        if (!empty($upload['error']) || $written === '' || !file_exists($written) || filesize($written) !== strlen($bits)) {
+            if ($written !== '' && file_exists($written)) {
                 wp_delete_file($written);
             }
             $this->log_error('upload_bits: ' . (!empty($upload['error']) ? $upload['error'] : 'Incomplete write'));
-            return $url;
+            return $old ? trailingslashit($upload_dir['url']) . $filename : $url;
+        }
+
+        if ($old) {
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- within uploads; WP_Filesystem may ask for FTP details, and a failure is handled
+            if (!@rename($written, $full_filepath)) {
+                wp_delete_file($written);
+                $this->log_error('the new photo could not replace the old one');
+            }
+            return trailingslashit($upload_dir['url']) . $filename;
         }
 
         return isset($upload['url']) ? $upload['url'] : $url;

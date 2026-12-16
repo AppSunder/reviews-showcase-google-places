@@ -505,8 +505,10 @@ function rsgp_steps(root, cfg) {
 
     function connect(params, cb) {
         post('grw_connect_google', {id: params.id, url: params.url || '', lang: params.lang || '', local_img: 'true', token: params.token || '', feed_id: '', v: Date.now()}, res => {
-            if (res.status === 'success') cb(null, res.result);
-            else cb(errorOf(res) || 'Connection failed, please try again.');
+            if (res.status === 'success') {
+                cb(null, res.result);
+                if (res.result && res.result.partial) toast(esc(res.result.partial), 'error');
+            } else cb(errorOf(res) || 'Connection failed, please try again.');
         });
     }
 

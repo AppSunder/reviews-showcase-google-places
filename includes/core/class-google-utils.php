@@ -48,7 +48,7 @@ class Google_Utils {
             delete_option('rsgp_google_api_error');
         }
         if ($response['status'] == 'success') {
-            \RSGP\Includes\Refresh_Health::reset();
+            \RSGP\Includes\Refresh_Health::reset($method !== 'place');
         }
         return $response;
     }

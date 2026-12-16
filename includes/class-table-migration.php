@@ -114,9 +114,13 @@ class Table_Migration {
     public static function erase(callable $drop) {
         $lock = self::lock();
         try {
-            $drop();
+            // Tables that are still there may still need the old ones copied into them.
+            if ($drop() === false) {
+                return false;
+            }
             update_option(self::DONE, '1');
             delete_option(self::ERROR);
+            return true;
         } finally {
             self::unlock($lock);
         }

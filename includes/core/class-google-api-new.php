@@ -43,7 +43,9 @@ class Google_Api_New {
 
             if ($db_save) {
                 $old_place = $this->convert($json);
-                $this->dao->save($old_place, $local_img);
+                if (!$this->dao->save($old_place, $local_img)) {
+                    return array('status' => 'failed', 'result' => array('error_message' => 'The reviews could not be saved: ' . $this->dao->problem() . '.', 'denied' => false));
+                }
             }
 
             $result = array(
