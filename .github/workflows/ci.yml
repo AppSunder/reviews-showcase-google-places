@@ -30,10 +30,12 @@ jobs:
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
-          coverage: none
+          coverage: ${{ matrix.php == '8.3' && 'pcov' || 'none' }}
           tools: none
       - run: scripts/ci lint
       - run: scripts/ci test
+      - if: matrix.php == '8.3'
+        run: scripts/ci coverage
 
   assets:
     name: Built assets match sources

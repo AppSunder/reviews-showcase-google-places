@@ -2,6 +2,7 @@
 # Every automated check in one place. GitHub Actions calls these steps and so can you:
 #   scripts/ci lint    syntax check every PHP file with the PHP on your path
 #   scripts/ci test    unit tests and golden markup (tests/run.php, tests/golden.php)
+#   scripts/ci coverage   the same tests, with how much of includes/ they run (needs the pcov extension)
 #   scripts/ci build   rebuild assets/dist from assets/src and fail if it differs from what is committed
 #   scripts/ci dist    write the shipped file set (as .distignore defines it) to out/dist/<slug>
 #   scripts/ci all     lint, test and build
@@ -26,6 +27,14 @@ step_test() {
     php tests/run.php
     echo "== Golden markup"
     php tests/golden.php
+}
+
+step_coverage() {
+    rm -rf out/coverage
+    php -d auto_prepend_file="$PWD/tests/coverage.php" tests/run.php
+    php -d auto_prepend_file="$PWD/tests/coverage.php" tests/golden.php
+    echo "== Coverage"
+    php tests/coverage.php report
 }
 
 step_build() {
@@ -230,6 +239,7 @@ smoke_live_self_test() {
 case "${1:-all}" in
     lint)  step_lint ;;
     test)  step_test ;;
+    coverage) step_coverage ;;
     build) step_build ;;
     dist)  step_dist ;;
     integration) step_integration ;;
