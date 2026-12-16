@@ -389,7 +389,7 @@ jQuery(document).ready(function($) {
                     }
                 }
                 $('.grw-place-updated', $row).text('just now').attr('title', new Date().toLocaleString());
-                RSGP_TOAST.show({msg: 'Reviews updated successfully.', type: 'success'});
+                RSGP_TOAST.show(last && last.partial ? {msg: $('<i>').text(last.partial).html(), type: 'error'} : {msg: 'Reviews updated successfully.', type: 'success'});
             }
 
             function next() {

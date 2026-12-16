@@ -84,6 +84,7 @@ class Settings_Save {
                             $res = wp_remote_get(RSGP_GOOGLE_PLACE_API_NEW . 'ChIJ3TH9CwFZwokRIvNO1SP0WLg?fields=rating&key=' . rawurlencode($value), \RSGP\Includes\Core\Google_Http::args());
                             $body_json = json_decode(wp_remote_retrieve_body($res));
                         }
+                        $error = '';
                         if ($body_json) {
                             $error = isset($body_json->error) ? $body_json->error->message : (isset($body_json->error_message) ? $body_json->error_message : '');
                             if (!empty($error)) {
@@ -93,20 +94,24 @@ class Settings_Save {
                                 $notice_code = 'custom_msg';
                             }
                         }
+                        // No answer is not a yes: a status (legacy) or a rating (new) is.
+                        if (empty($error) && !isset($body_json->status) && !isset($body_json->rating)) {
+                            update_option('rsgp_notice_msg', 'The key was saved, but it could not be tested. ' . \RSGP\Includes\Core\Connect_Helper::failed($res, $body_json));
+                            update_option('rsgp_notice_type', 'error');
+                            $notice_code = 'custom_msg';
+                        }
                     }
 
                     // Change reviews update cron frequency
                     if ($field == 'rsgp_freq_revs_upd' && strlen($value) > 0) {
-                        $this->reviews_cron->deactivate();
-                        $this->reviews_cron->activate();
+                        $this->reviews_cron->reschedule();
                     }
                 }
             }
         }
 
         if (isset($_POST['create_db'])) {
-            $this->activator->create_db();
-            $notice_code = 'settings_create_db';
+            $notice_code = $this->activator->create_db() ? 'settings_create_db' : $this->database_failed('Not every table could be created.');
         }
 
         // The tables are the plugin's own, so erasing them is safe beside the original plugin, which keeps its own.
@@ -125,21 +130,27 @@ class Settings_Save {
 
         if (isset($_POST['install']) && !$shared) {
             $install_multisite = isset($_POST['install_multisite']) ? sanitize_text_field(wp_unslash($_POST['install_multisite'])) : null;
-            $this->activator->drop_db($install_multisite);
-            $this->activator->delete_all_options($install_multisite);
-            $this->activator->delete_all_feeds($install_multisite);
-            $this->activator->activate();
-            $this->reviews_cron->deactivate();
-            $notice_code = 'settings_install';
+            // Settings and widgets go only once the reviews did, so a failure leaves something to try again with.
+            if ($this->activator->drop_db($install_multisite)) {
+                $this->activator->delete_all_options($install_multisite);
+                $this->activator->delete_all_feeds($install_multisite);
+                $this->reviews_cron->deactivate();
+                $notice_code = $this->activator->activate() ? 'settings_install' : $this->database_failed('Everything was removed, but the tables could not be created again.');
+            } else {
+                $notice_code = $this->database_failed('The tables could not be removed, so nothing else was.');
+            }
         }
 
         if (isset($_POST['reset_all']) && !$shared) {
             $reset_all_multisite = isset($_POST['reset_all_multisite']) ? sanitize_text_field(wp_unslash($_POST['reset_all_multisite'])) : false;
-            $this->activator->drop_db($reset_all_multisite);
-            $this->activator->delete_all_options($reset_all_multisite);
-            $this->activator->delete_all_feeds($reset_all_multisite);
-            $this->reviews_cron->deactivate();
-            $notice_code = 'settings_reset_all';
+            if ($this->activator->drop_db($reset_all_multisite)) {
+                $this->activator->delete_all_options($reset_all_multisite);
+                $this->activator->delete_all_feeds($reset_all_multisite);
+                $this->reviews_cron->deactivate();
+                $notice_code = 'settings_reset_all';
+            } else {
+                $notice_code = $this->database_failed('The tables could not be removed, so nothing else was.');
+            }
         }
 
         if (isset($_POST['debug_mode'])) {
@@ -151,8 +162,7 @@ class Settings_Save {
         if (isset($_POST['update_db_ver']) && isset($_POST['update_db'])) {
             $update_db_ver = sanitize_text_field(wp_unslash($_POST['update_db_ver']));
             if (strlen($update_db_ver) > 0) {
-                $this->activator->update_db($update_db_ver);
-                $notice_code = 'settings_update_db';
+                $notice_code = $this->activator->update_db($update_db_ver) ? 'settings_update_db' : $this->database_failed('Part of the upgrade failed. It can be run again.');
             }
         }
 
@@ -238,6 +248,14 @@ class Settings_Save {
 
         wp_safe_redirect(add_query_arg($query_args, wp_get_referer()));
         exit;
+    }
+
+    private function database_failed($message) {
+        global $wpdb;
+        $why = $wpdb->last_error ? $wpdb->last_error : preg_replace('/^\d+: /', '', (string) get_option('rsgp_last_error', ''));
+        update_option('rsgp_notice_msg', $message . ($why !== '' ? ' The database said: ' . $why : ''));
+        update_option('rsgp_notice_type', 'error');
+        return 'custom_msg';
     }
 
     // Each submitted action must come with the nonce its own form carries: a valid nonce for one form does not authorize another's action.

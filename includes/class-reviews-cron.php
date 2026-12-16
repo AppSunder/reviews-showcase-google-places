@@ -20,6 +20,7 @@ class Reviews_Cron {
     public function register() {
         add_filter('cron_schedules', array($this, 'add_schedules'));
         add_action('rsgp_revupd_schedule', array($this, 'update_schedule'));
+        add_action(Refresh_Health::RETRY, array($this, 'retry'));
 
         $this->activate();
     }
@@ -33,6 +34,19 @@ class Reviews_Cron {
             $freq = get_option('rsgp_freq_revs_upd', 'daily');
             wp_schedule_event(time(), $freq, 'rsgp_revupd_schedule');
         }
+    }
+
+    // After a run in which nothing worked, between the schedule's own runs.
+    public function retry() {
+        if (get_option('rsgp_revupd_cron') !== '0') {
+            $this->update_schedule();
+        }
+    }
+
+    // A new frequency replaces the recurring run only: a retry that is waiting still has to happen.
+    public function reschedule() {
+        wp_clear_scheduled_hook('rsgp_revupd_schedule');
+        $this->activate();
     }
 
     public function add_schedules($schedules = array()) {
@@ -88,6 +102,7 @@ class Reviews_Cron {
                 };
 
                 $res = null;
+                $worked = false;
                 foreach ($langs ? array_keys($langs) : array($this->dao->place_lang($place)) as $lang) {
                     // Whatever goes wrong with one place must not stop the others, or reach a visitor.
                     try {
@@ -96,6 +111,11 @@ class Reviews_Cron {
                         $res = array('status' => 'failed', 'result' => array('error_message' => 'Could not connect: ' . $e->getMessage()));
                     }
                     if ($res === null) break 2;
+                    // One language of a place that came through is a place that still refreshes, whatever the others did.
+                    if (isset($res['status']) && $res['status'] === 'success' && !$worked) {
+                        $worked = true;
+                        $ok++;
+                    }
                     if (isset($res['status']) && $res['status'] !== 'success') {
                         $failed++;
                         $why = isset($res['result']['error_message']) ? (is_object($res['result']['error_message']) ? 'Google returned an error.' : (string) $res['result']['error_message']) : 'The last refresh failed.';
@@ -107,7 +127,6 @@ class Reviews_Cron {
                     }
                 }
                 if ($res !== null) {
-                    if (isset($res['status']) && $res['status'] === 'success') $ok++;
                     array_push($place_ids, $place->id);
                     foreach ($own['feeds'] as $id) {
                         delete_transient('rsgp_feed_' . RSGP_VERSION . '_' . $id . '_reviews');
@@ -150,6 +169,7 @@ class Reviews_Cron {
 
     public function deactivate() {
         wp_clear_scheduled_hook('rsgp_revupd_schedule');
+        wp_clear_scheduled_hook(Refresh_Health::RETRY);
         update_option('rsgp_revupd_cron_timeout', '');
     }
 }

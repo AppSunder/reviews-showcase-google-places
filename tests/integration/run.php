@@ -266,7 +266,11 @@ test('a failing refresh is reported to the admin, backs off, and never reaches a
     update_option('rsgp_test_google', 'timeout');
     do_action('rsgp_revupd_schedule');
     check(Refresh_Health::backing_off(), 'a failed run did not back off');
-    check(wp_next_scheduled('rsgp_revupd_schedule', array()) !== false, 'no retry is scheduled');
+    $retry = wp_next_scheduled(Refresh_Health::RETRY);
+    check($retry !== false && $retry > time(), 'no retry is scheduled');
+    $cron = new RSGP\Includes\Reviews_Cron(google(), new Google_Dao(new Connect_Helper()));
+    $cron->reschedule();
+    check(wp_next_scheduled(Refresh_Health::RETRY) === $retry && wp_next_scheduled('rsgp_revupd_schedule') !== false, 'a new frequency dropped the retry or the schedule');
     $problems = Refresh_Health::problems();
     check($problems && strpos($problems[0][0], 'getting older') !== false, 'the admin is not told: ' . wp_json_encode($problems));
     $calls = count($GLOBALS['rsgp_fake_calls']);
@@ -809,6 +813,154 @@ test('a wrong or broken reviews file changes nothing it should not', function ()
     $wpdb->suppress_errors($quiet);
     remove_filter('query', $fail);
     check(is_wp_error($res) && review_count() === 2, 'half a file was imported');
+});
+
+// Runs $fn while every query $match recognises is replaced by one the database refuses.
+function with_broken_queries(callable $match, callable $fn) {
+    global $wpdb;
+    $break = function ($sql) use ($match) { return $match($sql) ? 'SELECT broken FROM' : $sql; };
+    $shown = $wpdb->suppress_errors(true);
+    add_filter('query', $break);
+    try {
+        return $fn();
+    } finally {
+        remove_filter('query', $break);
+        $wpdb->suppress_errors($shown);
+        $wpdb->last_error = '';
+    }
+}
+
+test('a place or review the database refuses is reported, and the place is not marked as refreshed', function () {
+    global $wpdb;
+    $place = table(Database::BUSINESS_TABLE);
+    $res = with_broken_queries(function ($sql) use ($place) { return strpos($sql, 'INSERT INTO `' . $place) === 0; }, 'connect');
+    check($res['status'] === 'failed' && strpos($res['result']['error_message'], 'could not be saved') !== false, 'a place that was not saved counts as connected: ' . wp_json_encode($res));
+    check(review_count() === 0, 'reviews were saved for a place that is not there');
+
+    $review = table(Database::REVIEW_TABLE);
+    $res = with_broken_queries(function ($sql) use ($review) { return strpos($sql, 'INSERT INTO `' . $review) === 0; }, 'connect');
+    check($res['status'] === 'failed', 'reviews that were not saved count as saved');
+    check(!$wpdb->get_var("SELECT updated FROM $place"), 'the place was marked as refreshed without its reviews');
+
+    $res = connect();
+    check($res['status'] === 'success' && review_count() === 3 && $wpdb->get_var("SELECT updated FROM $place") > 0, 'the next try did not put it right');
+    check(Refresh_Health::explain('The reviews could not be saved: The table is full.')[0] === 'database', 'the reason is not put in plain words');
+});
+
+test('two requests saving the same new place at once end up with one place and no double reviews', function () {
+    global $wpdb;
+    connect();
+    // This request looks before the other one has written, so it finds neither the place nor any review.
+    $blind = 0;
+    $hide = function ($sql) use (&$blind) {
+        if ($blind < 2 && (strpos($sql, 'SELECT id FROM ' . table(Database::BUSINESS_TABLE)) === 0 || strpos($sql, 'SELECT id FROM ' . table(Database::REVIEW_TABLE)) === 0)) {
+            $blind++;
+            return 'SELECT NULL';
+        }
+        return $sql;
+    };
+    $shown = $wpdb->suppress_errors(true);
+    add_filter('query', $hide);
+    $res = connect();
+    remove_filter('query', $hide);
+    $wpdb->suppress_errors($shown);
+    check($blind === 2, 'the test hid nothing');
+    check($res['status'] === 'success', 'the second request failed: ' . wp_json_encode($res['result']));
+    check((int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::BUSINESS_TABLE)) === 1 && review_count() === 3, 'the place or its reviews are there twice');
+    check((int) $wpdb->get_var('SELECT COUNT(*) FROM ' . table(Database::REVIEW_TABLE) . ' WHERE google_place_id NOT IN (SELECT id FROM ' . table(Database::BUSINESS_TABLE) . ')') === 0, 'a review belongs to no place');
+});
+
+test('a new photo replaces the old one only when it is complete', function () {
+    $helper = new Connect_Helper();
+    $url = 'https://lh3.googleusercontent.com/replace.jpg';
+    $dir = wp_upload_dir();
+    $file = $dir['path'] . '/rsgp-replace.jpg';
+    file_put_contents($file, 'the old photo');
+    $refuse = function () { return 'disk full'; };
+    add_filter('wp_upload_bits', $refuse);
+    $got = $helper->upload_image($url, 'rsgp-replace');
+    remove_filter('wp_upload_bits', $refuse);
+    check(file_exists($file) && file_get_contents($file) === 'the old photo', 'the old photo is gone although the new one could not be written');
+    check($got === $dir['url'] . '/rsgp-replace.jpg', 'the old photo is no longer used: ' . $got);
+
+    $got = $helper->upload_image($url, 'rsgp-replace');
+    check($got === $dir['url'] . '/rsgp-replace.jpg' && file_get_contents($file) !== 'the old photo', 'the photo was not replaced: ' . $got);
+    check(!glob($dir['path'] . '/rsgp-replace_new*'), 'the temporary file was left behind');
+    unlink($file);
+});
+
+test('when only the newest reviews cannot be fetched, the place is connected and the admin is told', function () {
+    $refuse = function ($pre, $args, $url) { return strpos($url, 'reviews_sort=newest') !== false ? new WP_Error('http_request_failed', 'Operation timed out') : $pre; };
+    add_filter('pre_http_request', $refuse, 20, 3);
+    $res = connect();
+    remove_filter('pre_http_request', $refuse, 20);
+    check($res['status'] === 'success' && review_count() === 3, 'a place whose reviews were saved counts as not connected');
+    check(isset($res['result']['partial']) && strpos($res['result']['partial'], 'newest reviews') !== false, 'the missing half is not mentioned');
+    check(!isset(connect()['result']['partial']), 'a complete connection is called partial');
+});
+
+test('one language that fails does not make a refresh that worked in another look like a failed one', function () {
+    connect();
+    $id = widget();
+    wp_update_post(array('ID' => $id, 'post_content' => wp_slash(wp_json_encode(array('connections' => array(
+        array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google', 'lang' => 'en'),
+        array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google', 'lang' => 'fr'),
+    ))))));
+    $refuse = function ($pre, $args, $url) { return strpos($url, 'language=fr') !== false || strpos($url, 'languageCode=fr') !== false ? new WP_Error('http_request_failed', 'Operation timed out') : $pre; };
+    add_filter('pre_http_request', $refuse, 20, 3);
+    do_action('rsgp_revupd_schedule');
+    remove_filter('pre_http_request', $refuse, 20);
+    check(!Refresh_Health::backing_off(), 'the whole refresh is held off');
+    check((bool) Refresh_Health::problems(), 'the failed language is not reported');
+    // Looking up some other place says nothing about the failed one.
+    google()->call('place', PID, null, 'TEST_KEY');
+    check((bool) Refresh_Health::problems(), 'a search for a place cleared the report');
+});
+
+test('a review without text in the page language shows the words it does have', function () {
+    global $wpdb;
+    connect();
+    $review = table(Database::REVIEW_TABLE);
+    $text = table(Database::TEXT_TABLE);
+    $wpdb->query("UPDATE $review SET text = NULL");
+    $wpdb->query("UPDATE $text SET lang = 'sv'");
+    $core = new Core();
+    $feed = function ($options, $lang = null) {
+        $conn = array('id' => PID, 'name' => 'Example Test Cafe', 'platform' => 'google') + ($lang ? array('lang' => $lang) : array());
+        return json_decode(wp_json_encode(array('connections' => array($conn), 'options' => (object) $options)));
+    };
+    $with = count(array_filter($core->get_data($feed(array()))['reviews'], function ($r) { return !empty($r->text); }));
+    check($with === (int) $wpdb->get_var("SELECT COUNT(DISTINCT review_id) FROM $text"), 'reviews lost their text: ' . $with);
+
+    // The editor keeps what was hidden, whatever the widget's own limits, or it could not be shown again.
+    $ids = array_map('intval', $wpdb->get_col("SELECT id FROM $review ORDER BY time DESC"));
+    $wpdb->query("UPDATE $review SET hide = 'y' WHERE id = " . end($ids));
+    $seen = wp_list_pluck($core->get_data($feed(array('reviews_limit' => 1, 'min_letter' => 5000)), true)['reviews'], 'id');
+    check(array_map('intval', $seen) === array(end($ids)), 'with a limit and a minimum length the editor should hold the hidden review only: ' . wp_json_encode($seen));
+    $seen = $core->get_data($feed(array('reviews_limit' => 1)), true)['reviews'];
+    check(count($seen) === 2, 'the editor should show one review as a visitor would, and the hidden one: ' . count($seen));
+});
+
+test('an upgrade that fails is not recorded as done, and the next one finishes it without losing newer translations', function () {
+    global $wpdb;
+    connect();
+    $text = table(Database::TEXT_TABLE);
+    $review = table(Database::REVIEW_TABLE);
+    $row = $wpdb->get_row("SELECT review_id, lang FROM $text LIMIT 1");
+    $wpdb->update($text, array('text' => 'The newer words'), array('review_id' => $row->review_id, 'lang' => $row->lang));
+    $wpdb->update($review, array('text' => 'The old words', 'language' => $row->lang), array('review_id' => $row->review_id));
+
+    $activator = new RSGP\Includes\Activator(new Database());
+    update_option('rsgp_version', '6.9.6');
+    $ok = with_broken_queries(function ($sql) { return strpos($sql, 'ALTER TABLE') === 0; }, function () use ($activator) { return $activator->activate(false); });
+    check($ok === false && get_option('rsgp_version') === '6.9.6', 'a failed upgrade was recorded as done');
+    check(strpos((string) get_option('rsgp_last_error'), 'syntax') !== false, 'the reason was not kept: ' . get_option('rsgp_last_error'));
+
+    check($activator->activate(false) === true && get_option('rsgp_version') === RSGP_SCHEMA_VERSION, 'the second try did not finish: ' . get_option('rsgp_last_error'));
+    check($wpdb->get_var($wpdb->prepare("SELECT text FROM $text WHERE review_id = %s AND lang = %s", $row->review_id, $row->lang)) === 'The newer words', 'the upgrade put an old text over a newer one');
+
+    $ok = with_broken_queries(function ($sql) { return strpos($sql, 'DROP TABLE') === 0; }, function () { return (new Database())->drop(); });
+    check($ok === false && review_count() === 3, 'tables that could not be removed count as removed');
 });
 
 test('the scheduled refresh updates places and keeps reviews when Google fails', function () {

@@ -114,9 +114,10 @@ class Table_Migration {
     public static function erase(callable $drop) {
         $lock = self::lock();
         try {
-            $drop();
+            $dropped = $drop();
             update_option(self::DONE, '1');
             delete_option(self::ERROR);
+            return $dropped !== false;
         } finally {
             self::unlock($lock);
         }

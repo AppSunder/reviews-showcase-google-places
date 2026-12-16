@@ -225,7 +225,16 @@ class Core {
 
         // Trim reviews limit
         if ($options->reviews_limit > 0) {
-            $reviews = array_slice($reviews, 0, $options->reviews_limit);
+            if ($is_admin) {
+                // The hidden ones are there to be shown again and take no place of the ones visitors see.
+                $left = (int) $options->reviews_limit;
+                $hidden = $this->parse_hidden_ids(isset($options->hidden) ? $options->hidden : '');
+                $reviews = array_values(array_filter($reviews, function ($review) use (&$left, $hidden) {
+                    return self::is_hidden($review, $hidden) || $left-- > 0;
+                }));
+            } else {
+                $reviews = array_slice($reviews, 0, $options->reviews_limit);
+            }
         }
 
         return array('businesses' => $biz, 'reviews' => $reviews, 'options' => $options);
@@ -295,9 +304,10 @@ class Core {
                 )
             ));
 
+            $hidden = $is_admin ? $this->parse_hidden_ids(isset($options->hidden) ? $options->hidden : '') : array();
             foreach ($reviews as $rev) {
                 $text = empty($rev->lang_text) ? (empty($rev->text) ? null : $rev->text) : $rev->lang_text;
-                if (!empty($options->min_letter) && ($text === null || strlen($text) < $options->min_letter)) continue;
+                if (!empty($options->min_letter) && !($is_admin && self::is_hidden($rev, $hidden)) && ($text === null || strlen($text) < $options->min_letter)) continue;
 
                 $review = json_decode(wp_json_encode(
                     array(
@@ -417,7 +427,36 @@ class Core {
             $lang_aliases
         );
 
-        return $wpdb->get_results($wpdb->prepare($sql, $params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
+        $reviews = $wpdb->get_results($wpdb->prepare($sql, $params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
+
+        // With every language welcome, a review that has no text in the page's own language shows the words it does have.
+        if ($all_langs && $reviews) {
+            $bare = array();
+            foreach ($reviews as $review) {
+                if (empty($review->lang_text) && empty($review->text)) {
+                    $bare[$review->review_id] = true;
+                }
+            }
+            if ($bare) {
+                $bare = array_map('strval', array_keys($bare));
+                $texts = array();
+                $rows = $wpdb->get_results($wpdb->prepare(
+                    "SELECT review_id, text FROM {$wpdb->prefix}" . Database::TEXT_TABLE . " WHERE text <> '' AND review_id IN (" . implode(',', array_fill(0, count($bare), '%s')) . ") ORDER BY id DESC",
+                    $bare
+                ));
+                // The first one stored, which is the language the review was fetched in first, wins.
+                foreach ((array) $rows as $row) {
+                    $texts[$row->review_id] = $row->text;
+                }
+                foreach ($reviews as $review) {
+                    if (empty($review->lang_text) && empty($review->text) && isset($texts[$review->review_id])) {
+                        $review->lang_text = $texts[$review->review_id];
+                    }
+                }
+            }
+        }
+
+        return $reviews;
     }
 
     public function get_overview($place_id = 0) {
@@ -536,6 +575,11 @@ class Core {
 
     private function sort_recent($a, $b) {
         return $b->time - $a->time;
+    }
+
+    // Hidden everywhere, or in this widget only.
+    private static function is_hidden($review, $hidden_ids) {
+        return !empty($review->hide) || in_array((int) $review->id, $hidden_ids, true);
     }
 
     private function parse_hidden_ids($input) {

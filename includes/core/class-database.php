@@ -15,6 +15,7 @@ class Database {
 
     const STATS_TABLE = 'rsgp_stats';
 
+    // Whether all four tables are there afterwards.
     public function create() {
         global $wpdb;
 
@@ -81,6 +82,18 @@ class Database {
                ") " . $charset_collate . ";";
 
         $this->execsql($sql);
+
+        foreach (array(self::BUSINESS_TABLE, self::REVIEW_TABLE, self::TEXT_TABLE, self::STATS_TABLE) as $table) {
+            if (!$this->exists($table)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function exists($table) {
+        global $wpdb;
+        return (bool) $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($wpdb->prefix . $table)));
     }
 
     public function create_text_table() {
@@ -99,12 +112,14 @@ class Database {
                ") " . $charset_collate . ";";
 
         $this->execsql($sql);
+        return $this->exists(self::TEXT_TABLE);
     }
 
     public function migrate_review_texts() {
         global $wpdb;
 
-        $wpdb->query("INSERT INTO " . $wpdb->prefix . self::TEXT_TABLE . " (review_id, lang, text)
+        // A text that is there already came later than the copy on the review row, so it stays.
+        $done = $wpdb->query("INSERT IGNORE INTO " . $wpdb->prefix . self::TEXT_TABLE . " (review_id, lang, text)
                       SELECT
                           x.review_id,
                           x.lang,
@@ -121,10 +136,10 @@ class Database {
                             AND r.language IS NOT NULL AND r.language <> ''
                           GROUP BY r.review_id, r.language
                       ) x
-                      JOIN " . $wpdb->prefix . self::REVIEW_TABLE . " r ON r.id = x.max_id
-                      ON DUPLICATE KEY UPDATE text = VALUES(text)");
+                      JOIN " . $wpdb->prefix . self::REVIEW_TABLE . " r ON r.id = x.max_id");
 
         $this->log_error($wpdb->last_error);
+        return $done !== false;
     }
 
     private function execsql($sql) {
@@ -139,13 +154,15 @@ class Database {
         $this->log_error($wpdb->last_error);
     }
 
+    // Whether none of them is left.
     public function drop() {
         global $wpdb;
 
-        $wpdb->query("DROP TABLE IF EXISTS " . $wpdb->prefix . self::BUSINESS_TABLE . ";");
-        $wpdb->query("DROP TABLE IF EXISTS " . $wpdb->prefix . self::REVIEW_TABLE . ";");
-        $wpdb->query("DROP TABLE IF EXISTS " . $wpdb->prefix . self::TEXT_TABLE . ";");
-        $wpdb->query("DROP TABLE IF EXISTS " . $wpdb->prefix . self::STATS_TABLE . ";");
+        $ok = true;
+        foreach (array(self::BUSINESS_TABLE, self::REVIEW_TABLE, self::TEXT_TABLE, self::STATS_TABLE) as $table) {
+            $ok = $wpdb->query("DROP TABLE IF EXISTS " . $wpdb->prefix . $table . ";") !== false && $ok;
+        }
+        return $ok;
     }
 
     private function log_error($last_error) {

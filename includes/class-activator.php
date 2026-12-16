@@ -45,6 +45,9 @@ class Activator {
             'rsgp_rev_notice_hide',
             'rsgp_last_error',
             'rsgp_refresh_health',
+            'rsgp_upgrade_tried',
+            'rsgp_migration_tried',
+            'rsgp_migration_hold',
             'rsgp_inlinecss',
             'rsgp_rucss_safelist',
             'rsgp_badge_id',
@@ -53,6 +56,8 @@ class Activator {
 
     public function register() {
         add_action('init', array($this, 'init'));
+        // A site added to a network after the plugin was activated there has had no activation of its own: before its first refresh.
+        add_action('rsgp_revupd_schedule', array($this, 'check_version'), 5);
     }
 
     public function init() {
@@ -62,8 +67,15 @@ class Activator {
     }
 
     public function check_version() {
-        if (version_compare(get_option('rsgp_version'), RSGP_SCHEMA_VERSION, '<')) {
-            $this->activate();
+        if (version_compare((string) get_option('rsgp_version'), RSGP_SCHEMA_VERSION, '<')) {
+            // An upgrade that fails is tried again, but not on every page of the admin.
+            if (time() - (int) get_option('rsgp_upgrade_tried', 0) < 300) {
+                return;
+            }
+            update_option('rsgp_upgrade_tried', time(), false);
+            if ($this->activate()) {
+                delete_option('rsgp_upgrade_tried');
+            }
         }
     }
 
@@ -73,59 +85,76 @@ class Activator {
     // WordPress runs the activation hook before it records a network activation, so the hook says so itself.
     public function activate($network_wide = null) {
         if ($network_wide === null ? $this->is_multisite_flag() : (is_multisite() && $network_wide)) {
-            $this->activate_multisite();
-        } else {
-            $this->activate_single_site();
+            return $this->activate_multisite();
         }
+        return $this->activate_single_site();
     }
 
     private function activate_multisite() {
         $site_ids = $this->site_ids();
+        $ok = true;
 
         foreach($site_ids as $site_id) {
             try {
                 switch_to_blog($site_id);
-                $this->activate_single_site();
+                $ok = $this->activate_single_site() && $ok;
             } finally {
                 restore_current_blog();
             }
         }
+        return $ok;
     }
 
+    // The version is recorded only once the tables are right, so whatever failed is tried again.
     private function activate_single_site() {
+        Migration::release();
+
         // An update that is activated rather than loaded must carry the old settings over before the defaults below are written.
         Migration::maybe_run();
 
         // The plugin's own tables, filled from the old ones, before the column checks below look at them.
-        Table_Migration::ensure();
+        if (!Table_Migration::ensure()) {
+            return false;
+        }
 
         $current_version     = RSGP_SCHEMA_VERSION;
         $last_active_version = get_option('rsgp_version');
 
         if (empty($last_active_version)) {
-            $this->first_install();
+            if (!$this->first_install()) {
+                return false;
+            }
             update_option('rsgp_version', $current_version);
             update_option('rsgp_revupd_cron', '1');
         } elseif ($last_active_version !== $current_version) {
-            $this->exist_install($last_active_version);
+            if (!$this->exist_install($last_active_version)) {
+                return false;
+            }
             update_option('rsgp_version', $current_version);
             add_option('rsgp_revupd_cron', '1');
         }
+        return true;
     }
 
     private function first_install() {
-        $this->database->create();
-
         add_option('rsgp_active', '1');
         add_option('rsgp_google_api_key', '');
+
+        return $this->database->create();
     }
 
     private function exist_install($last_active_version) {
-        $this->update_db($last_active_version);
+        return $this->update_db($last_active_version);
     }
 
+    // Every statement of the upgrade that failed. All of them can be run again.
+    private $failed = array();
+
+    // Whether every step worked.
     public function update_db($last_active_version) {
         global $wpdb;
+
+        $this->failed = array();
 
         $biz = $wpdb->prefix . Database::BUSINESS_TABLE;
         $rev = $wpdb->prefix . Database::REVIEW_TABLE;
@@ -186,7 +215,7 @@ class Activator {
         }
 
         if (version_compare($last_active_version, '4.8.1', '<')) {
-            $wpdb->query("ALTER TABLE {$rev} MODIFY COLUMN `author_url` VARCHAR(127)");
+            $this->step("ALTER TABLE {$rev} MODIFY COLUMN `author_url` VARCHAR(127)");
         }
 
         if (version_compare($last_active_version, '6.9.4.1', '<')) {
@@ -199,14 +228,14 @@ class Activator {
 
         if (version_compare($last_active_version, '6.9.7', '<')) {
 
-            $wpdb->query("UPDATE {$rev} SET provider = 'google' WHERE provider IS NULL OR provider = ''");
+            $this->step("UPDATE {$rev} SET provider = 'google' WHERE provider IS NULL OR provider = ''");
 
             if (!in_array('review_id', $rev_colms, true)) {
-                $wpdb->query("ALTER TABLE {$rev} ADD review_id VARCHAR(80)");
+                $this->step("ALTER TABLE {$rev} ADD review_id VARCHAR(80)");
             }
 
             // Set review_id
-            $wpdb->query(
+            $this->step(
                 "UPDATE {$rev} r
                  JOIN {$biz} b ON b.id = r.google_place_id
                  SET r.review_id = MD5(CONCAT(
@@ -222,14 +251,14 @@ class Activator {
             // Delete orphan reviews
             $orphan_revs = (int)$wpdb->get_var("SELECT COUNT(*) FROM {$rev} r LEFT JOIN {$biz} b ON b.id = r.google_place_id WHERE b.id IS NULL");
             if ($orphan_revs > 0) {
-                $wpdb->query("DELETE r FROM {$rev} r LEFT JOIN {$biz} b ON b.id = r.google_place_id WHERE b.id IS NULL");
+                $this->step("DELETE r FROM {$rev} r LEFT JOIN {$biz} b ON b.id = r.google_place_id WHERE b.id IS NULL");
             }
 
-            $wpdb->query("ALTER TABLE {$rev} MODIFY COLUMN `review_id` VARCHAR(80) NOT NULL");
+            $this->step("ALTER TABLE {$rev} MODIFY COLUMN `review_id` VARCHAR(80) NOT NULL");
 
-            $this->database->create_text_table();
-            $wpdb->query("ALTER TABLE " . $wpdb->prefix . Database::TEXT_TABLE . " MODIFY COLUMN `review_id` VARCHAR(80) NOT NULL");
-            $this->database->migrate_review_texts();
+            $this->kept($this->database->create_text_table());
+            $this->step("ALTER TABLE " . $wpdb->prefix . Database::TEXT_TABLE . " MODIFY COLUMN `review_id` VARCHAR(80) NOT NULL");
+            $this->kept($this->database->migrate_review_texts());
         }
 
         if (version_compare($last_active_version, '6.9.8', '<')) {
@@ -242,28 +271,41 @@ class Activator {
                 if ($txt_col->Collation !== $collation) {
                     $valid_collation = $wpdb->get_var($wpdb->prepare("SHOW COLLATION WHERE `Collation` = %s", $collation));
                     if ($valid_collation) {
-                        $wpdb->query("ALTER TABLE {$text} MODIFY review_id VARCHAR(80) COLLATE {$collation} NOT NULL"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
+                        $this->step("ALTER TABLE {$text} MODIFY review_id VARCHAR(80) COLLATE {$collation} NOT NULL"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
                     }
                 }
             }
         }
 
         if (!$wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $text))) {
-            $this->database->create_text_table();
-            $this->database->migrate_review_texts();
+            $this->kept($this->database->create_text_table());
+            $this->kept($this->database->migrate_review_texts());
         }
 
-        if (!empty($wpdb->last_error)) {
-            update_option('rsgp_last_error', time() . ': ' . $wpdb->last_error);
+        if ($this->failed) {
+            update_option('rsgp_last_error', time() . ': ' . implode('; ', array_unique($this->failed)));
+        }
+        return !$this->failed;
+    }
+
+    private function step($sql) {
+        global $wpdb;
+        $done = $wpdb->query($sql); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- every statement comes from update_db(), made of internal table names and placeholders
+        $this->kept($done !== false);
+        return $done;
+    }
+
+    private function kept($ok) {
+        global $wpdb;
+        if (!$ok) {
+            $this->failed[] = $wpdb->last_error ? $wpdb->last_error : 'a step of the upgrade failed';
         }
     }
 
     private function add_columns($table, $existing, $columns) {
-        global $wpdb;
-
         foreach ($columns as $name => $type) {
             if (!in_array($name, $existing, true)) {
-                $wpdb->query("ALTER TABLE {$table} ADD {$name} {$type}"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
+                $this->step("ALTER TABLE {$table} ADD {$name} {$type}"); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- internal table names and placeholders only
             }
         }
     }
@@ -273,27 +315,28 @@ class Activator {
 	 */
     public function create_db() {
         if ($this->is_multisite_flag()) {
-            $this->create_db_multisite();
-        } else {
-            $this->create_db_single_site();
+            return $this->create_db_multisite();
         }
+        return $this->create_db_single_site();
     }
 
     private function create_db_multisite() {
+        $ok = true;
         $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
                 switch_to_blog($site_id);
-                $this->create_db_single_site();
+                $ok = $this->create_db_single_site() && $ok;
             } finally {
                 restore_current_blog();
             }
         }
+        return $ok;
     }
 
     private function create_db_single_site() {
-        $this->database->create();
+        return $this->database->create();
     }
 
     /**
@@ -301,28 +344,29 @@ class Activator {
 	 */
     public function drop_db($multisite = false) {
         if ($multisite && $this->is_multisite_flag()) {
-            $this->drop_db_multisite();
-        } else {
-            $this->drop_db_single_site();
+            return $this->drop_db_multisite();
         }
+        return $this->drop_db_single_site();
     }
 
     private function drop_db_multisite() {
+        $ok = true;
         $site_ids = $this->site_ids();
 
         foreach($site_ids as $site_id) {
             try {
                 switch_to_blog($site_id);
-                $this->drop_db_single_site();
+                $ok = $this->drop_db_single_site() && $ok;
             } finally {
                 restore_current_blog();
             }
         }
+        return $ok;
     }
 
     private function drop_db_single_site() {
         // Only the plugin's own tables: the old copies the original plugin may use are never dropped here.
-        Table_Migration::erase(array($this->database, 'drop'));
+        return Table_Migration::erase(array($this->database, 'drop'));
     }
 
     /**

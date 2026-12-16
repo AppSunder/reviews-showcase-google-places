@@ -169,7 +169,10 @@ class Transfer {
         // What is here already, by review and by author. The database compares without regard to case, so this does too.
         $review_table = $wpdb->prefix . Database::REVIEW_TABLE;
         $by_review = $by_author = array();
-        foreach ((array) $wpdb->get_results($wpdb->prepare("SELECT review_id, author_url FROM $review_table WHERE google_place_id = %d", $place_id)) as $r) {
+        $existing = $wpdb->get_results($wpdb->prepare("SELECT review_id, author_url FROM $review_table WHERE google_place_id = %d", $place_id));
+        // Not knowing what is there already would add it twice.
+        $this->must($wpdb->last_error === '');
+        foreach ((array) $existing as $r) {
             $by_review[strtolower($r->review_id)] = $r->review_id;
             if ($r->author_url !== null) {
                 $by_author[strtolower($r->author_url)] = $r->review_id;
@@ -230,7 +233,9 @@ class Transfer {
 
         // The rating history of the Overview page.
         $stats_table = $wpdb->prefix . Database::STATS_TABLE;
-        $times = array_flip(array_map('intval', $wpdb->get_col($wpdb->prepare("SELECT time FROM $stats_table WHERE google_place_id = %d", $place_id))));
+        $known = $wpdb->get_col($wpdb->prepare("SELECT time FROM $stats_table WHERE google_place_id = %d", $place_id));
+        $this->must($wpdb->last_error === '');
+        $times = array_flip(array_map('intval', $known));
         foreach (isset($in['stats']) && is_array($in['stats']) ? $in['stats'] : array() as $s) {
             $time = $this->number($s, 'time');
             if (!$time || isset($times[$time])) {

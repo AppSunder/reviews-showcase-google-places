@@ -31,13 +31,30 @@ class Migration {
     // account code of a connection service this plugin no longer has.
     const NOT_COPIED = array('grw_do_activation', 'grw_auth_code');
 
+    // Set while this plugin is being switched off: a request that started before must not take the widgets back again. It wears off by
+    // itself, for a site that switches plugins without WordPress's activation step.
+    const HOLD = 'rsgp_migration_hold';
+    const HOLD_SECONDS = 60;
+
+    // When the last incomplete try was, so a site where it keeps failing does not repeat it on every page.
+    const TRIED = 'rsgp_migration_tried';
+
     private static $missing = '__rsgp_option_missing__';
 
     public static function maybe_run() {
         if (get_option(self::DONE, self::$missing) !== self::$missing) {
             return;
         }
+        if (time() - (int) get_option(self::HOLD, 0) < self::HOLD_SECONDS || time() - (int) get_option(self::TRIED, 0) < 60) {
+            return;
+        }
         self::run();
+    }
+
+    // On activation: this plugin is wanted, whatever was decided a moment ago.
+    public static function release() {
+        delete_option(self::HOLD);
+        delete_option(self::TRIED);
     }
 
     // Returns what it did, for the tests and the debug page.
@@ -45,6 +62,7 @@ class Migration {
         global $wpdb;
 
         $report = array('options' => 0, 'widgets' => 0, 'cron' => false);
+        $failed = array();
 
         // Every option the plugin owned. The names are read from the database, not from a list, so one added in a later version is found too.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- once per site, on the options table, to find the plugin's own option names
@@ -59,8 +77,11 @@ class Migration {
                 continue;
             }
             // The copy loads the way the original did: a log kept out of every page load stays out of it.
-            add_option($new, get_option($old), '', in_array($row->autoload, array('no', 'off'), true) ? 'no' : 'yes');
-            $report['options']++;
+            if (add_option($new, get_option($old), '', in_array($row->autoload, array('no', 'off', 'auto-off'), true) ? 'no' : 'yes')) {
+                $report['options']++;
+            } elseif (get_option($new, self::$missing) === self::$missing) {
+                $failed[] = 'the setting ' . $new;
+            }
         }
 
         // The original is running: it still needs its widgets and its schedule. No done flag, so this runs again once it is off.
@@ -69,13 +90,35 @@ class Migration {
         }
 
         // Saved widgets are posts of the plugin's own type.
-        $report['widgets'] = self::move_widgets(self::OLD_POST_TYPE, self::NEW_POST_TYPE);
+        $moved = self::move_widgets(self::OLD_POST_TYPE, self::NEW_POST_TYPE);
+        if ($moved === false) {
+            $failed[] = 'the widgets';
+        } elseif ($moved > 0) {
+            $report['widgets'] = $moved;
+            // The list was copied while the original was still running, perhaps before its last widget was made.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, before its post type is registered
+            $published = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s AND post_status = 'publish'", self::NEW_POST_TYPE));
+            $ids = array_unique(array_filter(array_map('intval', array_merge(explode(',', (string) get_option('rsgp_feed_ids', '')), $published))));
+            sort($ids);
+            update_option('rsgp_feed_ids', implode(',', $ids));
+        }
 
         // The refresh schedule under its old name would never run again; the new one is scheduled by Reviews_Cron once the options are in place.
         if (function_exists('wp_clear_scheduled_hook') && wp_next_scheduled(self::OLD_CRON)) {
-            wp_clear_scheduled_hook(self::OLD_CRON);
-            $report['cron'] = true;
+            $cleared = wp_clear_scheduled_hook(self::OLD_CRON);
+            $report['cron'] = $cleared !== false && !is_wp_error($cleared);
+            if (!$report['cron']) {
+                $failed[] = 'the old refresh schedule';
+            }
         }
+
+        // Not done: what did work is skipped next time, the rest is tried again.
+        if ($failed) {
+            update_option(self::TRIED, time(), false);
+            update_option('rsgp_last_error', time() . ': Moving from the original plugin is not finished: ' . implode(', ', $failed) . '. ' . $wpdb->last_error);
+            return $report + array('failed' => $failed);
+        }
+        delete_option(self::TRIED);
 
         update_option('rsgp_prefix_migration_report', wp_json_encode($report + array('at' => time())), false);
         update_option(self::DONE, RSGP_VERSION);
@@ -84,12 +127,20 @@ class Migration {
     }
 
     // On deactivation: with the original plugin there to go back to, give it its widgets again. Reactivating this plugin moves them
-    // back. On a multisite this covers the current site only.
+    // back. This covers the current site; Deactivator goes through the others of a network. False when there was nothing to go back to
+    // or the widgets could not be moved, in which case nothing else changed.
     public static function restore() {
+        global $wpdb;
+
         if (!self::original_installed()) {
             return false;
         }
-        self::move_widgets(self::NEW_POST_TYPE, self::OLD_POST_TYPE);
+        update_option(self::HOLD, time());
+        if (self::move_widgets(self::NEW_POST_TYPE, self::OLD_POST_TYPE) === false) {
+            delete_option(self::HOLD);
+            update_option('rsgp_last_error', time() . ': The widgets could not be handed back to the original plugin: ' . $wpdb->last_error);
+            return false;
+        }
         delete_option(self::DONE);
         return true;
     }
@@ -121,19 +172,23 @@ class Migration {
         return false;
     }
 
+    // How many were moved, or false when the database refused.
     private static function move_widgets($from, $to) {
         global $wpdb;
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the plugin's own posts, to clear their caches after the move
         $ids = (array) $wpdb->get_col($wpdb->prepare("SELECT ID FROM {$wpdb->posts} WHERE post_type = %s", $from));
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- one update of the plugin's own posts
-        $moved = (int) $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", $to, $from));
+        $moved = $wpdb->query($wpdb->prepare("UPDATE {$wpdb->posts} SET post_type = %s WHERE post_type = %s", $to, $from));
+        if ($moved === false) {
+            return false;
+        }
         // A persistent object cache would otherwise go on answering with the old type.
         if (function_exists('clean_post_cache')) {
             foreach ($ids as $id) {
                 clean_post_cache((int) $id);
             }
         }
-        return $moved;
+        return (int) $moved;
     }
 }

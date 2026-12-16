@@ -61,6 +61,7 @@ class Uninstaller {
         }
 
         wp_clear_scheduled_hook(self::CRON);
+        wp_clear_scheduled_hook(Refresh_Health::RETRY);
 
         // The plugin's own tables always; the old copies it was built on only when the original plugin is not there to use them.
         // The old tables' rows point at the same photo files, so they stay while the original plugin may show them.

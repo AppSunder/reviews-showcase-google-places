@@ -21,9 +21,14 @@ class Google_Api_Old {
         }
 
         // Second call with default 'newest' sorting method
-        $result = $this->refresh($pid, $lang, $key, $local_img);
+        $newest = $this->refresh($pid, $lang, $key, $local_img);
 
-        return $result;
+        // The place and its first reviews are saved by now, so it is connected; only the newest ones are missing.
+        if ($newest['status'] === 'failed' && empty($newest['result']['denied'])) {
+            $result['result']['partial'] = 'Connected, but the newest reviews could not be fetched: ' . $newest['result']['error_message'];
+            return $result;
+        }
+        return $newest;
     }
 
     public function refresh($pid, $lang, $key, $local_img = false) {
@@ -64,7 +69,9 @@ class Google_Api_Old {
             }
 
             if ($db_save) {
-                $this->dao->save($data, $local_img);
+                if (!$this->dao->save($data, $local_img)) {
+                    return array('status' => 'failed', 'result' => array('error_message' => 'The reviews could not be saved: ' . $this->dao->problem() . '.', 'denied' => false));
+                }
             }
 
             $business_photo = empty($data->business_photo) ? RSGP_GOOGLE_BIZ : $data->business_photo;

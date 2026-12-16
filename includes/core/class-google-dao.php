@@ -7,16 +7,28 @@ class Google_Dao {
 
     private $helper;
 
+    // What the database said when a write of the last save() failed.
+    private $problem = '';
+
     public function __construct(Connect_Helper $helper) {
         $this->helper = $helper;
     }
 
+    public function problem() {
+        return $this->problem;
+    }
+
+    // Whether the place and every review Google sent are in the database now. The place counts as refreshed only then, so one that keeps
+    // failing shows up as getting older.
     public function save($place, $local_img = true) {
         global $wpdb;
 
+        $this->problem = '';
+
         // Until the old tables are copied over, nothing is written: the copy empties the new tables first, which would lose it.
         if (!\RSGP\Includes\Table_Migration::done()) {
-            return;
+            $this->problem = 'the old tables are still being copied';
+            return false;
         }
 
         $log = array(round(microtime(true) * 1000));
@@ -35,6 +47,12 @@ class Google_Dao {
             $db_place_id = $this->insert_place($place, $local_img, $log);
         }
         $this->log_last_error($wpdb);
+
+        // Reviews without a place would belong to nobody.
+        if (!$db_place_id) {
+            update_option('rsgp_save_log', implode('_', $log));
+            return false;
+        }
 
         // Insert or update Google reviews
         if (isset($place->reviews)) {
@@ -112,7 +130,21 @@ class Google_Dao {
             }
         }
 
+        if ($this->problem === '') {
+            $this->wrote($wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, array('updated' => round(microtime(true) * 1000)), array('id' => $db_place_id)));
+        }
+
         update_option('rsgp_save_log', implode('_', $log));
+        return $this->problem === '';
+    }
+
+    // Notes a write that failed, and passes its result on.
+    private function wrote($result) {
+        global $wpdb;
+        if ($result === false && $this->problem === '') {
+            $this->problem = $wpdb->last_error ? $wpdb->last_error : 'a write to the database failed';
+        }
+        return $result;
     }
 
     private function old_review_id($db_place_id, $review) {
@@ -162,14 +194,21 @@ class Google_Dao {
             'url'          => isset($place->url) ? $place->url     : null,
             'website'      => isset($place->website) ? $place->website : null,
             'icon'         => isset($place->icon) ? $place->icon : null,
-            'address'      => isset($place->formatted_address) ? $place->formatted_address : null,
-            'updated'      => round(microtime(true) * 1000)
+            'address'      => isset($place->formatted_address) ? $place->formatted_address : null
         );
         if (isset($place->map_url) && strlen($place->map_url) > 0) {
             $atts['map_url'] = $place->map_url;
         }
 
-        $wpdb->insert($wpdb->prefix . Database::BUSINESS_TABLE, $atts);
+        if ($wpdb->insert($wpdb->prefix . Database::BUSINESS_TABLE, $atts) === false) {
+            $error = $wpdb->last_error;
+            // Another request may have added the same place since it was looked up: that row is the place, rating history included.
+            $other = $wpdb->get_var($wpdb->prepare("SELECT id FROM " . $wpdb->prefix . Database::BUSINESS_TABLE . " WHERE place_id = %s", $pid));
+            if (!$other) {
+                $this->problem = $error ? $error : 'the place could not be added';
+            }
+            return (int) $other;
+        }
         $db_place_id = $wpdb->insert_id;
 
         array_push($log, 'ip[' . $pid . ',' . $name . ',' . $rating . ',' . $review_count . ']');
@@ -188,7 +227,7 @@ class Google_Dao {
         $rating = empty($place->rating) ? '' : $place->rating;
 
         // Update Google place name and rating
-        $update_params = array('updated' => round(microtime(true) * 1000));
+        $update_params = array();
 
         if (!empty($name)) {
             $update_params['name'] = $name;
@@ -217,7 +256,9 @@ class Google_Dao {
             $update_params['url'] = $place->url;
         }
 
-        $wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, $update_params, array('ID' => $db_place_id));
+        if ($update_params) {
+            $this->wrote($wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, $update_params, array('id' => $db_place_id)));
+        }
 
         array_push($log, 'up[' . $db_place_id . ',' . $name . ',' . $rating . ',' . $review_count . ']');
 
@@ -322,7 +363,10 @@ class Google_Dao {
             $urls[] = $row->profile_photo_url;
             $urls = array_merge($urls, explode(';', (string) $row->images));
         }
-        $this->delete_local_files($urls);
+        // A photo that is still there keeps its rows, or nothing would say which file it was.
+        if (!$this->delete_local_files($urls)) {
+            return false;
+        }
         // The business row goes last: if a step before it fails the place stays listed and the delete can be run again.
         $steps = array(
             $wpdb->query(
@@ -517,7 +561,7 @@ class Google_Dao {
         }
 
         if (!empty($update_params)) {
-            $wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, $update_params, array('id' => $db_review_id));
+            $this->wrote($wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, $update_params, array('id' => $db_review_id)));
         }
 
         $this->upsert_review_text($pid, $review, $review_lang, $text);
@@ -537,7 +581,7 @@ class Google_Dao {
         $time = $this->review_time($review);
         $author_name = empty($review->author_name) ? null : $review->author_name;
 
-        $wpdb->insert($wpdb->prefix . Database::REVIEW_TABLE, array(
+        $added = $wpdb->insert($wpdb->prefix . Database::REVIEW_TABLE, array(
             'google_place_id'   => $db_place_id,
             'review_id'         => $review_id,
             'rating'            => $rating,
@@ -553,7 +597,17 @@ class Google_Dao {
             'reply_time'        => $reply_time
         ) + (\RSGP\Includes\Retention::ready() ? array('seen' => time()) : array()));
 
-        $db_review_id = $wpdb->insert_id;
+        if ($added === false) {
+            $error = $wpdb->last_error;
+            // Added by another request in the meantime, or not at all.
+            $other = $this->old_review_id($db_place_id, $review);
+            if ($other) {
+                $this->update_review($pid, $review, $review_lang, $author_img, $images, $reply, $reply_time, $other, $log);
+            } else {
+                $this->problem = $this->problem !== '' ? $this->problem : ($error ? $error : 'a review could not be added');
+            }
+            return;
+        }
 
         $this->upsert_review_text($pid, $review, $review_lang, $text);
 
@@ -572,8 +626,8 @@ class Google_Dao {
             return;
         }
 
-        $wpdb->query($wpdb->prepare('INSERT INTO ' . $wpdb->prefix . Database::TEXT_TABLE . ' (review_id, lang, text) ' .
-            'VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE text = VALUES(text)', $review_id, $lang, $text));
+        $this->wrote($wpdb->query($wpdb->prepare('INSERT INTO ' . $wpdb->prefix . Database::TEXT_TABLE . ' (review_id, lang, text) ' .
+            'VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE text = VALUES(text)', $review_id, $lang, $text)));
 
         $this->log_last_error($wpdb);
     }

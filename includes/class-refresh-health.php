@@ -19,6 +19,9 @@ class Refresh_Health {
 
     const OPTION = 'rsgp_refresh_health';
 
+    // The retry has a hook of its own: WordPress refuses a single event within ten minutes of another on the same hook.
+    const RETRY = 'rsgp_revupd_retry';
+
     // A place that has not refreshed for 2 days is flagged, or for two rounds of the schedule when that is longer than a day.
     public static function stale_after() {
         $schedules = wp_get_schedules();
@@ -51,7 +54,11 @@ class Refresh_Health {
             // 1 hour, then 2, 4, 8 and at most a day between tries.
             $state['next']  = time() + HOUR_IN_SECONDS * min(24, pow(2, min(5, $state['fails'] - 1)));
             // The schedule's own next run may be a week away; this one is the retry.
-            wp_schedule_single_event($state['next'], 'rsgp_revupd_schedule');
+            wp_clear_scheduled_hook(self::RETRY);
+            if (wp_schedule_single_event($state['next'], self::RETRY) === false) {
+                // Nothing would come back to try again, so the next run of the schedule must not be held off either.
+                $state['next'] = 0;
+            }
         }
         update_option(self::OPTION, $state, false);
         self::notify();
@@ -107,9 +114,11 @@ class Refresh_Health {
         return $state['next'] > time();
     }
 
-    // A new key, or a person pressing connect, deserves an immediate try.
-    public static function reset() {
+    // A new key, or a person pressing connect, deserves an immediate try. $all false: only the key was seen to work, as by a search for a
+    // place, which says nothing about the place whose refresh failed.
+    public static function reset($all = true) {
         $state = self::state();
+        if (!$all && !empty($state['part'])) return;
         if ($state['fails'] === 0 && $state['next'] === 0 && $state['error'] === '') return;
         $state['fails'] = 0;
         $state['error'] = '';
@@ -120,6 +129,9 @@ class Refresh_Health {
     // Which of the usual causes an error text is, and what to do about it.
     public static function explain($error) {
         $e = strtolower((string) $error);
+        if (strpos($e, 'could not be saved') !== false) {
+            return array('database', 'Google answered, but this site\'s database refused to store it: ' . $error . ' Ask your host whether the database is full or read only.');
+        }
         if (strpos($e, 'billing') !== false) {
             return array('billing', 'Billing is not switched on for the Google Cloud project that owns this key. In the Google Cloud Console open Billing, link a billing account to that project, then save the key again here to test it.');
         }
