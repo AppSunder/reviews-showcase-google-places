@@ -476,6 +476,9 @@ class Google_Dao {
         if (!empty($review_id)) {
             $update_params['review_id'] = $review_id;
         }
+        if (\RSGP\Includes\Retention::ready()) {
+            $update_params['seen'] = time();
+        }
         if (!empty($rating)) {
             $update_params['rating'] = $rating;
         }
@@ -531,7 +534,7 @@ class Google_Dao {
             'images'            => $images,
             'reply'             => $reply,
             'reply_time'        => $reply_time
-        ));
+        ) + (\RSGP\Includes\Retention::ready() ? array('seen' => time()) : array()));
 
         $db_review_id = $wpdb->insert_id;
 

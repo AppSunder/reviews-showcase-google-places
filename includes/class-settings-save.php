@@ -180,6 +180,20 @@ class Settings_Save {
             $notice_code = 'custom_msg';
         }
 
+        if (isset($_POST['save_retention'])) {
+            $months = isset($_POST['retention_months']) ? (int) $_POST['retention_months'] : 0;
+            $months = $months < Retention::MIN_MONTHS ? 0 : min($months, Retention::MAX_MONTHS);
+            update_option(Retention::OPTION, (string) $months);
+            if ($months > 0) {
+                Retention::ready();
+            }
+            $notice_code = 'custom_msg';
+            update_option('rsgp_notice_type', 'success');
+            update_option('rsgp_notice_msg', $months > 0
+                ? 'Reviews Google has not returned for ' . $months . ' months will be removed after a refresh.'
+                : 'Old reviews are kept for as long as the plugin is installed.');
+        }
+
         if (isset($_POST['remove_data'])) {
             $remove_data = $_POST['remove_data'] == 'Enable' ? '1' : '0';
             update_option(Uninstaller::FLAG, $remove_data);
@@ -214,7 +228,7 @@ class Settings_Save {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
             'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'del_dup_revs' => 'del_dup_revs', 'revupd_cron' => 'revupd_cron',
-            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer'
+            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {

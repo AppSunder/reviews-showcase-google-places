@@ -30,6 +30,17 @@ $rsgp_dm_disp = $rsgp_debug_mode ? 'flex' : 'none';
 
     <div class="grw-field">
         <div class="grw-field-label">
+            <label>Remove reviews Google has stopped returning after (months): <b><?php echo \RSGP\Includes\Retention::months() ? (int) \RSGP\Includes\Retention::months() . ' months' : 'off'; ?></b></label>
+            <p class="description">Google only returns a few reviews for a place, so the plugin keeps the older ones it has collected. Enter a number of months (3 or more) to remove a review, with its photo and text, once Google has not returned it for that long. A review Google still returns is never removed. Leave empty or 0 to keep them all.</p>
+        </div>
+        <div class="wp-review-field-option">
+            <?php wp_nonce_field('grw-wpnonce_save_retention', 'grw-form_nonce_save_retention'); ?>
+            <input type="number" name="retention_months" min="0" max="120" value="<?php echo (int) \RSGP\Includes\Retention::months() ?: ''; ?>" class="small-text" />
+            <input type="submit" value="Save" name="save_retention" class="button" />
+        </div>
+    </div>
+    <div class="grw-field">
+        <div class="grw-field-label">
             <label>Remove a reviewer's data</label>
             <p class="description">For a reviewer who asks to be removed. Type their name as shown on the review, or the link to their Google profile. Every stored review by exactly that name or link goes, with their photo and the pictures they added. Cannot be undone, and Google will bring a review back at the next refresh only if it still returns it.</p>
         </div>
