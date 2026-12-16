@@ -807,13 +807,15 @@ var rpi = rpi || {};
 
 rpi.Column = function(rootEl, options, names) {
 
-    const id = (rootEl.getAttribute('data-id') || '').replace(/[^\w-]/g, '');
+    // A number of its own for every root: one widget can be on a page twice, at two widths.
+    const id = rootEl.getAttribute('data-rpi') || String(rpi.Column.count = (rpi.Column.count || 0) + 1);
+    rootEl.setAttribute('data-rpi', id);
 
     const classRegExp = new RegExp(names.col + '-[xsml]+');
 
-    // Anchored at a rule boundary: an instance without an id must not match the tail of another widget's prefixed rule.
+    // Anchored at a rule boundary.
     const styleRegExp = new RegExp(
-        '(^|\\})' + (id ? '\\[data-id="' + id + '"\\]\\s+' : '') +
+        '(^|\\})\\[data-rpi="' + id + '"\\]\\s+' +
         '\\.' + names.card + '\\{--col:\\d+!important;--gap:\\d+!important\\}'
     );
 
@@ -823,9 +825,9 @@ rpi.Column = function(rootEl, options, names) {
         initTimeout = null,
         wrote = false;
 
-    // Roots with one key (one data-id twice, or none) share a rule: it stays in the sheet while any of them holds it.
+    // Two instances on one root share a rule: it stays in the sheet while any of them holds it.
     const owners = rpi.Column.owners || (rpi.Column.owners = {});
-    const key = (id ? '[data-id="' + id + '"] ' : '') + '.' + names.card;
+    const key = '[data-rpi="' + id + '"] .' + names.card;
 
     return This = {
 
@@ -884,7 +886,7 @@ rpi.Column = function(rootEl, options, names) {
             if (!/^\d+$/.test(String(col).trim())) return;
             col = parseInt(col, 10);
             const el = this.getStyle();
-            const style = (id ? '[data-id="' + id + '"] ' : '') + '.' + names.card + '{--col:' + col + '!important;--gap:' + (col - 1) + '!important}';
+            const style = key + '{--col:' + col + '!important;--gap:' + (col - 1) + '!important}';
             const own = styleRegExp.exec(el.textContent);
             if (!wrote) { wrote = true; owners[key] = (owners[key] || 0) + 1; }
             if (!own) {
@@ -1240,6 +1242,8 @@ rpi.Media = function(rootEl, options = {}, {root = 'rpi', card = 'rpi-card'} = {
                         This.show(thumbEl, i);
                         return false;
                     }
+                    // By keyboard too; the image's own alt text is its name.
+                    if (rpi.btn) rpi.btn(thumbEl);
                 })(thumbEls[i], i);
             }
         },
@@ -1262,6 +1266,9 @@ rpi.Media = function(rootEl, options = {}, {root = 'rpi', card = 'rpi-card'} = {
             let thumbs = el.getElementsByClassName('rpi-thumb');
             for (let i = 0; i < thumbs.length; i++) {
                 (function(thumb, i) {
+                    // A copy of the page's thumb has its attributes but not its key handler.
+                    thumb.classList.remove('rpi-btn');
+                    if (rpi.btn) rpi.btn(thumb);
                     thumb.onclick = function() {
                         let i = parseInt(thumb.getAttribute('data-idx'));
                         This.show(thumbEls[i], i);
@@ -1306,6 +1313,11 @@ rpi.Media = function(rootEl, options = {}, {root = 'rpi', card = 'rpi-card'} = {
                 next = content.querySelector('.rpi-lightbox-next');
 
             img.src = src;
+            img.alt = el.alt || '';
+            if (rpi.btn) {
+                rpi.btn(prev, rpi.Utils.__('Previous photo', options.trans));
+                rpi.btn(next, rpi.Utils.__('Next photo', options.trans));
+            }
             if (rev.innerHTML !== cardHTML) {
                 rev.innerHTML = cardHTML;
                 // The lightbox keeps the same node in place, so the pane would open at the previous review's offset.

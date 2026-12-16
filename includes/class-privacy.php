@@ -173,6 +173,7 @@ class Privacy {
         $removed = $this->dao->delete_reviews($rows);
         if ($removed > 0) {
             Core::clear_feed_cache();
+            Core::clear_old_caches();
             Page_Cache::purge();
         }
         return array('removed' => $removed, 'failed' => count($rows) - $removed);

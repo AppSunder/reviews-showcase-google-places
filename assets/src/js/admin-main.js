@@ -362,7 +362,7 @@ jQuery(document).ready(function($) {
 
         function updatePlace($row) {
             var conns = $row.data('conns') || [],
-                i = 0, last = null;
+                i = 0, done = 0, last = null;
 
             // One row at a time.
             if ($('.grw-place-busy', $placesTable).length) return;
@@ -370,7 +370,8 @@ jQuery(document).ready(function($) {
 
             function finish(err) {
                 $row.removeClass('grw-place-busy');
-                if (err) {
+                // Nothing came through. Some languages did: the row shows what they brought, and the message says what is missing.
+                if (err && !last) {
                     RSGP_TOAST.show({msg: err, type: 'error'});
                     return;
                 }
@@ -389,6 +390,10 @@ jQuery(document).ready(function($) {
                     }
                 }
                 $('.grw-place-updated', $row).text('just now').attr('title', new Date().toLocaleString());
+                if (err) {
+                    RSGP_TOAST.show({msg: 'Updated in ' + done + ' of ' + conns.length + ' languages. ' + err, type: 'error'});
+                    return;
+                }
                 RSGP_TOAST.show(last && last.partial ? {msg: $('<i>').text(last.partial).html(), type: 'error'} : {msg: 'Reviews updated successfully.', type: 'success'});
             }
 
@@ -402,6 +407,7 @@ jQuery(document).ready(function($) {
             function handle(res) {
                 if (res && res.status == 'success') {
                     last = res.result;
+                    done++;
                     next();
                 } else {
                     finish(rsgp_get_error(res) || 'Update failed, please try again later.');

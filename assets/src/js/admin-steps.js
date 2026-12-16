@@ -310,13 +310,20 @@ function rsgp_steps(root, cfg) {
     }
 
     // A save from step 3 (the badge's site switch, extra = {global}) may come back as a new widget as well.
+    // One at a time: the switch pressed while the setup saves waits for it, or the older answer could land last.
+    let sending = false;
+    const waiting = [];
     W.save = (extra, cb) => {
+        if (sending) return waiting.push([extra, cb]);
+        sending = true;
         const sent = snapshot();
         post(val('save'), payload(extra), res => {
             const meanwhile = snapshot() !== sent;
+            sending = false;
             if (res.status === 'success' && res.result && res.result.id) adopt(res);
             cb(res);
             if (res.status === 'success') state.saved = meanwhile ? sent : snapshot();
+            if (waiting.length) W.save(...waiting.shift());
             foot();
             // A commit while it saved goes now; after a failure the next commit tries again.
             if (pending) { pending = false; if (res.status === 'success') commit(); }
@@ -373,18 +380,25 @@ function rsgp_steps(root, cfg) {
             tiles.children[state.tiles.indexOf(t) + 1].querySelector('select').focus();
         };
 
+        // The place in this language is a tile's already, or will be again if the tile's language change fails.
+        const holds = (t, k) => !choosing(t) && key(t) === k || !!t.was && (t.was.connected || t.was.lang) && t.id + '|' + t.was.lang === k;
+
         const relang = (t, lang) => {
-            if (state.tiles.some(x => x !== t && !choosing(x) && key(x) === t.id + '|' + lang)) { drawTiles(); return toast('<b>' + esc(t.name) + '</b> is already here in this language.', 'error'); }
+            if (state.tiles.some(x => x !== t && holds(x, t.id + '|' + lang))) { drawTiles(); return toast('<b>' + esc(t.name) + '</b> is already here in this language.', 'error'); }
             // Every language is what the place has already: nothing to fetch.
-            if (lang === '') { t.lang = ''; t.connected = true; redrawStart(); return; }
-            const was = t.lang, wasOn = t.connected;
+            if (lang === '') { t.lang = ''; t.connected = true; delete t.was; redrawStart(); return; }
+            // The language it has is kept for it until the new one answers: a failure goes back to it. Changed again meanwhile, it is
+            // still the one to go back to.
+            if (!t.was) t.was = {lang: t.lang, connected: t.connected};
             t.lang = lang;
             t.connected = false;
             drawTiles();
             const done = (err, result) => {
                 // A place removed meanwhile stays removed.
-                if (!state.tiles.includes(t)) return;
-                if (err) { t.lang = was; t.connected = wasOn; redrawStart(); return toast(err, 'error'); }
+                if (!state.tiles.includes(t) || t.lang !== lang || !t.was) return;
+                const was = t.was;
+                delete t.was;
+                if (err) { Object.assign(t, was); redrawStart(); return toast(err, 'error'); }
                 addTile({id: t.id, name: result.name, photo: result.photo, rating: result.rating, total: result.user_ratings_total, address: t.address, lang, connected: true});
                 redrawStart();
             };
@@ -395,7 +409,7 @@ function rsgp_steps(root, cfg) {
         // A pick answered after step 1 was drawn again belongs on the step as it is now.
         const onPick = place => {
             const k = place.id + '|' + (place.lang || V.lang);
-            if (state.tiles.some(t => key(t) === k)) return;
+            if (state.tiles.some(t => holds(t, k))) return;
             addTile(place);
             redrawTiles();
             const done = (err, result) => {
@@ -445,7 +459,8 @@ function rsgp_steps(root, cfg) {
     }
 
     function picker(onAdd) {
-        const places = V.places;
+        // As it is now: a place that finishes connecting while the list is open would have no row in it.
+        const places = V.places.slice();
         const added = new Set(state.tiles.map(key));
         const modal = h('div', {class: 'grw-badge-modal'});
         const box = h('div', {class: 'grw-badge-modal-box', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Use a connected business'});

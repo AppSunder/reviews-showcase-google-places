@@ -399,6 +399,22 @@ class Google_Dao {
             $urls[] = $row->profile_photo_url;
             $urls   = array_merge($urls, explode(';', (string) $row->images));
         }
+        // Two reviews of one place can show the same file, and the one that stays still needs it.
+        $marks  = implode(',', array_fill(0, count($ids), '%d'));
+        $others = $wpdb->get_results($wpdb->prepare(
+            "SELECT profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id NOT IN ($marks)" .
+            " AND google_place_id IN (SELECT google_place_id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks))",
+            array_merge($ids, $ids)
+        ));
+        if ($wpdb->last_error !== '') {
+            return 0;
+        }
+        $used = array();
+        foreach ($others as $row) {
+            $used[] = $row->profile_photo_url;
+            $used   = array_merge($used, explode(';', (string) $row->images));
+        }
+        $urls = array_diff(array_filter($urls), $used);
         // A file that is still there keeps its rows, so the removal can be run again.
         if (!$this->delete_local_files($urls)) {
             return 0;
@@ -437,17 +453,18 @@ class Google_Dao {
     // Whether none of them is left.
     private function delete_local_files($urls) {
         $upload_dir = wp_upload_dir(null, false);
-        $base_url = trailingslashit($upload_dir['baseurl']);
+        // The uploads folder by its path alone: the address before it may have changed since the file was saved, from http to https or to
+        // another domain. The last two folders (wp-content/uploads, or sites/2 on a network) also survive a move out of a subfolder.
+        $folders = array_slice(array_filter(explode('/', (string) wp_parse_url($upload_dir['baseurl'], PHP_URL_PATH)), 'strlen'), -2);
+        $tail = '/' . implode('/', $folders) . '/';
         $base_dir = trailingslashit($upload_dir['basedir']);
         $left = false;
         foreach (array_unique(array_filter($urls)) as $url) {
-            // The same uploads folder whether the site was http or https when the file was saved.
-            $same = preg_replace('#^https?:#i', '', $url);
-            $base = preg_replace('#^https?:#i', '', $base_url);
-            if (strpos($same, $base) !== 0) {
+            $at = $folders ? strpos((string) wp_parse_url($url, PHP_URL_PATH), $tail) : false;
+            if ($at === false) {
                 continue;
             }
-            $path = $base_dir . str_replace('..', '', substr($same, strlen($base)));
+            $path = $base_dir . str_replace('..', '', substr((string) wp_parse_url($url, PHP_URL_PATH), $at + strlen($tail)));
             if (is_file($path)) {
                 wp_delete_file($path);
                 // wp_delete_file has no result on older WordPress: look.
