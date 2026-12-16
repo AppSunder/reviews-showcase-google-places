@@ -128,7 +128,7 @@ class Plugin_Places {
                     $custom_photo = empty($place->custom_photo) ? '' : $place->custom_photo;
                     ?>
                     <tr data-id="<?php echo esc_attr($place->id); ?>" data-pid="<?php echo esc_attr($place->place_id); ?>" data-url="<?php echo esc_attr((string) $place->map_url); ?>" data-conns="<?php echo esc_attr(wp_json_encode(array($pair))); ?>" data-name="<?php echo esc_attr($place->name); ?>" data-reviews="<?php echo esc_attr(number_format_i18n((int) $place->db_review_count)); ?>">
-                        <td class="column-primary grw-col-place" data-colname="Place">
+                        <td class="column-primary grw-col-place">
                             <div class="grw-place">
                                 <img src="<?php echo esc_url($photo); ?>" alt="" width="40" height="40" loading="lazy" onerror="if(this.src!='<?php echo esc_url(RSGP_GOOGLE_BIZ); ?>')this.src='<?php echo esc_url(RSGP_GOOGLE_BIZ); ?>';">
                                 <div class="grw-place-text">
