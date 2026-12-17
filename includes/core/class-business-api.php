@@ -80,9 +80,9 @@ class Business_Api {
         $base    = 'https://businessprofilereviews.googleapis.com/v1alpha/' . $location;
         $summary = $this->get($base . '/reviewSummary', array());
         $reviews = array();
-        $total   = 0;
+        $total   = null;
         $whole   = $this->pages($base . '/reviews', array('pageSize' => self::PAGE), function ($json) use (&$reviews, &$total) {
-            $total = isset($json->totalSize) ? max($total, (int) $json->totalSize) : $total;
+            $total = isset($json->totalSize) ? max((int) $total, (int) $json->totalSize) : $total;
             foreach (isset($json->reviews) ? $json->reviews : array() as $review) {
                 if (!empty($review->reviewId) && !empty($review->starRating)) {
                     $reviews[$review->reviewId] = $review;
@@ -91,9 +91,10 @@ class Business_Api {
         });
         return (object) array(
             'rating'   => isset($summary->averageRating) ? (float) $summary->averageRating : 0,
-            'total'    => isset($summary->reviewCount) ? (int) $summary->reviewCount : $total,
+            'total'    => isset($summary->reviewCount) ? (int) $summary->reviewCount : (int) $total,
             'reviews'  => array_values($reviews),
-            'complete' => $whole && count($reviews) > 0 && count($reviews) >= $total,
+            // Google's total has to be there and be met: reviews may be removed on the strength of this.
+            'complete' => $whole && $total > 0 && count($reviews) >= $total,
         );
     }
 
@@ -118,7 +119,7 @@ class Business_Api {
 
     private function get($url, $query) {
         $url .= $query ? '?' . http_build_query($query, '', '&') : '';
-        return $this->answer(wp_remote_get($url, Google_Http::args(array('headers' => array('Authorization' => 'Bearer ' . $this->access)))));
+        return $this->answer(wp_remote_get($url, Google_Http::args(array('limit_response_size' => 5 * MB_IN_BYTES, 'headers' => array('Authorization' => 'Bearer ' . $this->access)))));
     }
 
     private function answer($res, $must_have = '') {
@@ -131,8 +132,10 @@ class Business_Api {
             if ($json->error === 'invalid_grant') {
                 throw new \RuntimeException('Business Profile: Google ended the access. Connect again under Settings, Google.');
             }
-            throw new \RuntimeException('Business Profile: ' . (empty($json->error_description) ? $json->error : $json->error_description));
+            $error = new \RuntimeException('Business Profile: ' . (empty($json->error_description) ? $json->error : $json->error_description));
+            throw $error;
         }
-        throw new \RuntimeException('Business Profile: ' . Connect_Helper::failed($res, $json));
+        $error = new \RuntimeException('Business Profile: ' . Connect_Helper::failed($res, $json));
+        throw $error;
     }
 }

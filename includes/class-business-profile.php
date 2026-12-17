@@ -1,11 +1,10 @@
 <?php
-// phpcs:disable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,PluginCheck.Security.DirectDB.UnescapedDBParameter -- the plugin's own table: its name is made from $wpdb->prefix and a constant, and every value goes through a placeholder
 
 namespace RSGP\Includes;
 
 use RSGP\Includes\Core\Business_Api;
+use RSGP\Includes\Core\Connect_Helper;
 use RSGP\Includes\Core\Core;
-use RSGP\Includes\Core\Database;
 use RSGP\Includes\Core\Google_Dao;
 use RSGP\Includes\Core\Place_Settings;
 
@@ -75,7 +74,7 @@ class Business_Profile {
     // WordPress brings its own version for a PHP without the extension, but does not always load it.
     private static function sodium() {
         if (!function_exists('sodium_crypto_secretbox')) {
-            require_once ABSPATH . WPINC . '/sodium_compat/autoload.php';
+            require_once ABSPATH . 'wp-includes/sodium_compat/autoload.php';
         }
     }
 
@@ -83,13 +82,13 @@ class Business_Profile {
     private static function seal($plain) {
         self::sodium();
         $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-        return base64_encode($nonce . sodium_crypto_secretbox($plain, $nonce, hash('sha256', wp_salt('auth'), true))); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- encrypted bytes, for a text column
+        return bin2hex($nonce . sodium_crypto_secretbox($plain, $nonce, hash('sha256', wp_salt('auth'), true)));
     }
 
     private static function open($sealed) {
         self::sodium();
-        $raw = base64_decode((string) $sealed, true); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- reverses seal()
-        if ($raw === false || strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+        $raw = ctype_xdigit((string) $sealed) ? hex2bin($sealed) : '';
+        if (strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
             return '';
         }
         $nonce = substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
@@ -101,9 +100,11 @@ class Business_Profile {
         return new Business_Api((string) get_option(self::CLIENT), self::open(get_option(self::SECRET)));
     }
 
-    // Signed in. Throws when the stored access is of no use.
-    private static function signed_in() {
-        $token = self::open(get_option(self::TOKEN));
+    // Signed in, with the stored access unless another is given. Throws when the stored access is of no use here.
+    private static function signed_in($token = '') {
+        if ($token === '' && self::connected()) {
+            $token = self::open(get_option(self::TOKEN));
+        }
         if ($token === '') {
             throw new \RuntimeException('Business Profile: the saved access can no longer be read. Connect again under Settings, Google.');
         }
@@ -124,35 +125,40 @@ class Business_Profile {
         return admin_url('admin-post.php?action=rsgp_business_callback');
     }
 
-    private function refuse_strangers($nonce) {
-        if (!current_user_can('manage_options') || !self::available() || !wp_verify_nonce($nonce, 'rsgp_business')) {
+    // Only for who may change the settings, with a form or an answer of their own.
+    private function expired_unless($valid) {
+        if (!$valid || !current_user_can('manage_options') || !self::available()) {
             wp_die('This link has expired. Open Settings, Google and try again.', '', array('response' => 403));
         }
     }
 
     public function connect() {
-        $this->refuse_strangers(isset($_POST['rsgp_nonce']) ? sanitize_key(wp_unslash($_POST['rsgp_nonce'])) : ''); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in the call
+        $this->expired_unless(isset($_POST['rsgp_nonce']) && wp_verify_nonce(sanitize_key(wp_unslash($_POST['rsgp_nonce'])), 'rsgp_business'));
         if (!get_option(self::CLIENT) || !get_option(self::SECRET)) {
             $this->done('Save the client ID and the client secret first.', true);
         }
+        add_filter('allowed_redirect_hosts', function ($hosts) {
+            $hosts[] = 'accounts.google.com';
+            return $hosts;
+        });
         // The nonce comes back as the state, which ties Google's answer to the person who asked.
-        wp_redirect(self::api()->sign_in_url(self::back_url(), wp_create_nonce('rsgp_business'))); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- always Google's sign-in page
+        wp_safe_redirect(self::api()->sign_in_url(self::back_url(), wp_create_nonce('rsgp_business')));
         exit;
     }
 
     public function callback() {
-        // phpcs:disable WordPress.Security.NonceVerification.Recommended -- the state is the nonce, verified first
-        $this->refuse_strangers(isset($_REQUEST['state']) ? sanitize_key(wp_unslash($_REQUEST['state'])) : '');
+        $this->expired_unless(isset($_REQUEST['state']) && wp_verify_nonce(sanitize_key(wp_unslash($_REQUEST['state'])), 'rsgp_business'));
         $code = isset($_REQUEST['code']) ? sanitize_text_field(wp_unslash($_REQUEST['code'])) : '';
-        // phpcs:enable WordPress.Security.NonceVerification.Recommended
         if ($code === '') {
             $this->done('Google did not give access, so nothing was changed.', true);
         }
+        $linked = 0;
         try {
             $token = self::api()->exchange($code, self::back_url());
+            // The places first: if that fails, the connection there was stays whole.
+            $linked = $this->link($token);
             update_option(self::TOKEN, self::seal($token), false);
             update_option(self::SITE, Google_Key::host(), false);
-            $linked = $this->link();
         } catch (\RuntimeException $e) {
             $this->done($e->getMessage(), true);
         }
@@ -170,8 +176,8 @@ class Business_Profile {
     }
 
     // Matches the places on this site to the businesses of the account by their place ID. How many there are.
-    public function link() {
-        $locations = self::signed_in()->locations();
+    public function link($token = '') {
+        $locations = self::signed_in($token)->locations();
         $linked = array();
         foreach ($this->dao->get_places() as $place) {
             if (isset($locations[$place->place_id])) {
@@ -215,9 +221,15 @@ class Business_Profile {
     // Reads all reviews of a place again, in the form the other refreshes answer in. $lang is the language their text is stored under:
     // Google does not say which one a review is in.
     public function refresh($place, $lang, $local_img) {
+        // The comparison with what is stored needs to know when each review was last sent.
+        if (!Retention::ready()) {
+            return self::failed('The reviews could not be saved: the database could not be prepared.');
+        }
         try {
             if (!isset($this->read[$place->place_id])) {
+                $asked = time();
                 $this->read[$place->place_id] = self::signed_in()->reviews(self::location($place->place_id));
+                $this->read[$place->place_id]->asked = $asked;
             }
             $answer = $this->read[$place->place_id];
             if (!$answer->reviews) {
@@ -240,8 +252,8 @@ class Business_Profile {
             return self::failed('The reviews could not be saved: ' . $this->dao->problem() . '.');
         }
         // Only against the whole list: a missing page must not look like deleted reviews.
-        if ($answer->complete) {
-            $this->drop_gone($place, $answer->reviews);
+        if ($answer->complete && !$this->drop_gone($place, $answer)) {
+            return self::failed('Business Profile: reviews that were deleted at Google could not be removed here. It is tried again at the next refresh.');
         }
         return array('status' => 'success', 'result' => array(
             'id'                 => $place->place_id,
@@ -263,17 +275,13 @@ class Business_Profile {
     }
 
     private function convert($place, $reviews, $lang, $local_img) {
-        $photos  = $this->photos($place);
-        $removed = (array) get_option(self::REMOVED, array());
+        $photos  = wp_list_pluck($this->dao->review_rows($place->id), 'profile_photo_url', 'review_id');
         $copies  = 0;
         $out     = array();
         foreach ($reviews as $r) {
             $name    = isset($r->reviewer->displayName) ? $r->reviewer->displayName : '';
             $created = isset($r->createTime) ? (int) strtotime($r->createTime) : 0;
             $time    = isset($r->updateTime) ? (int) strtotime($r->updateTime) : $created;
-            if (array_intersect(array('google:' . self::id($r), self::fingerprint($place->id, $name, $time), self::fingerprint($place->id, $name, $created)), $removed)) {
-                continue;
-            }
             $review = (object) array(
                 'provider'    => 'google',
                 'id'          => self::id($r),
@@ -312,37 +320,34 @@ class Business_Profile {
         return trim((string) preg_replace('/\s*\(Translated by Google\).*$/s', '', $text));
     }
 
-    // review id => photo address, as stored now.
-    private function photos($place) {
-        global $wpdb;
-        return wp_list_pluck((array) $wpdb->get_results($wpdb->prepare(
-            'SELECT review_id, profile_photo_url FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . ' WHERE google_place_id = %d', $place->id
-        )), 'profile_photo_url', 'review_id');
-    }
-
-    private function drop_gone($place, $reviews) {
-        global $wpdb;
-        $there = array();
-        foreach ($reviews as $r) {
-            $there['google:' . self::id($r)] = true;
-        }
-        $rows = (array) $wpdb->get_results($wpdb->prepare('SELECT id, review_id FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . ' WHERE google_place_id = %d', $place->id));
-        $gone = array_filter($rows, function ($row) use ($there) { return !isset($there[$row->review_id]); });
-        foreach (array_chunk($gone, 100) as $batch) {
+    // Removes what is stored and no longer at Google. Whether all of it went.
+    private function drop_gone($place, $answer) {
+        foreach (array_chunk($this->gone($place, $answer), 100) as $batch) {
             $this->dao->delete_reviews($batch);
         }
+        return !$this->gone($place, $answer);
+    }
+
+    private function gone($place, $answer) {
+        if (!Retention::ready()) {
+            return array();
+        }
+        $there = array();
+        foreach ($answer->reviews as $r) {
+            $there['google:' . self::id($r)] = true;
+        }
+        return array_values(array_filter($this->dao->review_rows($place->id), function ($row) use ($there, $answer) {
+            // Only those not stored again since Google was asked: a refresh that started later knows better.
+            return !isset($there[$row->review_id]) && (int) $row->seen < $answer->asked;
+        }));
     }
 
     // Every day: what Google has not confirmed for 30 days goes, whether the access ended or the place was disconnected.
     public function expire() {
-        global $wpdb;
         if (get_option(self::PLACES) === false || !Retention::ready()) {
             return 0;
         }
-        $rows = (array) $wpdb->get_results($wpdb->prepare(
-            'SELECT id FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . ' WHERE review_id LIKE %s AND seen < %d',
-            $wpdb->esc_like(self::PREFIX) . '%', time() - self::KEEP_DAYS * DAY_IN_SECONDS
-        ));
+        $rows = $this->dao->unseen_since(self::PREFIX, time() - self::KEEP_DAYS * DAY_IN_SECONDS);
         $gone = 0;
         foreach (array_chunk($rows, 100) as $batch) {
             $gone += $this->dao->delete_reviews($batch);
@@ -354,20 +359,38 @@ class Business_Profile {
         return $gone;
     }
 
-    private static function fingerprint($place, $name, $time) {
-        return sha1((int) $place . '|' . $name . '|' . (int) $time);
+    // Everything one review can be known by later: its id, the reviewer's profile link, or their name with the time.
+    private static function marks($place, $review_id, $link, $name, $times) {
+        $marks = strpos((string) $review_id, self::PREFIX) === 0 ? array($review_id) : array();
+        if ($link) {
+            $marks[] = sha1((int) $place . '|' . $link);
+        }
+        foreach (array_filter($times) as $time) {
+            $marks[] = sha1((int) $place . '|' . $name . '|' . (int) $time);
+        }
+        return $marks;
     }
 
-    // Reviews removed on request: rows with their place, name and time.
+    // Reviews removed on request, by their rows.
     public static function forget($rows) {
+        $lock    = Table_Migration::take('rsgp_removed', 'rsgp_removed_lock', 10);
+        wp_cache_delete(self::REMOVED, 'options');
+        wp_cache_delete('notoptions', 'options');
         $removed = (array) get_option(self::REMOVED, array());
         foreach ($rows as $row) {
-            if (isset($row->google_place_id)) {
-                // By its id when it has one: an edit changes the time.
-                $removed[] = strpos($row->review_id, self::PREFIX) === 0 ? $row->review_id : self::fingerprint($row->google_place_id, (string) $row->author_name, $row->time);
-            }
+            $removed = array_merge($removed, self::marks($row->google_place_id, $row->review_id, $row->author_url, (string) $row->author_name, array($row->time)));
         }
         update_option(self::REMOVED, array_values(array_unique($removed)), false);
+        Table_Migration::unlock($lock);
+    }
+
+    // Whether a review Google sent, either way of reading, was removed on request.
+    public static function forgotten($place_id, $review, $review_id, $time) {
+        $removed = get_option(self::REMOVED);
+        return $removed && array_intersect(self::marks(
+            $place_id, $review_id, empty($review->author_url) ? '' : $review->author_url, empty($review->author_name) ? '' : $review->author_name,
+            array($time, empty($review->created) ? 0 : $review->created)
+        ), $removed);
     }
 
     public static function render() {
@@ -420,11 +443,12 @@ class Business_Profile {
 
     // The names of the linked places.
     private static function names($places) {
-        global $wpdb;
-        return (array) $wpdb->get_col($wpdb->prepare(
-            'SELECT name FROM ' . $wpdb->prefix . Database::BUSINESS_TABLE . ' WHERE place_id IN (' . implode(',', array_fill(0, count($places), '%s')) . ') ORDER BY name', array_keys($places)
-        ));
+        $names = array();
+        foreach ((new Google_Dao(new Connect_Helper()))->get_places() as $place) {
+            if (isset($places[$place->place_id])) {
+                $names[] = $place->name;
+            }
+        }
+        return $names;
     }
 }
-
-// phpcs:enable WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery,PluginCheck.Security.DirectDB.UnescapedDBParameter

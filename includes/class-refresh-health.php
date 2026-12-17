@@ -169,6 +169,21 @@ class Refresh_Health {
         return $stale;
     }
 
+    // Without a connected Business Profile always, with one only for a place to refresh that is not read through it.
+    private static function needs_key() {
+        global $wpdb;
+        if (!Business_Profile::connected()) {
+            return true;
+        }
+        $widgets = Core::place_connections();
+        foreach ((array) $wpdb->get_results("SELECT * FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE) as $row) {
+            if (Business_Profile::location($row->place_id) === '' && Place_Settings::refresh($row, isset($widgets[$row->place_id]['conns']) ? $widgets[$row->place_id]['conns'] : array())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Everything wrong right now, as a list of array(headline, what to do). Empty when all is well.
     public static function problems() {
         $problems = array();
@@ -181,7 +196,7 @@ class Refresh_Health {
             return $problems;
         }
 
-        if (!$key && !Business_Profile::connected()) {
+        if (!$key && self::needs_key()) {
             $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.', 'nokey');
             return $problems;
         }

@@ -298,7 +298,7 @@ class Transfer {
                 <input type="hidden" name="action" value="rsgp_export_reviews">
                 <?php wp_nonce_field('rsgp_export_reviews', 'rsgp_nonce', false); ?>
                 <p><button type="submit" class="button">Export reviews</button></p>
-                <p class="description">One file with every place, review, translation and the rating history. It holds reviewers' names and photo links, so store it with care. Widgets, settings, the Google key and stored photo files are not in it.</p>
+                <p class="description">One file with every place, review, translation and the rating history. It holds reviewers' names and photo links, so store it with care. Widgets, settings, the Google key, stored photo files and reviews read through a Google Business Profile are not in it.</p>
             </form>
             <?php } ?>
             <form method="post" action="<?php echo esc_url($url); ?>" enctype="multipart/form-data">

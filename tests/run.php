@@ -315,6 +315,56 @@ test('Settings forms: each submitted action needs the nonce its own form carries
     }
 });
 
+test('The Business Profile client reads every page and knows a whole list from a cut one', function () {
+    $api   = new RSGP\Includes\Core\Business_Api('ID', 'SECRET');
+    $sends = function ($body, $code = 200) { $GLOBALS['grw_test_response'] = array('code' => $code, 'body' => json_encode($body)); };
+    $says  = function ($fn) { try { $fn(); } catch (RuntimeException $e) { return $e->getMessage(); } return ''; };
+    $scope = RSGP\Includes\Core\Business_Api::SCOPE;
+
+    parse_str(parse_url($api->sign_in_url('https://example.com/back?action=x', 'STATE'), PHP_URL_QUERY), $sent);
+    check($sent['redirect_uri'] === 'https://example.com/back?action=x' && $sent['state'] === 'STATE' && $sent['access_type'] === 'offline' && !in_array('SECRET', $sent, true), 'the sign-in address is wrong');
+
+    $sends(array('access_token' => 'A', 'refresh_token' => 'R', 'scope' => 'openid ' . $scope));
+    check($api->exchange('CODE', 'back') === 'R', 'no lasting access');
+    $sends(array('access_token' => 'A', 'refresh_token' => 'R', 'scope' => 'openid'));
+    check(strpos($says(function () use ($api) { $api->exchange('CODE', 'back'); }), 'ticked') !== false, 'a missing permission is not noticed');
+    $sends(array('access_token' => 'A'));
+    check($says(function () use ($api) { $api->exchange('CODE', 'back'); }) !== '', 'missing lasting access is not noticed');
+    $sends(array('error' => 'invalid_grant'), 400);
+    check(strpos($says(function () use ($api) { $api->use_token('R'); }), 'Connect again') !== false, 'an ended access is not explained');
+    $sends(array('error' => 'invalid_client', 'error_description' => 'Unknown client.'), 401);
+    check($says(function () use ($api) { $api->use_token('R'); }) === 'Business Profile: Unknown client.', 'the reason is lost');
+
+    $sends(array('locations' => array(array('name' => 'locations/1', 'metadata' => array('placeId' => 'P1')), array('name' => 'locations/2'))));
+    check($api->locations() === array('P1' => 'locations/1'), 'the businesses are wrong');
+
+    $review = array('reviewId' => 'r1', 'starRating' => 5);
+    foreach (array(
+        'the whole list'    => array(array('reviews' => array($review), 'totalSize' => 1), true),
+        'one short'         => array(array('reviews' => array($review), 'totalSize' => 2), false),
+        'no total'          => array(array('reviews' => array($review)), false),
+        'an empty list'     => array(array('totalSize' => 0), false),
+        'never a last page' => array(array('reviews' => array($review), 'totalSize' => 1, 'nextPageToken' => 'more'), false),
+    ) as $name => $case) {
+        $sends($case[0]);
+        check($api->reviews('locations/1')->complete === $case[1], "$name is taken for " . ($case[1] ? 'incomplete' : 'complete'));
+    }
+    $sends(array('error' => array('message' => 'Quota exceeded.')), 429);
+    check(strpos($says(function () use ($api) { $api->reviews('locations/1'); }), 'Quota exceeded') !== false, 'the reason is lost');
+    $GLOBALS['grw_test_response'] = array('code' => 200, 'body' => '{}');
+});
+
+test('A removed review is recognised by its id, its link, or its name and time', function () {
+    $c = 'RSGP\\Includes\\Business_Profile';
+    $GLOBALS['grw_options'][$c::REMOVED] = (new ReflectionMethod($c, 'marks'))->getClosure()(7, 'google:bp-1', 'https://example.com/u/1', 'Alex Example', array(1000));
+    check($c::forgotten(7, (object) array(), 'google:bp-1', 5), 'not by its id');
+    check($c::forgotten(7, (object) array('author_url' => 'https://example.com/u/1'), 'x', 5), 'not by its link');
+    check($c::forgotten(7, (object) array('author_name' => 'Alex Example', 'created' => 1000), 'x', 2000), 'not by its name and time');
+    check(!$c::forgotten(7, (object) array('author_name' => 'Alex Example'), 'x', 2000), 'another review by the name');
+    check(!$c::forgotten(8, (object) array('author_name' => 'Alex Example'), 'x', 1000), 'a review of another place');
+    unset($GLOBALS['grw_options'][$c::REMOVED]);
+});
+
 test('Only the words of the reviewer are kept from a translated review', function () {
     $f = array('RSGP\\Includes\\Business_Profile', 'original');
     foreach (array(

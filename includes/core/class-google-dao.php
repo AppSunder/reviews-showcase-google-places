@@ -69,7 +69,7 @@ class Google_Dao {
                 $review->provider = empty($review->provider) ? 'google' : $review->provider;
 
                 $rid = $this->review_id($place->place_id, $review);
-                if (empty($rid)) continue;
+                if (empty($rid) || \RSGP\Includes\Business_Profile::forgotten($db_place_id, $review, $rid, $this->review_time($review))) continue;
 
                 $db_review_id = $wpdb->get_var(
                     $wpdb->prepare(
@@ -154,6 +154,11 @@ class Google_Dao {
     private function old_review_id($db_place_id, $review) {
         global $wpdb;
 
+        // Read through the Business Profile, a review has an id of its own: name and time may only lead to one that was read the other way.
+        if (!empty($review->created)) {
+            return $this->same_review($db_place_id, $review);
+        }
+
         $where = " WHERE";
         $where_params = array();
 
@@ -188,11 +193,10 @@ class Google_Dao {
         if (empty($review->author_name) || !$this->review_time($review)) {
             return null;
         }
-        $bp    = $wpdb->esc_like(\RSGP\Includes\Business_Profile::PREFIX) . '%';
-        $other = empty($review->created) ? 'LIKE' : 'NOT LIKE';
         return $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND author_name = %s AND time IN (%d, %d) AND review_id " . $other . " %s ORDER BY id DESC LIMIT 1",
-            $db_place_id, $review->author_name, $this->review_time($review), empty($review->created) ? 0 : $review->created, $bp
+            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND author_name = %s AND time IN (%d, %d) AND (review_id LIKE %s) = %d ORDER BY id DESC LIMIT 1",
+            $db_place_id, $review->author_name, $this->review_time($review), empty($review->created) ? 0 : $review->created,
+            $wpdb->esc_like(\RSGP\Includes\Business_Profile::PREFIX) . '%', empty($review->created) ? 1 : 0
         ));
     }
 
@@ -374,6 +378,24 @@ class Google_Dao {
         global $wpdb;
 
         return $wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, $settings, array('id' => $db_place_id)) !== false;
+    }
+
+    // What is stored of a place's reviews, for a comparison with Google's list. Needs the "seen" column (Retention::ready()).
+    public function review_rows($db_place_id) {
+        global $wpdb;
+
+        return (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT id, review_id, profile_photo_url, seen FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d", $db_place_id
+        ));
+    }
+
+    // Reviews whose id starts with $prefix and that Google last sent before $time.
+    public function unseen_since($prefix, $time) {
+        global $wpdb;
+
+        return (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE review_id LIKE %s AND seen < %d", $wpdb->esc_like($prefix) . '%', $time
+        ));
     }
 
     public function delete_place($db_place_id) {

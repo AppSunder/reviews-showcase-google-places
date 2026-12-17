@@ -1177,6 +1177,10 @@ function manage_business($mode = '') {
     list($message, $bad) = (new Business_Profile(new Google_Dao(new Connect_Helper())))->link_again();
     check(!$bad && strpos($message, '1 place') !== false, 'the place was not found in the account: ' . $message);
     update_option('rsgp_test_business', $mode);
+    // What is stored was stored a while ago, not in this very second.
+    global $wpdb;
+    RSGP\Includes\Retention::ready();
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . ' SET seen = ' . (time() - 60));
 }
 
 // A new Google_Utils each time, as each request has.
@@ -1265,6 +1269,15 @@ test('after a disconnect the Places API goes on with the same reviews', function
     check(count($now) === count(array_unique(wp_list_pluck($now, 'id'))) && review_count() === 5, review_count() . ' reviews are stored');
 });
 
+test('a refresh that started earlier does not remove what a later one stored', function () {
+    global $wpdb;
+    connect();
+    manage_business();
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . " SET seen = " . (time() + 60) . " WHERE author_name = 'Jordan Test'");
+    refresh_business();
+    check(isset(by_author()['Jordan Test']), 'removed');
+});
+
 test('a reviewer removed on request does not come back with the next full refresh', function () {
     global $wpdb;
     connect();
@@ -1276,6 +1289,10 @@ test('a reviewer removed on request does not come back with the next full refres
     $privacy->remove($privacy->find(array('names' => array('Robin Made Up'))), true);
     refresh_business();
     check(!isset(by_author()['Robin Made Up']), 'a review removed after it came back');
+    // The Places API sends the same review of Alex, with a profile link.
+    Business_Profile::disconnect();
+    connect();
+    check(!isset(by_author()['Alex Example']) && isset(by_author()['Jordan Test']), 'the Places API brought a removed review back');
 });
 
 test('the scheduled refresh reads a managed business without a Places key, and not on a copy of the site', function () {
@@ -1286,8 +1303,14 @@ test('the scheduled refresh reads a managed business without a Places key, and n
     do_action('rsgp_revupd_schedule');
     check(isset(by_author()['Robin Made Up']), 'not refreshed');
     check(!in_array('nokey', array_column(Refresh_Health::problems(), 2), true), 'a key is asked for');
+    global $wpdb;
+    $wpdb->insert(table(Database::BUSINESS_TABLE), array('place_id' => 'unmanaged', 'name' => 'Not managed', 'refresh' => 1));
+    check(in_array('nokey', array_column(Refresh_Health::problems(), 2), true), 'a place that does need the key goes unnoticed');
     update_option(Business_Profile::SITE, 'other.example.com');
     check(Business_Profile::location(PID) === '', 'a copy of the site uses the access');
+    $GLOBALS['rsgp_fake_calls'] = array();
+    list(, $bad) = (new Business_Profile(new Google_Dao(new Connect_Helper())))->link_again();
+    check($bad && !$GLOBALS['rsgp_fake_calls'], 'a copy of the site can still list the businesses');
     update_option(Business_Profile::SITE, RSGP\Includes\Google_Key::host());
     update_option('rsgp_test_business', 'off');
     check(Business_Profile::location(PID) === '', 'the switch does not switch it off');
@@ -1307,9 +1330,10 @@ test('photos of reviewers are copied to the site once, and reviews of a Business
 });
 
 test('the saved secrets cannot be read in the database or the debug information', function () {
+    connect();
     manage_business();
-    check(strpos(get_option(Business_Profile::SECRET) . base64_decode(get_option(Business_Profile::SECRET)), 'TEST_SECRET') === false, 'the client secret is readable');
-    check(strpos(get_option(Business_Profile::TOKEN) . base64_decode(get_option(Business_Profile::TOKEN)), 'TEST_REFRESH') === false, 'the access is readable');
+    check(strpos(get_option(Business_Profile::SECRET) . hex2bin(get_option(Business_Profile::SECRET)), 'TEST_SECRET') === false, 'the client secret is readable');
+    check(strpos(get_option(Business_Profile::TOKEN) . hex2bin(get_option(Business_Profile::TOKEN)), 'TEST_REFRESH') === false, 'the access is readable');
     $saved = get_option(Business_Profile::SECRET);
     Business_Profile::save_client('TEST_CLIENT', '');
     check(get_option(Business_Profile::SECRET) === $saved, 'an empty box removed the secret');
