@@ -381,12 +381,14 @@ class Google_Dao {
     }
 
     // What is stored of a place's reviews, for a comparison with Google's list. Needs the "seen" column (Retention::ready()).
+    // Null when the database could not say.
     public function review_rows($db_place_id) {
         global $wpdb;
 
-        return (array) $wpdb->get_results($wpdb->prepare(
+        $rows = $wpdb->get_results($wpdb->prepare(
             "SELECT id, review_id, profile_photo_url, seen FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d", $db_place_id
         ));
+        return $wpdb->last_error === '' ? (array) $rows : null;
     }
 
     // Reviews whose id starts with $prefix and that Google last sent before $time.
@@ -394,7 +396,7 @@ class Google_Dao {
         global $wpdb;
 
         return (array) $wpdb->get_results($wpdb->prepare(
-            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE review_id LIKE %s AND seen < %d", $wpdb->esc_like($prefix) . '%', $time
+            "SELECT id, seen FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE review_id LIKE %s AND seen < %d", $wpdb->esc_like($prefix) . '%', $time
         ));
     }
 
@@ -452,13 +454,20 @@ class Google_Dao {
         if (!$rows) {
             return 0;
         }
+        $chosen = array_column($rows, null, 'id');
         $ids   = array_map('intval', wp_list_pluck($rows, 'id'));
         $marks = implode(',', array_fill(0, count($ids), '%d'));
         // As they are now: another removal may have been faster than this one's wait for the lock.
-        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT id, review_id, profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks)", $ids));
+        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks)", $ids));
+        // Chosen for its age, and sent by Google again since: it stays.
+        $rows  = array_values(array_filter($rows, function ($row) use ($chosen) {
+            return !isset($chosen[$row->id]->seen, $row->seen) || (int) $row->seen <= (int) $chosen[$row->id]->seen;
+        }));
         if (!$rows) {
             return 0;
         }
+        $ids   = array_map('intval', wp_list_pluck($rows, 'id'));
+        $marks = implode(',', array_fill(0, count($ids), '%d'));
         $urls = array();
         foreach ($rows as $row) {
             $urls[] = $row->profile_photo_url;

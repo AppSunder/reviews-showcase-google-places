@@ -1278,6 +1278,16 @@ test('a refresh that started earlier does not remove what a later one stored', f
     check(isset(by_author()['Jordan Test']), 'removed');
 });
 
+test('a review chosen for removal and sent again in the meantime stays', function () {
+    global $wpdb;
+    connect();
+    manage_business();
+    $dao  = new Google_Dao(new Connect_Helper());
+    $rows = $dao->review_rows($wpdb->get_var('SELECT id FROM ' . table(Database::BUSINESS_TABLE)));
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . " SET seen = " . time() . " WHERE author_name = 'Jordan Test'");
+    check($dao->delete_reviews($rows) === 2 && array_keys(by_author()) === array('Jordan Test'), 'left: ' . implode(', ', array_keys(by_author())));
+});
+
 test('a reviewer removed on request does not come back with the next full refresh', function () {
     global $wpdb;
     connect();
@@ -1338,6 +1348,11 @@ test('the saved secrets cannot be read in the database or the debug information'
     Business_Profile::save_client('TEST_CLIENT', '');
     check(get_option(Business_Profile::SECRET) === $saved, 'an empty box removed the secret');
 });
+
+// The security tests that follow start from a site with one place and a widget that is on no page.
+reset_state();
+connect();
+widget();
 
 if ($GLOBALS['failures']) {
     echo "\n" . count($GLOBALS['failures']) . " failure(s):\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";

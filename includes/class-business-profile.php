@@ -275,7 +275,7 @@ class Business_Profile {
     }
 
     private function convert($place, $reviews, $lang, $local_img) {
-        $photos  = wp_list_pluck($this->dao->review_rows($place->id), 'profile_photo_url', 'review_id');
+        $photos  = wp_list_pluck((array) $this->dao->review_rows($place->id), 'profile_photo_url', 'review_id');
         $copies  = 0;
         $out     = array();
         foreach ($reviews as $r) {
@@ -322,21 +322,23 @@ class Business_Profile {
 
     // Removes what is stored and no longer at Google. Whether all of it went.
     private function drop_gone($place, $answer) {
-        foreach (array_chunk($this->gone($place, $answer), 100) as $batch) {
+        foreach (array_chunk((array) $this->gone($place, $answer), 100) as $batch) {
             $this->dao->delete_reviews($batch);
         }
-        return !$this->gone($place, $answer);
+        return $this->gone($place, $answer) === array();
     }
 
+    // Null when the database could not say.
     private function gone($place, $answer) {
-        if (!Retention::ready()) {
-            return array();
+        $rows = $this->dao->review_rows($place->id);
+        if ($rows === null) {
+            return null;
         }
         $there = array();
         foreach ($answer->reviews as $r) {
             $there['google:' . self::id($r)] = true;
         }
-        return array_values(array_filter($this->dao->review_rows($place->id), function ($row) use ($there, $answer) {
+        return array_values(array_filter($rows, function ($row) use ($there, $answer) {
             // Only those not stored again since Google was asked: a refresh that started later knows better.
             return !isset($there[$row->review_id]) && (int) $row->seen < $answer->asked;
         }));
@@ -373,7 +375,10 @@ class Business_Profile {
 
     // Reviews removed on request, by their rows.
     public static function forget($rows) {
-        $lock    = Table_Migration::take('rsgp_removed', 'rsgp_removed_lock', 10);
+        // Two removals at once would each write the list without the other's. Only a database without named locks needs more than one try.
+        for ($i = 0; ($lock = Table_Migration::take('rsgp_removed', 'rsgp_removed_lock', 5)) === '' && $i < 20; $i++) {
+            usleep(100000);
+        }
         wp_cache_delete(self::REMOVED, 'options');
         wp_cache_delete('notoptions', 'options');
         $removed = (array) get_option(self::REMOVED, array());
