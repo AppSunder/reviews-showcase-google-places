@@ -159,6 +159,7 @@ class Plugin_Settings {
                             </div>
                         </div>
                     </form>
+                    <?php Business_Profile::render(); ?>
                 </div>
 
                 <div id="grw-advance" class="tab-content" style="display:<?php echo $tab == 'advance' ? 'block' : 'none'?>;">

@@ -85,7 +85,7 @@ class Google_Connect {
                 $local_img = $this->utils->local_img($pid, isset($_POST['local_img']) ? filter_var(wp_unslash($_POST['local_img']), FILTER_VALIDATE_BOOLEAN) : true);
                 $key = get_option('rsgp_google_api_key');
 
-                if ($key && strlen($key) > 0) {
+                if (($key && strlen($key) > 0) || \RSGP\Includes\Business_Profile::location($pid) !== '') {
 
                     $response = $this->utils->call('connect', $pid, $lang, $key, $local_img);
 

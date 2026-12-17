@@ -32,6 +32,8 @@ class Reviews_Cron {
         if ($revupd_cron !== '0' && !$next_cron_run) {
             $start_at = wp_rand(0, 60 * 60 * 12);
             $freq = get_option('rsgp_freq_revs_upd', 'daily');
+            // Reviews from a Business Profile may be kept for 30 days: once a month would be too late for them.
+            $freq = $freq === 'monthly' && Business_Profile::connected() ? 'fortnightly' : $freq;
             wp_schedule_event(time(), $freq, 'rsgp_revupd_schedule');
         }
     }
@@ -123,7 +125,8 @@ class Reviews_Cron {
                     } catch (\Throwable $e) {
                         $res = array('status' => 'failed', 'result' => array('error_message' => 'Could not connect: ' . $e->getMessage()));
                     }
-                    if ($res === null) break 2;
+                    // No key. A place read through its Business Profile needs none, so the others still get their turn.
+                    if ($res === null) break;
                     // One language of a place that came through is a place that still refreshes, whatever the others did.
                     if (isset($res['status']) && $res['status'] === 'success' && !$worked) {
                         $worked = true;

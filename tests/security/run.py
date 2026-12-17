@@ -38,8 +38,10 @@ class Client:
         request = urllib.request.Request(BASE + path, data=body, headers={'Referer': BASE + '/wp-admin/'})
         try:
             with self.opener.open(request, timeout=60) as response:
+                self.location = response.headers.get('Location', '')
                 return response.status, response.read().decode('utf-8', 'replace')
         except urllib.error.HTTPError as error:
+            self.location = error.headers.get('Location', '')
             return error.code, error.read().decode('utf-8', 'replace')
 
     def nonce(self, action):
@@ -97,6 +99,8 @@ def endpoints(ids):
         ('rsgp_dismiss_health', '/wp-admin/admin-post.php?action=rsgp_dismiss_health&print=abc123', [], '_wpnonce', 'rsgp_dismiss_health', admin, False),
         ('rsgp_export_reviews', '/wp-admin/admin-post.php?action=rsgp_export_reviews', [], 'rsgp_nonce', 'rsgp_export_reviews', admin, False),
         ('rsgp_import_reviews', '/wp-admin/admin-post.php?action=rsgp_import_reviews', [], 'rsgp_nonce', 'rsgp_import_reviews', admin, False),
+        ('rsgp_business_connect', '/wp-admin/admin-post.php?action=rsgp_business_connect', [], 'rsgp_nonce', 'rsgp_business', admin, False),
+        ('rsgp_business_callback', '/wp-admin/admin-post.php?action=rsgp_business_callback', [('code', 'WRONG')], 'state', 'rsgp_business', admin, False),
         # Last: it removes the place the others work on.
         ajax('grw_delete_place', [('id', str(ids['place']))], changes=True),
     ]
@@ -245,6 +249,29 @@ def test_injection(clients):
     check(state(admin)['review'] > 0, 'the reviews are gone')
 
 
+def test_signing_in_to_a_business_profile(clients):
+    admin = clients['admin']
+    path, page = '/wp-admin/admin-post.php?action=', '/wp-admin/admin.php?page=grw-settings&grw_tab=google'
+    save = lambda action, data: admin.request(path + 'grw_settings_save&grw_tab=google', data + [('grw-form_nonce_' + action, admin.nonce('grw-wpnonce_' + action))])
+    save('save_business', [('save_business', 'Save'), ('rsgp_business_client_id', 'TEST_CLIENT'), ('rsgp_business_client_secret', 'TEST_SECRET')])
+    check('TEST_SECRET' not in admin.request(page)[1], 'the client secret is on the settings page')
+    admin.request(path + 'rsgp_business_connect', [('rsgp_nonce', admin.nonce('rsgp_business'))])
+    to = urllib.parse.urlsplit(admin.location)
+    sent = dict(urllib.parse.parse_qsl(to.query))
+    check(to.netloc == 'accounts.google.com' and sent.get('client_id') == 'TEST_CLIENT', 'not sent to Google: ' + admin.location)
+    check('TEST_SECRET' not in admin.location, 'the client secret went into the address')
+    back = urllib.parse.urlsplit(sent.get('redirect_uri', ''))
+    check(back.path + '?' + back.query == path + 'rsgp_business_callback', 'Google would send people back to ' + sent.get('redirect_uri', 'nowhere'))
+    answer = lambda state: admin.request(path + 'rsgp_business_callback&' + urllib.parse.urlencode({'code': 'TEST_CODE', 'state': state}))
+    check(answer('abcdef1234')[0] == 403 and 'Connected.' not in admin.request(page)[1], 'an answer nobody asked for was accepted')
+    answer(sent.get('state', ''))
+    body = admin.request(page)[1]
+    check('Reviews are read for: ' in body and 'no place on this site' not in body, 'not connected after signing in')
+    check('TEST_REFRESH' not in body + admin.request('/wp-admin/admin.php?page=grw-support')[1], 'the access is on a page')
+    save('business_access', [('business_disconnect', 'Disconnect')])
+    check('Reviews are read for: ' not in admin.request(page)[1], 'still connected')
+
+
 def main():
     clients = {'anon': Client(), 'subscriber_user': Client('subscriber_user'), 'editor_user': Client('editor_user'), 'admin': Client('admin')}
     # Hostile data first: the handler tests below end by deleting the place.
@@ -252,6 +279,7 @@ def main():
         ('every request handler is listed', lambda: test_every_handler_is_listed()),
         ('hostile data is escaped and the key stays private', lambda: test_hostile_data_and_the_key(clients)),
         ('injection strings are harmless', lambda: test_injection(clients)),
+        ('signing in to a Business Profile works, and only when asked for', lambda: test_signing_in_to_a_business_profile(clients)),
         ('only the right people can call each handler', lambda: test_who_may_call_what(clients)),
     ):
         before = len(failures)

@@ -179,7 +179,7 @@ class Settings_Save {
                 $message = $who === '' ? 'Type the reviewer\'s name or the link to their Google profile.' : 'No stored review matches that name or link exactly.';
                 update_option('rsgp_notice_type', 'error');
             } else {
-                $res = $privacy->remove($rows);
+                $res = $privacy->remove($rows, true);
                 $message = 'Removed ' . $res['removed'] . ' review' . ($res['removed'] === 1 ? '' : 's') . ' by that reviewer, with their photos.' . ($res['failed'] ? ' ' . $res['failed'] . ' could not be removed; try again.' : '');
                 update_option('rsgp_notice_type', $res['failed'] ? 'error' : 'success');
             }
@@ -191,6 +191,28 @@ class Settings_Save {
             Google_Key::remove();
             update_option('rsgp_notice_type', 'success');
             update_option('rsgp_notice_msg', 'The Google key was removed. Reviews are not refreshed until you save another.');
+            $notice_code = 'custom_msg';
+        }
+
+        if (isset($_POST['save_business']) && Business_Profile::available()) {
+            Business_Profile::save_client(
+                isset($_POST['rsgp_business_client_id']) ? trim(sanitize_text_field(wp_unslash($_POST['rsgp_business_client_id']))) : '',
+                isset($_POST['rsgp_business_client_secret']) ? trim(sanitize_text_field(wp_unslash($_POST['rsgp_business_client_secret']))) : ''
+            );
+            $notice_code = 'settings_save';
+        }
+
+        if (isset($_POST['business_link']) && Business_Profile::available()) {
+            list($message, $bad) = (new Business_Profile(new \RSGP\Includes\Core\Google_Dao(new \RSGP\Includes\Core\Connect_Helper())))->link_again();
+            update_option('rsgp_notice_type', $bad ? 'error' : 'success');
+            update_option('rsgp_notice_msg', $message);
+            $notice_code = 'custom_msg';
+        }
+
+        if (isset($_POST['business_disconnect']) && Business_Profile::available()) {
+            Business_Profile::disconnect();
+            update_option('rsgp_notice_type', 'success');
+            update_option('rsgp_notice_msg', 'Disconnected. Reviews are refreshed with the Google key again.');
             $notice_code = 'custom_msg';
         }
 
@@ -227,7 +249,7 @@ class Settings_Save {
         $names = array(
             'active' => 'Switched the plugin on or off', 'save' => 'Saved the settings', 'create_db' => 'Created the tables', 'install' => 'Reinstalled the plugin data',
             'reset_all' => 'Erased all data', 'debug_mode' => 'Switched debug mode', 'update_db' => 'Ran the database upgrade', 'revupd_cron' => 'Switched the daily refresh',
-            'save_retention' => 'Changed how long old reviews are kept', 'remove_data' => 'Changed what deleting the plugin removes',
+            'save_business' => 'Saved the Business Profile client', 'save_retention' => 'Changed how long old reviews are kept', 'remove_data' => 'Changed what deleting the plugin removes',
         );
         foreach ($names as $field => $what) {
             if (isset($_POST[$field])) {
@@ -271,7 +293,8 @@ class Settings_Save {
         $nonce_actions = array(
             'active' => 'active', 'save' => 'save', 'create_db' => 'create_db', 'install' => 'create_db', 'reset_all' => 'reset_all',
             'debug_mode' => 'debug_mode', 'update_db' => 'update_db', 'revupd_cron' => 'revupd_cron',
-            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key', 'drop_legacy' => 'drop_legacy'
+            'remove_data' => 'remove_data', 'remove_reviewer' => 'remove_reviewer', 'save_retention' => 'save_retention', 'remove_key' => 'remove_key', 'drop_legacy' => 'drop_legacy',
+            'save_business' => 'save_business', 'business_link' => 'business_access', 'business_disconnect' => 'business_access'
         );
         $checked = false;
         foreach ($nonce_actions as $field => $nonce) {

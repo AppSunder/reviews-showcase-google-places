@@ -418,13 +418,13 @@ class Core {
         $lang_aliases = $this->get_lang_aliases($lang);
         $lang_phs = implode(',', array_fill(0, count($lang_aliases), '%s'));
 
-        // One row per author and place (a unique key); a row without a profile link is not shown.
+        // One row per author and place (a unique key). A row without a profile link is not shown, unless it came from the Business Profile, which sends none.
         $sql = "SELECT r.*, t.text AS lang_text
                 FROM {$wpdb->prefix}" . Database::REVIEW_TABLE . " r
                 JOIN {$wpdb->prefix}" . Database::BUSINESS_TABLE . " p ON p.id = r.google_place_id
                 LEFT JOIN {$wpdb->prefix}" . Database::TEXT_TABLE . " t
                     ON t.review_id = r.review_id AND t.lang IN ({$lang_phs})
-                WHERE r.google_place_id IN ({$place_ids_phs}) AND r.author_url IS NOT NULL{$where_r}
+                WHERE r.google_place_id IN ({$place_ids_phs}) AND (r.author_url IS NOT NULL OR LEFT(r.review_id, 10) = '" . \RSGP\Includes\Business_Profile::PREFIX . "'){$where_r}
                   AND (%d = 1 OR t.text IS NOT NULL OR r.language IN ({$lang_phs}) OR r.language IS NULL OR r.language = '')
                 ORDER BY r.time DESC, r.id DESC";
 

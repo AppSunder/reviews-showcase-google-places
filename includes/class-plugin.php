@@ -138,6 +138,10 @@ final class Plugin {
         $reviews_cron = new Reviews_Cron($google_utils, $google_dao);
         $reviews_cron->register();
 
+        // On every request: its daily removal of old reviews runs in wp-cron.php, which is not an admin page.
+        $business_profile = new Business_Profile($google_dao);
+        $business_profile->register();
+
         $this->deactivator = new Deactivator($reviews_cron);
 
         if (is_admin()) {

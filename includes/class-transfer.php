@@ -42,6 +42,8 @@ class Transfer {
             $texts[$t['review_id']][$t['lang']] = (string) $t['text'];
         }
         foreach ($this->read('*', Database::REVIEW_TABLE) as $r) {
+            // Google allows these to be kept for 30 days only, so they do not go into a file. The other site can read them itself.
+            if (strpos($r['review_id'], Business_Profile::PREFIX) === 0) continue;
             $row = $this->pick($r, self::REVIEW_COLUMNS);
             $row['profile_photo_url'] = $this->without_key($row['profile_photo_url']);
             $row['images'] = $this->images((string) $row['images']);
@@ -296,7 +298,7 @@ class Transfer {
                 <input type="hidden" name="action" value="rsgp_export_reviews">
                 <?php wp_nonce_field('rsgp_export_reviews', 'rsgp_nonce', false); ?>
                 <p><button type="submit" class="button">Export reviews</button></p>
-                <p class="description">One file with every place, review, translation and the rating history. It holds reviewers' names and photo links, so store it with care. Widgets, settings, the Google key and stored photo files are not in it.</p>
+                <p class="description">One file with every place, review, translation and the rating history. It holds reviewers' names and photo links, so store it with care. Widgets, settings, the Google key, stored photo files and reviews read through a Google Business Profile are not in it.</p>
             </form>
             <?php } ?>
             <form method="post" action="<?php echo esc_url($url); ?>" enctype="multipart/form-data">

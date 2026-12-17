@@ -1,0 +1,89 @@
+{
+  "locations": {
+    "locations": [
+      {
+        "name": "locations/999",
+        "title": "Unrelated"
+      },
+      {
+        "name": "locations/111",
+        "title": "Example Test Cafe",
+        "metadata": {
+          "placeId": "ChIJfakeTestPlace000000001"
+        }
+      }
+    ]
+  },
+  "summary": {
+    "averageRating": 4.0,
+    "reviewCount": 4
+  },
+  "pages": [
+    {
+      "reviews": [
+        {
+          "name": "locations/111/reviews/fakeReviewAlex",
+          "reviewId": "fakeReviewAlex",
+          "reviewer": {
+            "displayName": "Alex Example",
+            "profilePhotoUri": "https://lh3.googleusercontent.com/a/fake1=s128"
+          },
+          "starRating": 5,
+          "createTime": "2026-05-29T20:26:40Z",
+          "updateTime": "2026-05-29T20:26:40Z",
+          "comment": "Friendly staff and great coffee.",
+          "reviewReply": {
+            "comment": "Thank you, Alex!",
+            "updateTime": "2026-06-10T01:00:00Z",
+            "reviewReplyState": "APPROVED"
+          }
+        },
+        {
+          "name": "locations/111/reviews/fakeReviewSam",
+          "reviewId": "fakeReviewSam",
+          "reviewer": {
+            "displayName": "Sam Sample",
+            "profilePhotoUri": "https://lh3.googleusercontent.com/a/fake2=s128"
+          },
+          "starRating": 2,
+          "createTime": "2026-05-30T20:26:40Z",
+          "updateTime": "2026-06-15T03:00:00.123456Z",
+          "comment": "Went downhill since my first visit."
+        }
+      ],
+      "totalSize": 4,
+      "nextPageToken": "page2"
+    },
+    {
+      "reviews": [
+        {
+          "name": "locations/111/reviews/fakeReviewCasey",
+          "reviewId": "fakeReviewCasey",
+          "reviewer": {
+            "displayName": "Casey Invented"
+          },
+          "starRating": 4,
+          "createTime": "2026-04-01T00:00:00Z",
+          "updateTime": "2026-04-01T00:00:00Z",
+          "reviewReply": {
+            "comment": "Not yet approved.",
+            "updateTime": "2026-06-10T01:00:00Z",
+            "reviewReplyState": "PENDING"
+          }
+        },
+        {
+          "name": "locations/111/reviews/fakeReviewRobin",
+          "reviewId": "fakeReviewRobin",
+          "reviewer": {
+            "displayName": "Robin Made Up"
+          },
+          "starRating": 5,
+          "createTime": "2026-03-01T00:00:00Z",
+          "updateTime": "2026-03-01T00:00:00Z",
+          "comment": "(Translated by Google) Very good!\n\n(Original)\nSehr gut!"
+        }
+      ],
+      "totalSize": 4
+    }
+  ]
+}

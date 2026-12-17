@@ -2,6 +2,7 @@
 // Integration tests: real WordPress, real database, saved Google responses (tests/env/fake-google.php).
 // Run with: scripts/ci integration
 
+use RSGP\Includes\Business_Profile;
 use RSGP\Includes\Core\Connect_Helper;
 use RSGP\Includes\Core\Core;
 use RSGP\Includes\Core\Database;
@@ -44,7 +45,8 @@ function reset_state() {
     foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1, 'post_status' => 'any')) as $post) {
         wp_delete_post($post->ID, true);
     }
-    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health') as $option) {
+    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health', 'rsgp_test_business',
+        Business_Profile::CLIENT, Business_Profile::SECRET, Business_Profile::TOKEN, Business_Profile::SITE, Business_Profile::PLACES, Business_Profile::REMOVED) as $option) {
         delete_option($option);
     }
     update_option('rsgp_google_api_key', 'TEST_KEY');
@@ -1163,6 +1165,194 @@ test('the scheduled refresh updates places and keeps reviews when Google fails',
     check(review_count() === 3, 'reviews were lost');
     check((bool) get_option('rsgp_google_api_error'), 'cron failure was not recorded');
 });
+
+// Signed in as a manager of the test place, without the browser part (tests/security/run.py goes through that).
+function manage_business($mode = '') {
+    Business_Profile::save_client('TEST_CLIENT', 'TEST_SECRET');
+    $seal = new ReflectionMethod(Business_Profile::class, 'seal');
+    if (PHP_VERSION_ID < 80100) $seal->setAccessible(true);
+    update_option(Business_Profile::TOKEN, $seal->invoke(null, 'TEST_REFRESH'));
+    update_option(Business_Profile::SITE, RSGP\Includes\Google_Key::host());
+    update_option('rsgp_test_business', '');
+    list($message, $bad) = (new Business_Profile(new Google_Dao(new Connect_Helper())))->link_again();
+    check(!$bad && strpos($message, '1 place') !== false, 'the place was not found in the account: ' . $message);
+    update_option('rsgp_test_business', $mode);
+    // What is stored was stored a while ago, not in this very second.
+    global $wpdb;
+    RSGP\Includes\Retention::ready();
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . ' SET seen = ' . (time() - 60));
+}
+
+// A new Google_Utils each time, as each request has.
+function refresh_business($local_img = false) {
+    return google()->call('refresh', PID, 'en', '', $local_img);
+}
+
+function by_author() {
+    global $wpdb;
+    return $wpdb->get_results('SELECT author_name, r.* FROM ' . table(Database::REVIEW_TABLE) . ' r ORDER BY id', OBJECT_K);
+}
+
+test('a managed business is read in full, over the reviews the Places API brought', function () {
+    global $wpdb;
+    connect();
+    $id = widget();
+    $was = by_author();
+    $wpdb->update(table(Database::REVIEW_TABLE), array('hide' => 'y'), array('id' => $was['Alex Example']->id));
+    $wpdb->insert(table(Database::TEXT_TABLE), array('review_id' => $was['Alex Example']->review_id, 'lang' => 'de', 'text' => 'Sehr nett.'));
+    $wpdb->insert(table(Database::TEXT_TABLE), array('review_id' => $was['Sam Sample']->review_id, 'lang' => 'de', 'text' => 'Gutes Essen.'));
+    manage_business();
+    $GLOBALS['rsgp_fake_calls'] = array();
+    $res = refresh_business();
+    check($res['status'] === 'success', 'refused: ' . wp_json_encode($res));
+    check(!preg_grep('/(maps|places)\.googleapis/', wp_list_pluck($GLOBALS['rsgp_fake_calls'], 'url')), 'the Places API was asked too');
+    $now = by_author();
+    check(array_keys($now) === array('Alex Example', 'Sam Sample', 'Casey Invented', 'Robin Made Up'), 'stored: ' . implode(', ', array_keys($now)));
+    check($now['Alex Example']->id === $was['Alex Example']->id && $now['Sam Sample']->id === $was['Sam Sample']->id, 'a known review got a new row');
+    check($now['Alex Example']->hide === 'y', 'a hidden review came back');
+    check($now['Alex Example']->author_url === $was['Alex Example']->author_url, 'the link to the reviewer was lost');
+    check($now['Alex Example']->reply === 'Thank you, Alex!' && !$now['Casey Invented']->reply, 'the replies are not the approved ones');
+    check((int) $now['Sam Sample']->rating === 2 && (int) $now['Sam Sample']->time === strtotime('2026-06-15T03:00:00Z'), 'an edited review was not updated');
+    $texts = $wpdb->get_results('SELECT CONCAT(review_id, lang) AS k, text FROM ' . table(Database::TEXT_TABLE), OBJECT_K);
+    check($texts[$now['Alex Example']->review_id . 'de']->text === 'Sehr nett.', 'a translation did not move along');
+    check(!isset($texts[$now['Sam Sample']->review_id . 'de']), 'the translation of words that were edited stayed');
+    check($texts[$now['Robin Made Up']->review_id . 'en']->text === 'Sehr gut!', 'not the original words');
+    check(count($texts) === 4, count($texts) . ' texts are stored');
+    $html = render($id);
+    check(strpos($html, 'Robin Made Up') !== false && strpos($html, 'Casey Invented') !== false, 'a review without a profile link is not shown');
+    check(strpos($html, 'Alex Example') === false && strpos($html, 'Jordan Test') === false, 'a hidden or deleted review is shown');
+
+    refresh_business();
+    check(array_keys(by_author()) === array_keys($now) && by_author()['Robin Made Up']->id === $now['Robin Made Up']->id, 'the second refresh changed the rows');
+    $place = $wpdb->get_row('SELECT * FROM ' . table(Database::BUSINESS_TABLE));
+    check((int) $place->review_count === 4 && (float) $place->rating === 4.0, 'the rating and count are not the ones of the Business Profile');
+});
+
+test('an answer that is cut short, empty or refused removes nothing', function () {
+    connect();
+    foreach (array('broken' => 'failed', 'cut' => 'success', 'empty' => 'failed', 'revoked' => 'failed') as $mode => $status) {
+        manage_business($mode);
+        $res = refresh_business();
+        check($res['status'] === $status, "$mode: " . wp_json_encode($res));
+        check(isset(by_author()['Jordan Test']), "$mode: a review was removed");
+    }
+    check(strpos($res['result']['error_message'], 'Connect again') !== false, 'the ended access is not explained: ' . $res['result']['error_message']);
+    $why = Refresh_Health::explain($res['result']['error_message']);
+    check($why[0] === 'business', 'reported as ' . $why[0]);
+});
+
+test('reviews of a Business Profile go when Google has not confirmed them for 30 days', function () {
+    global $wpdb;
+    connect();
+    manage_business('cut');
+    refresh_business();
+    $reviews = table(Database::REVIEW_TABLE);
+    $wpdb->query($wpdb->prepare("UPDATE $reviews SET seen = %d", time() - 29 * DAY_IN_SECONDS));
+    do_action('wp_scheduled_delete');
+    check(review_count() === 4, 'removed too early');
+    Business_Profile::disconnect();
+    $wpdb->query($wpdb->prepare("UPDATE $reviews SET seen = %d", time() - 31 * DAY_IN_SECONDS));
+    do_action('wp_scheduled_delete');
+    check(array_keys(by_author()) === array('Jordan Test'), 'left: ' . implode(', ', array_keys(by_author())));
+});
+
+test('after a disconnect the Places API goes on with the same reviews', function () {
+    connect();
+    manage_business();
+    refresh_business();
+    $was = by_author();
+    Business_Profile::disconnect();
+    check(!get_option(Business_Profile::TOKEN) && Business_Profile::location(PID) === '', 'still connected');
+    connect();
+    $now = by_author();
+    check($now['Alex Example']->id === $was['Alex Example']->id && strpos($now['Alex Example']->review_id, Business_Profile::PREFIX) !== 0, 'the review was not taken over');
+    check(count($now) === count(array_unique(wp_list_pluck($now, 'id'))) && review_count() === 5, review_count() . ' reviews are stored');
+});
+
+test('a refresh that started earlier does not remove what a later one stored', function () {
+    global $wpdb;
+    connect();
+    manage_business();
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . " SET seen = " . (time() + 60) . " WHERE author_name = 'Jordan Test'");
+    refresh_business();
+    check(isset(by_author()['Jordan Test']), 'removed');
+});
+
+test('a review chosen for removal and sent again in the meantime stays', function () {
+    global $wpdb;
+    connect();
+    manage_business();
+    $dao  = new Google_Dao(new Connect_Helper());
+    $rows = $dao->review_rows($wpdb->get_var('SELECT id FROM ' . table(Database::BUSINESS_TABLE)));
+    $wpdb->query('UPDATE ' . table(Database::REVIEW_TABLE) . " SET seen = " . time() . " WHERE author_name = 'Jordan Test'");
+    check($dao->delete_reviews($rows) === 2 && array_keys(by_author()) === array('Jordan Test'), 'left: ' . implode(', ', array_keys(by_author())));
+});
+
+test('a reviewer removed on request does not come back with the next full refresh', function () {
+    global $wpdb;
+    connect();
+    manage_business();
+    $privacy = new RSGP\Includes\Privacy(new Google_Dao(new Connect_Helper()));
+    $privacy->remove($privacy->find(array('names' => array('Alex Example'))), true);
+    refresh_business();
+    check(!isset(by_author()['Alex Example']) && isset(by_author()['Robin Made Up']), 'a review removed before the full read came back');
+    $privacy->remove($privacy->find(array('names' => array('Robin Made Up'))), true);
+    refresh_business();
+    check(!isset(by_author()['Robin Made Up']), 'a review removed after it came back');
+    // The Places API sends the same review of Alex, with a profile link.
+    Business_Profile::disconnect();
+    connect();
+    check(!isset(by_author()['Alex Example']) && isset(by_author()['Jordan Test']), 'the Places API brought a removed review back');
+});
+
+test('the scheduled refresh reads a managed business without a Places key, and not on a copy of the site', function () {
+    connect();
+    widget();
+    manage_business();
+    update_option('rsgp_google_api_key', '');
+    do_action('rsgp_revupd_schedule');
+    check(isset(by_author()['Robin Made Up']), 'not refreshed');
+    check(!in_array('nokey', array_column(Refresh_Health::problems(), 2), true), 'a key is asked for');
+    global $wpdb;
+    $wpdb->insert(table(Database::BUSINESS_TABLE), array('place_id' => 'unmanaged', 'name' => 'Not managed', 'refresh' => 1));
+    check(in_array('nokey', array_column(Refresh_Health::problems(), 2), true), 'a place that does need the key goes unnoticed');
+    update_option(Business_Profile::SITE, 'other.example.com');
+    check(Business_Profile::location(PID) === '', 'a copy of the site uses the access');
+    $GLOBALS['rsgp_fake_calls'] = array();
+    list(, $bad) = (new Business_Profile(new Google_Dao(new Connect_Helper())))->link_again();
+    check($bad && !$GLOBALS['rsgp_fake_calls'], 'a copy of the site can still list the businesses');
+    update_option(Business_Profile::SITE, RSGP\Includes\Google_Key::host());
+    update_option('rsgp_test_business', 'off');
+    check(Business_Profile::location(PID) === '', 'the switch does not switch it off');
+});
+
+test('photos of reviewers are copied to the site once, and reviews of a Business Profile stay out of the export', function () {
+    connect();
+    manage_business();
+    refresh_business(true);
+    $photo = by_author()['Alex Example']->profile_photo_url;
+    check(strpos($photo, '/uploads/') !== false, 'not copied: ' . $photo);
+    $GLOBALS['rsgp_fake_calls'] = array();
+    refresh_business(true);
+    check(!preg_grep('/lh3\.googleusercontent/', wp_list_pluck($GLOBALS['rsgp_fake_calls'], 'url')), 'copied again');
+    check(by_author()['Alex Example']->profile_photo_url === $photo, 'the photo changed');
+    check(strpos(wp_json_encode((new RSGP\Includes\Transfer())->export()), 'Robin Made Up') === false, 'exported');
+});
+
+test('the saved secrets cannot be read in the database or the debug information', function () {
+    connect();
+    manage_business();
+    check(strpos(get_option(Business_Profile::SECRET) . hex2bin(get_option(Business_Profile::SECRET)), 'TEST_SECRET') === false, 'the client secret is readable');
+    check(strpos(get_option(Business_Profile::TOKEN) . hex2bin(get_option(Business_Profile::TOKEN)), 'TEST_REFRESH') === false, 'the access is readable');
+    $saved = get_option(Business_Profile::SECRET);
+    Business_Profile::save_client('TEST_CLIENT', '');
+    check(get_option(Business_Profile::SECRET) === $saved, 'an empty box removed the secret');
+});
+
+// The security tests that follow start from a site with one place and a widget that is on no page.
+reset_state();
+connect();
+widget();
 
 if ($GLOBALS['failures']) {
     echo "\n" . count($GLOBALS['failures']) . " failure(s):\n  " . implode("\n  ", $GLOBALS['failures']) . "\n";

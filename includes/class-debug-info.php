@@ -43,7 +43,7 @@ Settings:
     // Who did what on this site is for its owner, not for a support email.
     if ($opt === Activity_Log::OPTION) continue;
     $val = get_option($opt);
-    if ($opt == 'rsgp_google_api_key' && $val) {
+    if (in_array($opt, array('rsgp_google_api_key', Business_Profile::SECRET, Business_Profile::TOKEN), true) && $val) {
         echo esc_html($opt . ': ' . 'saved' . "\n");
     } else {
         echo esc_html($opt . ': ' . (is_array($val) ? wp_json_encode($val) : $val) . "\n");

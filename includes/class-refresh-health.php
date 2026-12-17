@@ -132,6 +132,9 @@ class Refresh_Health {
         if (strpos($e, 'could not be saved') !== false) {
             return array('database', 'Google answered, but this site\'s database refused to store it: ' . $error . ' Ask your host whether the database is full or read only.');
         }
+        if (strpos($e, 'business profile') === 0) {
+            return array('business', (string) $error . ' The reviews already shown stay for ' . Business_Profile::KEEP_DAYS . ' days after they were last read.');
+        }
         if (strpos($e, 'billing') !== false) {
             return array('billing', 'Billing is not switched on for the Google Cloud project that owns this key. In the Google Cloud Console open Billing, link a billing account to that project, then save the key again here to test it.');
         }
@@ -166,6 +169,21 @@ class Refresh_Health {
         return $stale;
     }
 
+    // Without a connected Business Profile always, with one only for a place to refresh that is not read through it.
+    private static function needs_key() {
+        global $wpdb;
+        if (!Business_Profile::connected()) {
+            return true;
+        }
+        $widgets = Core::place_connections();
+        foreach ((array) $wpdb->get_results("SELECT * FROM {$wpdb->prefix}" . Database::BUSINESS_TABLE) as $row) {
+            if (Business_Profile::location($row->place_id) === '' && Place_Settings::refresh($row, isset($widgets[$row->place_id]['conns']) ? $widgets[$row->place_id]['conns'] : array())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // Everything wrong right now, as a list of array(headline, what to do). Empty when all is well.
     public static function problems() {
         $problems = array();
@@ -178,7 +196,7 @@ class Refresh_Health {
             return $problems;
         }
 
-        if (!$key) {
+        if (!$key && self::needs_key()) {
             $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.', 'nokey');
             return $problems;
         }

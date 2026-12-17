@@ -69,7 +69,7 @@ class Google_Dao {
                 $review->provider = empty($review->provider) ? 'google' : $review->provider;
 
                 $rid = $this->review_id($place->place_id, $review);
-                if (empty($rid)) continue;
+                if (empty($rid) || \RSGP\Includes\Business_Profile::forgotten($db_place_id, $review, $rid, $this->review_time($review))) continue;
 
                 $db_review_id = $wpdb->get_var(
                     $wpdb->prepare(
@@ -86,9 +86,11 @@ class Google_Dao {
                     $db_review_id = $this->old_review_id($db_place_id, $review);
                 }
 
+                // The Business Profile refresh decides per review whether its photo is copied here.
+                $copy = isset($review->local_img) ? $review->local_img : ($local_img === true || $local_img == 'true');
                 $author_img = null;
                 if (isset($review->profile_photo_url)) {
-                    if ($local_img === true || $local_img == 'true') {
+                    if ($copy) {
                         $img_name = $place->place_id . '_' . md5($review->profile_photo_url);
                         $author_img = $this->helper->upload_image($review->profile_photo_url, $img_name);
                     } else {
@@ -152,6 +154,11 @@ class Google_Dao {
     private function old_review_id($db_place_id, $review) {
         global $wpdb;
 
+        // Read through the Business Profile, a review has an id of its own: name and time may only lead to one that was read the other way.
+        if (!empty($review->created)) {
+            return $this->same_review($db_place_id, $review);
+        }
+
         $where = " WHERE";
         $where_params = array();
 
@@ -174,7 +181,23 @@ class Google_Dao {
         }
 
         $sql = "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . $where . " ORDER BY time DESC, id DESC LIMIT 1";
-        return $wpdb->get_var($wpdb->prepare($sql, $where_params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- internal table names and placeholders only
+        $id  = $wpdb->get_var($wpdb->prepare($sql, $where_params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- internal table names and placeholders only
+        return $id ? $id : $this->same_review($db_place_id, $review);
+    }
+
+    // The same review stored by the other way of reading: the Places API sends a profile link and no id, the Business Profile an id and no
+    // link. Both send the name and the second it was written.
+    private function same_review($db_place_id, $review) {
+        global $wpdb;
+
+        if (empty($review->author_name) || !$this->review_time($review)) {
+            return null;
+        }
+        return $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND author_name = %s AND time IN (%d, %d) AND (review_id LIKE %s) = %d ORDER BY id DESC LIMIT 1",
+            $db_place_id, $review->author_name, $this->review_time($review), empty($review->created) ? 0 : $review->created,
+            $wpdb->esc_like(\RSGP\Includes\Business_Profile::PREFIX) . '%', empty($review->created) ? 1 : 0
+        ));
     }
 
     public function insert_place($place, $local_img, &$log = []) {
@@ -357,6 +380,26 @@ class Google_Dao {
         return $wpdb->update($wpdb->prefix . Database::BUSINESS_TABLE, $settings, array('id' => $db_place_id)) !== false;
     }
 
+    // What is stored of a place's reviews, for a comparison with Google's list. Needs the "seen" column (Retention::ready()).
+    // Null when the database could not say.
+    public function review_rows($db_place_id) {
+        global $wpdb;
+
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT id, review_id, profile_photo_url, seen FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d", $db_place_id
+        ));
+        return $wpdb->last_error === '' ? (array) $rows : null;
+    }
+
+    // Reviews whose id starts with $prefix and that Google last sent before $time.
+    public function unseen_since($prefix, $time) {
+        global $wpdb;
+
+        return (array) $wpdb->get_results($wpdb->prepare(
+            "SELECT id, seen FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE review_id LIKE %s AND seen < %d", $wpdb->esc_like($prefix) . '%', $time
+        ));
+    }
+
     public function delete_place($db_place_id) {
         global $wpdb;
 
@@ -411,13 +454,20 @@ class Google_Dao {
         if (!$rows) {
             return 0;
         }
+        $chosen = array_column($rows, null, 'id');
         $ids   = array_map('intval', wp_list_pluck($rows, 'id'));
         $marks = implode(',', array_fill(0, count($ids), '%d'));
         // As they are now: another removal may have been faster than this one's wait for the lock.
-        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT id, review_id, profile_photo_url, images FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks)", $ids));
+        $rows  = (array) $wpdb->get_results($wpdb->prepare("SELECT * FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id IN ($marks)", $ids));
+        // Chosen for its age, and sent by Google again since: it stays.
+        $rows  = array_values(array_filter($rows, function ($row) use ($chosen) {
+            return !isset($chosen[$row->id]->seen, $row->seen) || (int) $row->seen <= (int) $chosen[$row->id]->seen;
+        }));
         if (!$rows) {
             return 0;
         }
+        $ids   = array_map('intval', wp_list_pluck($rows, 'id'));
+        $marks = implode(',', array_fill(0, count($ids), '%d'));
         $urls = array();
         foreach ($rows as $row) {
             $urls[] = $row->profile_photo_url;
@@ -596,6 +646,23 @@ class Google_Dao {
         $review_id = $this->review_id($pid, $review);
         if (!empty($review_id)) {
             $update_params['review_id'] = $review_id;
+        }
+        $bp  = \RSGP\Includes\Business_Profile::PREFIX;
+        $was = $wpdb->get_row($wpdb->prepare("SELECT review_id, time FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id = %d", $db_review_id));
+        $was_bp = $was && strpos($was->review_id, $bp) === 0;
+        // A review that is now read the other way gets another id, and takes its words along.
+        if ($was && $was->review_id !== $review_id && $was_bp !== (strpos((string) $review_id, $bp) === 0)) {
+            $this->wrote($wpdb->query($wpdb->prepare("UPDATE IGNORE " . $wpdb->prefix . Database::TEXT_TABLE . " SET review_id = %s WHERE review_id = %s", $review_id, $was->review_id)));
+            if ($was_bp && !empty($review->author_url)) {
+                $update_params['author_url'] = $review->author_url;
+            }
+        }
+        // The Business Profile sends the review as it is now: an edit has a new time, and words or a reply that were taken back are gone.
+        if (!empty($review->created)) {
+            $update_params += array('time' => $this->review_time($review), 'author_name' => $author_name, 'text' => null, 'reply' => null, 'reply_time' => null);
+            if ($text === null || !$was || (int) $was->time !== $this->review_time($review)) {
+                $this->wrote($wpdb->delete($wpdb->prefix . Database::TEXT_TABLE, array('review_id' => $review_id)));
+            }
         }
         if (\RSGP\Includes\Retention::ready()) {
             $update_params['seen'] = time();
