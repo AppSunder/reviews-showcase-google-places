@@ -4,7 +4,7 @@ Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.3.1
+Stable tag: 1.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,7 +96,7 @@ Yes. Connect several places to one badge and it shows their combined rating, wei
 Nothing, by default: your settings, widgets and the reviews collected so far are kept, so a reinstall picks up where you left off. To remove everything when the plugin is deleted, turn on Remove all data when the plugin is deleted under Google Reviews / Settings / Advanced first.
 
 = How do I back up my reviews, or move them to another site? =
-Your site's normal database backup includes them, and restoring one takes the reviews back to the day it was made. For a copy of the reviews alone, use Export reviews on the Places page. Google returns only a few reviews at a time, so the older ones cannot be fetched again: export before you delete a place or the plugin's data. Import reviews, on the same page, adds what is missing and leaves what is there alone. The file holds places, reviews, translations, hidden marks and the rating history, not widgets, settings, the Google key or stored photo files. It contains reviewers' names and profile links, so treat it as personal data, and note that importing an old file brings back a review removed since. If an update goes wrong, restore the backup made before it, or install the earlier version; the changelog says when an older version will not see newer data.
+Your site's normal database backup includes them, and restoring one takes the reviews back to the day it was made. For a copy of the reviews alone, use Export reviews on the Places page. Google returns only a few reviews at a time, so the older ones cannot be fetched again: export before you delete a place or the plugin's data. Import reviews, on the same page, adds what is missing and leaves what is there alone. The file holds places, reviews, translations, hidden marks and the rating history, not widgets, settings, the Google key or stored photo files. It contains reviewers' names and profile links, so treat it as personal data, and note that importing an old file brings back a review removed since, also one removed at the reviewer's request. If an update goes wrong, restore the backup made before it, or install the earlier version; the changelog says when an older version will not see newer data.
 
 = Does the plugin slow down my site? =
 No. Reviews are served from your own database, and the plugin loads one CSS and one JS file, about 24 KB compressed in total, with lazy-loaded images.
@@ -142,6 +142,10 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Under discussion.
 
 == Changelog ==
+
+= 1.3.2 =
+* Fixed: a reviewer removed on request, under Settings, Advance or with the WordPress erase tool, stays away. Before, the next refresh brought the review back when Google still returned it. To recognise it the site keeps a code made from the review, without the name or the text; Erase all data clears it. A reviewer removed with an older version has to be removed once more if they came back.
+* Fixed: the Places page on a phone no longer shows a column label over the photo.
 
 = 1.3.1 =
 * New: export the collected reviews to a file from the Places page and import them on another site or after a reset. Importing adds what is missing and leaves what is there alone.

@@ -4,6 +4,7 @@
 namespace RSGP\Includes;
 
 use RSGP\Includes\Core\Database;
+use RSGP\Includes\Core\Google_Dao;
 use RSGP\Includes\Core\Place_Settings;
 
 class Activator {
@@ -31,6 +32,7 @@ class Activator {
             'rsgp_remove_data',
             'rsgp_retention_months',
             'rsgp_seen_column',
+            Google_Dao::REMOVED,
             'rsgp_feed_ids',
             'rsgp_do_activation',
             'rsgp_demand_assets',

@@ -44,7 +44,7 @@ function reset_state() {
     foreach (get_posts(array('post_type' => 'rsgp_feed', 'numberposts' => -1, 'post_status' => 'any')) as $post) {
         wp_delete_post($post->ID, true);
     }
-    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health') as $option) {
+    foreach (array('rsgp_feed_ids', 'rsgp_google_api_error', 'rsgp_last_error', 'rsgp_revupd_cron_last', 'rsgp_revupd_cron_log', 'rsgp_refresh_health', Google_Dao::REMOVED) as $option) {
         delete_option($option);
     }
     update_option('rsgp_google_api_key', 'TEST_KEY');
@@ -528,12 +528,33 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     check(count($rows) >= 1 && $rows[0]->author_name === 'Alex Example', 'a profile link did not find the reviewer');
     check($privacy->find(array('names' => array('Alex'), 'urls' => array('Alex'))) === array(), 'a part of a name matched');
     check($privacy->find(array('names' => array('alex example'), 'urls' => array())) === array(), 'a name in other letter case matched');
-    $gone = $privacy->remove($rows);
+    $gone = $privacy->remove($rows, true);
     check($gone['removed'] === count($rows) && $gone['failed'] === 0, 'the removal reported ' . wp_json_encode($gone));
     check((int) $wpdb->get_var("SELECT COUNT(*) FROM $reviews WHERE author_name = 'Alex Example'") === 0, 'the removed reviewer is still stored');
 
     wp_delete_user($uid);
+
+    // Google still sends both. Neither comes back, the others do, and the list says nothing about who they were.
+    $wpdb->query("DELETE FROM $reviews");
+    $wpdb->query("DELETE FROM $texts");
     connect();
+    $names = $wpdb->get_col("SELECT author_name FROM $reviews");
+    check($names && !array_intersect(array('Sam Sample', 'Alex Example'), $names), 'after a refresh there are: ' . implode(', ', $names));
+    $list = wp_json_encode(get_option(Google_Dao::REMOVED));
+    check(strpos($list, 'Sample') === false && strpos($list, 'Example') === false && strpos($list, 'http') === false, 'the list names a reviewer: ' . $list);
+
+    // One the owner put back with an import is refreshed again. Removed for its age, it may return.
+    $alex_row = (array) $alex;
+    unset($alex_row['id']);
+    $alex_row['google_place_id'] = $wpdb->get_var('SELECT id FROM ' . table(Database::BUSINESS_TABLE));
+    $alex_row['rating'] = 1;
+    $wpdb->insert($reviews, $alex_row);
+    connect();
+    check((int) $wpdb->get_var("SELECT rating FROM $reviews WHERE author_name = 'Alex Example'") === (int) $alex->rating, 'an imported review is not refreshed');
+    $other = $wpdb->get_row("SELECT * FROM $reviews WHERE author_name <> 'Alex Example' LIMIT 1");
+    $privacy->remove(array($other));
+    connect();
+    check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $reviews WHERE author_name = %s", $other->author_name)) === 1, 'a review removed without a request does not return');
 });
 
 test('the settings say when WordPress does not run scheduled tasks, and give the system cron line', function () {

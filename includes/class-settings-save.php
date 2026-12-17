@@ -179,7 +179,7 @@ class Settings_Save {
                 $message = $who === '' ? 'Type the reviewer\'s name or the link to their Google profile.' : 'No stored review matches that name or link exactly.';
                 update_option('rsgp_notice_type', 'error');
             } else {
-                $res = $privacy->remove($rows);
+                $res = $privacy->remove($rows, true);
                 $message = 'Removed ' . $res['removed'] . ' review' . ($res['removed'] === 1 ? '' : 's') . ' by that reviewer, with their photos.' . ($res['failed'] ? ' ' . $res['failed'] . ' could not be removed; try again.' : '');
                 update_option('rsgp_notice_type', $res['failed'] ? 'error' : 'success');
             }
