@@ -15,7 +15,7 @@ Everything runs through `scripts/ci`, on your machine as on GitHub. A pull reque
 | `scripts/ci migration` | From the original plugin and back, `MIGRATE_FROM=7.2` or `7.3.3` | Docker, Node, Python 3, the full git history |
 | `scripts/ci multisite` | A network of sites: activation, a site added later, separate data, deletion | Docker |
 | `scripts/ci compat` | Firefox, WebKit, and the latest of the themes, builders and optimisation plugins our sites use. Weekly, not per change: a release of theirs must not block ours | Docker, Node |
-| `scripts/ci upgrade` | From an earlier release, `UPGRADE_FROM=1.3.1` | Docker, curl, unzip |
+| `scripts/ci upgrade` | From an earlier release, `UPGRADE_FROM=1.3.2` | Docker, curl, unzip |
 | `scripts/ci e2e` | Widgets and admin pages in Chromium (`tests/e2e`) | Docker, Node |
 
 Every command that starts a WordPress also needs rsync. `WP_IMAGE` and `CLI_IMAGE` choose the WordPress and PHP version, for example `WP_IMAGE=6.0-php7.4-apache CLI_IMAGE=cli-php7.4 scripts/ci integration`. The test site is http://localhost:8080 with user `admin` and password `test`. Screenshots of failures land in `out/e2e`.
