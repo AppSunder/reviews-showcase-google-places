@@ -7,6 +7,9 @@ use RSGP\Includes\Table_Migration;
 
 class Google_Dao {
 
+    // The ids of reviews removed because the reviewer asked: no names, only what review_id() makes of them.
+    const REMOVED = 'rsgp_removed_reviews';
+
     private $helper;
 
     // What the database said when a write of the last save() failed.
@@ -86,6 +89,9 @@ class Google_Dao {
                     $db_review_id = $this->old_review_id($db_place_id, $review);
                 }
 
+                // Only a review that is not stored: one the owner put back with an import is refreshed like any other.
+                if (empty($db_review_id) && $this->is_removed($rid)) continue;
+
                 $author_img = null;
                 if (isset($review->profile_photo_url)) {
                     if ($local_img === true || $local_img == 'true') {
@@ -127,6 +133,12 @@ class Google_Dao {
                     $this->update_review($place->place_id, $review, $review_lang, $author_img, $images, $reply, $reply_time, $db_review_id, $log);
                 } else {
                     $this->insert_review($place->place_id, $review, $review_lang, $author_img, $images, $reply, $reply_time, $db_place_id, $log);
+                    // Removed while its photos were being fetched: it goes again, with them.
+                    if ($this->is_removed($rid)) {
+                        $this->delete_reviews($wpdb->get_results($wpdb->prepare(
+                            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND review_id = %s", $db_place_id, $rid
+                        )));
+                    }
                 }
                 $this->log_last_error($wpdb);
             }
@@ -390,15 +402,17 @@ class Google_Dao {
     }
 
     // Reviews by their rows (id, review_id, profile_photo_url, images): the files, then the texts, then the rows. Returns how many rows
-    // went; a failed step leaves the rows in place so the same call can be made again.
-    public function delete_reviews($rows) {
+    // went; a failed step leaves the rows in place so the same call can be made again. $on_request: the reviewer asked, so a refresh must not
+    // bring them back.
+    public function delete_reviews($rows, $on_request = false) {
         // One removal at a time: two reviews sharing a photo, removed at once, would each leave the file to the other.
         $lock = Table_Migration::take('rsgp_delete', 'rsgp_delete_lock', 10);
         if ($lock === '') {
             return 0;
         }
         try {
-            return $this->delete_rows($rows);
+            // Before the rows go, or a refresh running right now could store them again in between.
+            return $on_request && !$this->remember_removed($rows) ? 0 : $this->delete_rows($rows);
         } finally {
             Table_Migration::unlock($lock);
         }
@@ -690,6 +704,41 @@ class Google_Dao {
             'VALUES (%s, %s, %s) ON DUPLICATE KEY UPDATE text = VALUES(text)', $review_id, $lang, $text)));
 
         $this->log_last_error($wpdb);
+    }
+
+    // Read from the table itself: a refresh that started before a removal must see it too. Null when the database could not say.
+    private function removed() {
+        global $wpdb;
+        $list = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::REMOVED));
+        return $wpdb->last_error === '' ? array_filter((array) maybe_unserialize((string) $list)) : null;
+    }
+
+    // A list that cannot be read counts as a yes and as a problem, so the refresh is tried again.
+    private function is_removed($rid) {
+        $list = $this->removed();
+        if ($list === null) {
+            $this->wrote(false);
+            return true;
+        }
+        return in_array($rid, $list, true);
+    }
+
+    // Rows as Privacy::find() gives them, with the place's Google id. False when the list could not be saved.
+    private function remember_removed($rows) {
+        $was = $this->removed();
+        if ($was === null) {
+            return false;
+        }
+        $ids = $was;
+        foreach ($rows as $row) {
+            $ids[] = $row->review_id;
+            // An older version may have stored the review under another id than the one it would get now.
+            $ids[] = $this->review_id($row->place_id, (object) array(
+                'provider' => $row->provider, 'author_url' => $row->author_url, 'author_name' => $row->author_name, 'time' => $row->time,
+            ));
+        }
+        $ids = array_values(array_unique(array_filter($ids)));
+        return count($ids) === count($was) || update_option(self::REMOVED, $ids, false);
     }
 
     private function review_id($pid, $review) {

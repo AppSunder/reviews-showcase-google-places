@@ -99,7 +99,7 @@ class Privacy {
         if (!$where) {
             return array();
         }
-        $sql = 'SELECT r.*, p.name AS place_name FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . ' r LEFT JOIN ' . $wpdb->prefix . Database::BUSINESS_TABLE .
+        $sql = 'SELECT r.*, p.name AS place_name, p.place_id FROM ' . $wpdb->prefix . Database::REVIEW_TABLE . ' r LEFT JOIN ' . $wpdb->prefix . Database::BUSINESS_TABLE .
             ' p ON p.id = r.google_place_id WHERE ' . implode(' OR ', $where) . ' ORDER BY r.id';
         if ($limit > 0) {
             $sql    .= ' LIMIT %d OFFSET %d';
@@ -159,7 +159,7 @@ class Privacy {
     // Always the first page again: what was erased is gone, so the next call finds the next batch.
     public function erase($email, $page = 1) {
         $rows = $this->find($this->identifiers($email), self::PAGE, 0);
-        $res  = $this->remove($rows);
+        $res  = $this->remove($rows, true);
         return array(
             'items_removed'  => $res['removed'],
             'items_retained' => $res['failed'] > 0,
@@ -168,9 +168,10 @@ class Privacy {
         );
     }
 
-    // The one deletion path: files, texts, rows, then the caches that would go on showing them.
-    public function remove($rows) {
-        $removed = $this->dao->delete_reviews($rows);
+    // The one deletion path: files, texts, rows, then the caches that would go on showing them. $on_request: the reviewer
+    // asked, so the reviews must stay away when Google sends them again.
+    public function remove($rows, $on_request = false) {
+        $removed = $this->dao->delete_reviews($rows, $on_request);
         if ($removed > 0) {
             Activity_Log::add('Removed ' . $removed . ' stored review' . ($removed === 1 ? '' : 's'));
             Core::clear_feed_cache();

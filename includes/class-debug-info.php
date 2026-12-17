@@ -41,7 +41,7 @@ Plugin Version: <?php echo esc_html(RSGP_VERSION); ?>
 Settings:
 <?php foreach ($this->activator->options() as $opt) {
     // Who did what on this site is for its owner, not for a support email.
-    if ($opt === Activity_Log::OPTION) continue;
+    if ($opt === Activity_Log::OPTION || $opt === \RSGP\Includes\Core\Google_Dao::REMOVED) continue;
     $val = get_option($opt);
     if ($opt == 'rsgp_google_api_key' && $val) {
         echo esc_html($opt . ': ' . 'saved' . "\n");
