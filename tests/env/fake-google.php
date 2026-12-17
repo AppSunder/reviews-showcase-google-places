@@ -12,6 +12,9 @@ add_filter('pre_http_request', function ($pre, $args, $url) {
     $host = (string) parse_url($url, PHP_URL_HOST);
     $path = (string) parse_url($url, PHP_URL_PATH);
 
+    if (in_array($host, array('oauth2.googleapis.com', 'mybusinessbusinessinformation.googleapis.com', 'businessprofilereviews.googleapis.com'), true)) {
+        return rsgp_fake_business($host, $path, $args, $url);
+    }
     if ($host !== 'maps.googleapis.com' && $host !== 'places.googleapis.com' && $host !== 'lh3.googleusercontent.com') {
         return new WP_Error('rsgp_blocked', 'Tests may not call ' . $host);
     }
@@ -62,6 +65,37 @@ add_action('widgets_init', function () {
 add_action('after_setup_theme', function () {
     if (isset($_GET['rsgp_test_rtl'])) $GLOBALS['wp_locale']->text_direction = 'rtl';
 });
+
+// The Business Profile is behind a switch on real sites. Here it is available, and not connected until a test connects it.
+add_filter('rsgp_business_profile', function () { return get_option('rsgp_test_business') !== 'off'; });
+
+// Google as somebody who manages a business sees it. Option rsgp_test_business: '' all is well, 'cut' a page is short of a review,
+// 'broken' the second page fails, 'empty' an unverified business, 'revoked' the access was ended.
+function rsgp_fake_business($host, $path, $args, $url) {
+    $mode = get_option('rsgp_test_business', '');
+    $data = json_decode(file_get_contents('/var/www/rsgp-tests/fixtures/google/business-profile.json'));
+    $say  = function ($body, $code = 200) { return rsgp_fake_response(wp_json_encode($body), $code); };
+    if ($host === 'oauth2.googleapis.com') {
+        $sent = isset($args['body']) ? $args['body'] : array();
+        if ($path === '/revoke') return $say(new stdClass());
+        if ($sent['client_id'] !== 'TEST_CLIENT' || $sent['client_secret'] !== 'TEST_SECRET') return $say(array('error' => 'invalid_client', 'error_description' => 'The OAuth client was not found.'), 401);
+        if ($sent['grant_type'] === 'authorization_code' && $sent['code'] === 'TEST_CODE') {
+            return $say(array('access_token' => 'TEST_ACCESS', 'refresh_token' => 'TEST_REFRESH', 'scope' => 'https://www.googleapis.com/auth/business.manage'));
+        }
+        if ($sent['grant_type'] === 'refresh_token' && $sent['refresh_token'] === 'TEST_REFRESH' && $mode !== 'revoked') return $say(array('access_token' => 'TEST_ACCESS'));
+        return $say(array('error' => 'invalid_grant', 'error_description' => 'Token has been expired or revoked.'), 400);
+    }
+    if (!isset($args['headers']['Authorization']) || $args['headers']['Authorization'] !== 'Bearer TEST_ACCESS') {
+        return $say(array('error' => array('code' => 401, 'message' => 'Request had invalid authentication credentials.', 'status' => 'UNAUTHENTICATED')), 401);
+    }
+    if ($host === 'mybusinessbusinessinformation.googleapis.com') return $say($data->locations);
+    if ($mode === 'empty') return $say(substr($path, -14) === '/reviewSummary' ? new stdClass() : array('totalSize' => 0));
+    if (substr($path, -14) === '/reviewSummary') return $say($data->summary);
+    if (strpos($url, 'pageToken=page2') === false) return $say($data->pages[0]);
+    if ($mode === 'broken') return $say(array('error' => array('code' => 500, 'message' => 'Internal error encountered.')), 500);
+    if ($mode === 'cut') array_pop($data->pages[1]->reviews);
+    return $say($data->pages[1]);
+}
 
 // Helpers for the security tests: a valid nonce for whoever is asking, and a fingerprint of everything the plugin can change.
 foreach (array('wp_ajax_', 'wp_ajax_nopriv_') as $prefix) {

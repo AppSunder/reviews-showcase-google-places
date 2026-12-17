@@ -132,6 +132,9 @@ class Refresh_Health {
         if (strpos($e, 'could not be saved') !== false) {
             return array('database', 'Google answered, but this site\'s database refused to store it: ' . $error . ' Ask your host whether the database is full or read only.');
         }
+        if (strpos($e, 'business profile') === 0) {
+            return array('business', (string) $error . ' The reviews already shown stay for ' . Business_Profile::KEEP_DAYS . ' days after they were last read.');
+        }
         if (strpos($e, 'billing') !== false) {
             return array('billing', 'Billing is not switched on for the Google Cloud project that owns this key. In the Google Cloud Console open Billing, link a billing account to that project, then save the key again here to test it.');
         }
@@ -178,7 +181,7 @@ class Refresh_Health {
             return $problems;
         }
 
-        if (!$key) {
+        if (!$key && !Business_Profile::connected()) {
             $problems[] = array('No Google key is saved, so reviews are not being refreshed.', 'Add one under Settings, Google. The reviews already saved keep showing.', 'nokey');
             return $problems;
         }

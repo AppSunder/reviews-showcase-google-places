@@ -42,6 +42,8 @@ class Transfer {
             $texts[$t['review_id']][$t['lang']] = (string) $t['text'];
         }
         foreach ($this->read('*', Database::REVIEW_TABLE) as $r) {
+            // Google allows these to be kept for 30 days only, so they do not go into a file. The other site can read them itself.
+            if (strpos($r['review_id'], Business_Profile::PREFIX) === 0) continue;
             $row = $this->pick($r, self::REVIEW_COLUMNS);
             $row['profile_photo_url'] = $this->without_key($row['profile_photo_url']);
             $row['images'] = $this->images((string) $row['images']);

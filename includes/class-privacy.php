@@ -159,7 +159,7 @@ class Privacy {
     // Always the first page again: what was erased is gone, so the next call finds the next batch.
     public function erase($email, $page = 1) {
         $rows = $this->find($this->identifiers($email), self::PAGE, 0);
-        $res  = $this->remove($rows);
+        $res  = $this->remove($rows, true);
         return array(
             'items_removed'  => $res['removed'],
             'items_retained' => $res['failed'] > 0,
@@ -168,10 +168,14 @@ class Privacy {
         );
     }
 
-    // The one deletion path: files, texts, rows, then the caches that would go on showing them.
-    public function remove($rows) {
+    // The one deletion path: files, texts, rows, then the caches that would go on showing them. $on_request: the reviewer wants it gone,
+    // so a full read of the Business Profile must not bring it back.
+    public function remove($rows, $on_request = false) {
         $removed = $this->dao->delete_reviews($rows);
         if ($removed > 0) {
+            if ($on_request) {
+                Business_Profile::forget($rows);
+            }
             Activity_Log::add('Removed ' . $removed . ' stored review' . ($removed === 1 ? '' : 's'));
             Core::clear_feed_cache();
             Core::clear_old_caches();

@@ -315,6 +315,17 @@ test('Settings forms: each submitted action needs the nonce its own form carries
     }
 });
 
+test('Only the words of the reviewer are kept from a translated review', function () {
+    $f = array('RSGP\\Includes\\Business_Profile', 'original');
+    foreach (array(
+        '' => '', 'Great.' => 'Great.',
+        "(Translated by Google) Very good!\n\n(Original)\nSehr gut!" => 'Sehr gut!',
+        "Sehr gut!\n\n(Translated by Google)\nVery good!" => 'Sehr gut!',
+    ) as $from => $to) {
+        check($f($from) === $to, "'$from' became '" . $f($from) . "'");
+    }
+});
+
 test('Brand images are the plugin\'s own', function () {
     // The upstream logo carried Google's mark; the replacements are drawn by scripts/make-brand.py.
     foreach (array('assets/img/logo.png', 'assets/img/menu_icon.png') as $gone) {

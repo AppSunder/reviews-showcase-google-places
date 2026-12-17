@@ -170,6 +170,9 @@ final class Plugin {
             $plugin_theme = new Plugin_Theme($plugin_badge, $google_dao, $core, $plugin_places, $feed_serializer, $feed_deserializer);
             $plugin_theme->register();
 
+            $business_profile = new Business_Profile($google_dao);
+            $business_profile->register();
+
             $settings_save = new Settings_Save($activator, $reviews_cron);
             $settings_save->register();
 

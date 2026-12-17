@@ -86,9 +86,11 @@ class Google_Dao {
                     $db_review_id = $this->old_review_id($db_place_id, $review);
                 }
 
+                // The Business Profile refresh decides per review whether its photo is copied here.
+                $copy = isset($review->local_img) ? $review->local_img : ($local_img === true || $local_img == 'true');
                 $author_img = null;
                 if (isset($review->profile_photo_url)) {
-                    if ($local_img === true || $local_img == 'true') {
+                    if ($copy) {
                         $img_name = $place->place_id . '_' . md5($review->profile_photo_url);
                         $author_img = $this->helper->upload_image($review->profile_photo_url, $img_name);
                     } else {
@@ -174,7 +176,24 @@ class Google_Dao {
         }
 
         $sql = "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . $where . " ORDER BY time DESC, id DESC LIMIT 1";
-        return $wpdb->get_var($wpdb->prepare($sql, $where_params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- internal table names and placeholders only
+        $id  = $wpdb->get_var($wpdb->prepare($sql, $where_params)); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.NotPrepared -- internal table names and placeholders only
+        return $id ? $id : $this->same_review($db_place_id, $review);
+    }
+
+    // The same review stored by the other way of reading: the Places API sends a profile link and no id, the Business Profile an id and no
+    // link. Both send the name and the second it was written.
+    private function same_review($db_place_id, $review) {
+        global $wpdb;
+
+        if (empty($review->author_name) || !$this->review_time($review)) {
+            return null;
+        }
+        $bp    = $wpdb->esc_like(\RSGP\Includes\Business_Profile::PREFIX) . '%';
+        $other = empty($review->created) ? 'LIKE' : 'NOT LIKE';
+        return $wpdb->get_var($wpdb->prepare(
+            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND author_name = %s AND time IN (%d, %d) AND review_id " . $other . " %s ORDER BY id DESC LIMIT 1",
+            $db_place_id, $review->author_name, $this->review_time($review), empty($review->created) ? 0 : $review->created, $bp
+        ));
     }
 
     public function insert_place($place, $local_img, &$log = []) {
@@ -596,6 +615,23 @@ class Google_Dao {
         $review_id = $this->review_id($pid, $review);
         if (!empty($review_id)) {
             $update_params['review_id'] = $review_id;
+        }
+        $bp  = \RSGP\Includes\Business_Profile::PREFIX;
+        $was = $wpdb->get_row($wpdb->prepare("SELECT review_id, time FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE id = %d", $db_review_id));
+        $was_bp = $was && strpos($was->review_id, $bp) === 0;
+        // A review that is now read the other way gets another id, and takes its words along.
+        if ($was && $was->review_id !== $review_id && $was_bp !== (strpos((string) $review_id, $bp) === 0)) {
+            $this->wrote($wpdb->query($wpdb->prepare("UPDATE IGNORE " . $wpdb->prefix . Database::TEXT_TABLE . " SET review_id = %s WHERE review_id = %s", $review_id, $was->review_id)));
+            if ($was_bp && !empty($review->author_url)) {
+                $update_params['author_url'] = $review->author_url;
+            }
+        }
+        // The Business Profile sends the review as it is now: an edit has a new time, and words or a reply that were taken back are gone.
+        if (!empty($review->created)) {
+            $update_params += array('time' => $this->review_time($review), 'author_name' => $author_name, 'text' => null, 'reply' => null, 'reply_time' => null);
+            if ($text === null || !$was || (int) $was->time !== $this->review_time($review)) {
+                $this->wrote($wpdb->delete($wpdb->prefix . Database::TEXT_TABLE, array('review_id' => $review_id)));
+            }
         }
         if (\RSGP\Includes\Retention::ready()) {
             $update_params['seen'] = time();

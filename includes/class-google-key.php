@@ -45,7 +45,7 @@ class Google_Key {
     }
 
     // The site's address without the scheme: host and path, so two sites in folders of one domain are told apart.
-    private static function host() {
+    public static function host() {
         $u = wp_parse_url(home_url());
         return strtolower(isset($u['host']) ? $u['host'] : '') . (isset($u['path']) ? untrailingslashit($u['path']) : '');
     }
