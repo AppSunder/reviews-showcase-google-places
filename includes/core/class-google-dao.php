@@ -90,7 +90,7 @@ class Google_Dao {
                 }
 
                 // Only a review that is not stored: one the owner put back with an import is refreshed like any other.
-                if (empty($db_review_id) && in_array($rid, $this->removed(), true)) continue;
+                if (empty($db_review_id) && $this->is_removed($rid)) continue;
 
                 $author_img = null;
                 if (isset($review->profile_photo_url)) {
@@ -133,6 +133,12 @@ class Google_Dao {
                     $this->update_review($place->place_id, $review, $review_lang, $author_img, $images, $reply, $reply_time, $db_review_id, $log);
                 } else {
                     $this->insert_review($place->place_id, $review, $review_lang, $author_img, $images, $reply, $reply_time, $db_place_id, $log);
+                    // Removed while its photos were being fetched: it goes again, with them.
+                    if ($this->is_removed($rid)) {
+                        $this->delete_reviews($wpdb->get_results($wpdb->prepare(
+                            "SELECT id FROM " . $wpdb->prefix . Database::REVIEW_TABLE . " WHERE google_place_id = %d AND review_id = %s", $db_place_id, $rid
+                        )));
+                    }
                 }
                 $this->log_last_error($wpdb);
             }
@@ -700,15 +706,29 @@ class Google_Dao {
         $this->log_last_error($wpdb);
     }
 
-    // Read from the table itself: a refresh that started before a removal must see it too.
+    // Read from the table itself: a refresh that started before a removal must see it too. Null when the database could not say.
     private function removed() {
         global $wpdb;
-        return (array) maybe_unserialize((string) $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::REMOVED)));
+        $list = $wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::REMOVED));
+        return $wpdb->last_error === '' ? array_filter((array) maybe_unserialize((string) $list)) : null;
+    }
+
+    // A list that cannot be read counts as a yes and as a problem, so the refresh is tried again.
+    private function is_removed($rid) {
+        $list = $this->removed();
+        if ($list === null) {
+            $this->wrote(false);
+            return true;
+        }
+        return in_array($rid, $list, true);
     }
 
     // Rows as Privacy::find() gives them, with the place's Google id. False when the list could not be saved.
     private function remember_removed($rows) {
-        $was = array_filter($this->removed());
+        $was = $this->removed();
+        if ($was === null) {
+            return false;
+        }
         $ids = $was;
         foreach ($rows as $row) {
             $ids[] = $row->review_id;

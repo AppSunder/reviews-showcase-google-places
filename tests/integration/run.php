@@ -557,6 +557,39 @@ test('a reviewer is found, exported and erased with their photo, text and the ca
     check((int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $reviews WHERE author_name = %s", $other->author_name)) === 1, 'a review removed without a request does not return');
 });
 
+test('a reviewer removed while a refresh fetches the photos stays away, and a list that cannot be read is kept', function () {
+    global $wpdb;
+    $reviews = table(Database::REVIEW_TABLE);
+    connect();
+    $ids = $wpdb->get_col("SELECT review_id FROM $reviews");
+    $wpdb->query("DELETE FROM $reviews");
+    $wpdb->query('DELETE FROM ' . table(Database::TEXT_TABLE));
+    $asked = 0;
+    $during = function ($pre, $args, $url) use ($ids, &$asked) {
+        if (strpos($url, 'googleusercontent') !== false && !$asked++) update_option(Google_Dao::REMOVED, $ids, false);
+        return $pre;
+    };
+    add_filter('pre_http_request', $during, 1, 3);
+    google()->call('connect', PID, null, 'TEST_KEY', true);
+    remove_filter('pre_http_request', $during, 1);
+    check($asked > 0, 'no photo was fetched');
+    check($ids && review_count() === 0, review_count() . ' of ' . count($ids) . ' removed reviews are stored');
+
+    delete_option(Google_Dao::REMOVED);
+    connect();
+    $privacy = new RSGP\Includes\Privacy(new Google_Dao(new Connect_Helper()));
+    $rows    = $privacy->find(array('names' => array('Sam Sample')));
+    update_option(Google_Dao::REMOVED, array('earlier'), false);
+    $broken = function ($sql) { return strpos($sql, "option_name = '" . Google_Dao::REMOVED . "'") && strpos($sql, 'SELECT') === 0 ? 'SELECT broken FROM nowhere' : $sql; };
+    $quiet  = $wpdb->suppress_errors(true);
+    add_filter('query', $broken);
+    $res = $privacy->remove($rows, true);
+    remove_filter('query', $broken);
+    $wpdb->suppress_errors($quiet);
+    check($res['removed'] === 0 && $res['failed'] === count($rows), 'the removal reported ' . wp_json_encode($res));
+    check(get_option(Google_Dao::REMOVED) === array('earlier'), 'the earlier removals are lost');
+});
+
 test('the settings say when WordPress does not run scheduled tasks, and give the system cron line', function () {
     // The test environment sets DISABLE_WP_CRON, so this is the switched off case.
     check(Refresh_Health::cron_disabled() === true, 'the test site does not have WP-Cron switched off');
