@@ -27,7 +27,7 @@
 
     var settings = {
         apiVersion: 3,
-        title: __('Google Reviews Block', 'reviews-showcase-google-places'),
+        title: __('Google Reviews Block', 'appsunder-reviews-for-google-places'),
         icon: 'star-filled',
         category: 'widgets',
         keywords: ['google', 'reviews', 'google reviews', 'block'],
@@ -43,7 +43,7 @@
                 return function() { var i = listeners.indexOf(setList); if (i >= 0) listeners.splice(i, 1); };
             }, []);
 
-            var options = [{label: __('Select reviews widget', 'reviews-showcase-google-places'), value: ''}];
+            var options = [{label: __('Select reviews widget', 'appsunder-reviews-for-google-places'), value: ''}];
             for (var i = 0; i < list.length; i++) {
                 options.push({label: list[i].name, value: String(list[i].id)});
             }
@@ -55,7 +55,7 @@
                 el(
                     SelectControl,
                     {
-                        label: __('Reviews widget', 'reviews-showcase-google-places'),
+                        label: __('Reviews widget', 'appsunder-reviews-for-google-places'),
                         name: 'id',
                         value: attributes.id || '',
                         options: options,
@@ -68,7 +68,7 @@
                 rsgpBlockData.manage && el(
                     Button,
                     {
-                        text: __('Edit reviews widget', 'reviews-showcase-google-places'),
+                        text: __('Edit reviews widget', 'appsunder-reviews-for-google-places'),
                         href: rsgpBlockData.createUrl + '&grw_feed_id=' + attributes.id,
                         disabled: !chosen,
                         target: '_blank'
@@ -77,7 +77,7 @@
                 rsgpBlockData.manage && el(
                     Button,
                     {
-                        text: __('Create new reviews widget', 'reviews-showcase-google-places'),
+                        text: __('Create new reviews widget', 'appsunder-reviews-for-google-places'),
                         href: rsgpBlockData.createUrl,
                         target: '_blank'
                     }
@@ -90,10 +90,13 @@
         }
     };
 
-    blocks.registerBlockType('reviews-showcase-google-places/reviews', settings);
-    // Pages saved before the rename hold the old block name. It keeps showing and editing, and is left out of the inserter.
+    blocks.registerBlockType('appsunder-reviews-for-google-places/reviews', settings);
+    // Pages keep the block name they were saved with: this plugin's until 1.3.2, or the original plugin's. Both keep showing and
+    // editing, and are left out of the inserter.
+    var old = Object.assign({}, settings, {supports: {inserter: false}});
+    blocks.registerBlockType('reviews-showcase-google-places/reviews', old);
     if (rsgpBlockData.legacy) {
-        blocks.registerBlockType('widget-google-reviews/reviews', Object.assign({}, settings, {supports: {inserter: false}}));
+        blocks.registerBlockType('widget-google-reviews/reviews', old);
     }
 }(
     window.wp.blocks,

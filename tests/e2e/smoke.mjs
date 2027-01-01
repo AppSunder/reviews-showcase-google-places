@@ -96,7 +96,8 @@ if (!process.env.VISITOR_ONLY) {
         current = `editor ${path}`;
         await step(current, page, async () => {
             await page.goto(`${BASE}/wp-admin/${path}`, { waitUntil: 'load' });
-            await page.waitForFunction(() => window.wp?.blocks?.getBlockType('reviews-showcase-google-places/reviews')
+            await page.waitForFunction(() => window.wp?.blocks?.getBlockType('appsunder-reviews-for-google-places/reviews')
+                && window.wp.blocks.getBlockType('reviews-showcase-google-places/reviews')
                 && window.wp.blocks.getBlockType('widget-google-reviews/reviews'), null, { timeout: 15000 });
         });
     }

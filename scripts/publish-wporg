@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-SLUG=reviews-showcase-google-places
+SLUG=appsunder-reviews-for-google-places
 version="${1:?usage: scripts/publish-wporg X.Y.Z}"
 url="${SVN_URL:-https://plugins.svn.wordpress.org/$SLUG}"
 dist="$PWD/out/dist/$SLUG"

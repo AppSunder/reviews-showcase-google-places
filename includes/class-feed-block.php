@@ -46,7 +46,7 @@ class Feed_Block {
             $this->assets->version(),
             true
         );
-        wp_set_script_translations(self::$name, 'reviews-showcase-google-places');
+        wp_set_script_translations(self::$name, 'appsunder-reviews-for-google-places');
 
         wp_localize_script(
             self::$name,
@@ -72,9 +72,14 @@ class Feed_Block {
             'attributes'      => ['id' => ['type' => 'string']]
         ]);
 
-        // Pages saved before the rename hold the old block name; it keeps rendering, and is left out of the inserter.
+        // Pages keep the block name they were saved with: this plugin's until 1.3.2, or the original plugin's. Both keep rendering, and
+        // are left out of the inserter.
+        $names = array('reviews-showcase-google-places/reviews');
         if (!defined('GRW_VERSION')) {
-            register_block_type('widget-google-reviews/reviews', [
+            $names[] = 'widget-google-reviews/reviews';
+        }
+        foreach ($names as $name) {
+            register_block_type($name, [
                 'api_version'     => 3,
                 'title'           => 'Google Reviews Block',
                 'category'        => 'widgets',

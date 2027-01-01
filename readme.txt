@@ -1,10 +1,10 @@
-=== Reviews Showcase for Google Places ===
+=== AppSunder Reviews for Google Places ===
 Contributors: appsunder
 Tags: google reviews, reviews, review slider, review widget, reviews plugin
 Requires at least: 6.0
 Requires PHP: 7.2
 Tested up to: 7.2
-Stable tag: 1.3.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -53,7 +53,7 @@ There are no limits on how many Google business locations you can connect, and y
 Yes. The plugin calls Google's Places API with your own key, so you need to create one in the Google Cloud Console and enable the Places API. Restrict the key to the Places API (this is what limits a leaked key), also to your site's address, and set a daily quota cap for the Places API in the Cloud Console so a leaked key cannot run up a large bill. The plugin sends your site's address with each request, so the referrer restriction works, but on its own it does not stop someone who has the key. The plugin shows the saved key only masked and tells you when it is over a year old or was saved on a different site (a copy); a key saved before version 1.2.3 counts from the first time its settings are opened.
 
 = Is the plugin GDPR-compliant? =
-No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The WordPress personal data export and erase tools cover reviewers whose name matches a WordPress account with the requester's email (sites can add more names or profile links with the rsgp_privacy_identifiers filter); for anyone else use Settings, Advance, Remove reviewer's data, by their name or Google profile link. If Google still returns a review you removed, the next refresh stores it again, so the reviewer also needs to remove it from Google. Reviewers' names, profile links and review text stay until you remove them or delete the place, unless you set a period under Settings, Advance: a review Google has stopped returning for that long is then removed by one of the refreshes that follow. Removal waits while a refresh reports a failure, so the period is a minimum, not a deadline.
+No plugin can make a site compliant by itself, and the site owner decides what is shown and how long it is kept. What the plugin does: review text and ratings are saved in your own database and shown from there, so a page view makes no request to Google for them. Business photos and reviewer avatars are copied to your site's uploads folder when "Store images on this site" is on, which is the default for each place; with it off, or when a download fails, the visitor's browser loads that picture from Google and Google can see the visit. There is also an option to show only a reviewer's first name and the initial of their last name. The WordPress personal data export and erase tools cover reviewers whose name matches a WordPress account with the requester's email (sites can add more names or profile links with the rsgp_privacy_identifiers filter); for anyone else use Settings, Advance, Remove reviewer's data, by their name or Google profile link. A removed review stays away at the next refresh too, even when Google still returns it. It stays on Google until the reviewer removes it there, and importing a file exported earlier brings it back. Reviewers' names, profile links and review text stay until you remove them or delete the place, unless you set a period under Settings, Advance: a review Google has stopped returning for that long is then removed by one of the refreshes that follow. Removal waits while a refresh reports a failure, so the period is a minimum, not a deadline.
 
 = Can I connect multiple Google Business locations? =
 Yes, there are no limits on the number of Google Business places you can connect. Reviews from multiple locations can be combined in a single widget and sorted by date, or you can create separate widgets for each location.
@@ -143,6 +143,10 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 
 == Changelog ==
 
+= 1.4.0 =
+* Changed: the plugin is now called AppSunder Reviews for Google Places, and its folder is appsunder-reviews-for-google-places. WordPress sees it as a new plugin: install and activate it, which switches Reviews Showcase for Google Places off, then delete the old one. Settings, widgets, reviews and pages with the block or shortcode stay as they are.
+* Fixed: this readme said a removed review comes back at the next refresh. Since 1.3.2 it stays away.
+
 = 1.3.2 =
 * Fixed: a reviewer removed on request, under Settings, Advance or with the WordPress erase tool, stays away. Before, the next refresh brought the review back when Google still returned it. To recognise it the site keeps a code made from the review, without the name or the text; Erase all data clears it. A reviewer removed with an older version has to be removed once more if they came back.
 * Fixed: the Places page on a phone no longer shows a column label over the photo.
@@ -205,7 +209,7 @@ The scripts and styles in assets/dist are built from the readable sources in ass
 * Changed: the help page is rewritten, with no screenshots of Google's old screens.
 
 = 1.0.0 =
-* First release of Reviews Showcase for Google Places, a rebuild of Rich Showcase for Google Reviews 7.2 (GPL-2.0-or-later).
+* First release, under the name Reviews Showcase for Google Places. A rebuild of Rich Showcase for Google Reviews 7.2 (GPL-2.0-or-later).
 * Changed: a Google Places API key is required. The hosted key-free connection has been removed.
 * Fixed: Places API requests send the site address as the Referer, so keys with HTTP referrer restrictions work.
 * Removed: upgrade prompts, rating prompts, the deactivation survey, and calls to third-party services.

@@ -39,6 +39,8 @@ Keep the zip of the previous release (it stays on its GitHub release).
 
 **From 1.3.0 or later to 1.2.x:** safe, but not a full undo. 1.3.0 copied the reviews to new tables and left the old ones as they were, so 1.2.x shows the reviews of the day of the update. If the old tables were removed under Settings, Advance, restore the backup instead. Updating again does not repeat the copy: the 1.3.0 tables are used as they were left. A site that started on 1.3.0 or later has no old tables: after going back, use Settings, Advance, Create tables and connect each place again. Only the few reviews Google returns come back.
 
+**From 1.4.0 or later to 1.3.2 or earlier:** the name and folder changed in 1.4.0, so the older zip installs as a second plugin. Install it without activating it, deactivate this one, activate the older one, run `scripts/smoke-live`. Settings, widgets and reviews are kept. A block added to a page with 1.4.0 or later carries the new name and does not show in the older version.
+
 **To the original plugin (widget-google-reviews):**
 
 1. If it has been deleted, install it first, without activating it.

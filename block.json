@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.wp.org/trunk/block.json",
     "apiVersion": 3,
-    "name": "reviews-showcase-google-places/reviews",
+    "name": "appsunder-reviews-for-google-places/reviews",
     "title": "Google Reviews Block",
     "description": "Block for Google map reviews. Easy way to show your Google place reviews on WordPress pages!",
     "category": "widgets",
@@ -12,7 +12,7 @@
         "block"
     ],
     "icon": "star-filled",
-    "textdomain": "reviews-showcase-google-places",
+    "textdomain": "appsunder-reviews-for-google-places",
     "editorScript": "rsgp-reviews-block",
     "attributes": {
         "id": {

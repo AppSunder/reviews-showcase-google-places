@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<ruleset name="Reviews Showcase">
+<ruleset name="AppSunder Reviews">
     <description>Security, database and compatibility rules. Mistakes, not style. Run with: scripts/ci analyse</description>
     <file>../../grw.php</file>
     <file>../../autoloader.php</file>
@@ -21,7 +21,7 @@
     <rule ref="WordPress.WP.DeprecatedFunctions"/>
     <rule ref="WordPress.WP.DeprecatedClasses"/>
     <rule ref="WordPress.WP.I18n">
-        <properties><property name="text_domain" type="array"><element value="reviews-showcase-google-places"/></property></properties>
+        <properties><property name="text_domain" type="array"><element value="appsunder-reviews-for-google-places"/></property></properties>
     </rule>
     <rule ref="WordPress.PHP.DevelopmentFunctions"/>
     <rule ref="WordPress.PHP.DiscouragedPHPFunctions"/>

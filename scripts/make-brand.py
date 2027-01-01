@@ -90,7 +90,7 @@ def banner(w, h):
     tag_font = ImageFont.truetype(FONT_DIR + 'NotoSans-Regular.ttf', int(big_h * 0.072))
     tx = mx + mark + int(big_h * 0.12)
     ty = int(big_h * 0.20)
-    d.text((tx, ty), 'Reviews Showcase', font=title_font, fill=WHITE)
+    d.text((tx, ty), 'AppSunder Reviews', font=title_font, fill=WHITE)
     d.text((tx, ty + int(big_h * 0.19)), 'for Google Places', font=sub_font, fill=(199, 210, 254))
     # Five stars, then the tagline.
     sy = ty + int(big_h * 0.43)

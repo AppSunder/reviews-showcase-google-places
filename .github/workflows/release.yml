@@ -30,7 +30,7 @@ jobs:
       - run: docker pull -q mariadb:lts || docker logout
       - uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
-          build-dir: out/dist/reviews-showcase-google-places
+          build-dir: out/dist/appsunder-reviews-for-google-places
       - run: gh release create "$GITHUB_REF_NAME" out/*.zip out/*.zip.sha256 --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

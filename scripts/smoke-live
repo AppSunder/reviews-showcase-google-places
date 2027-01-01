@@ -11,7 +11,7 @@ Exit status is 0 for a pass and 1 for a fail.
 import argparse, re, shlex, subprocess, sys, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
-PLUGINS = ('reviews-showcase-google-places', 'widget-google-reviews')
+PLUGINS = ('appsunder-reviews-for-google-places', 'reviews-showcase-google-places', 'widget-google-reviews')
 REVIEW_CLASSES = {'wp-google-review', 'grw-review'}
 LISTS = {'list', 'grid', 'slider'}
 GOOGLE = ('.googleusercontent.com', '.googleapis.com', '.gstatic.com', '.google.com')
@@ -141,7 +141,7 @@ def check_page(target, report):
         report(not mixed, 'no mixed content' if not mixed else 'loaded over plain http: %s' % ', '.join(mixed[:3]))
     hosts = {urllib.parse.urlparse(u).hostname or '' for u in resources}
     vendor = sorted(h for h in hosts if h.endswith(VENDOR))
-    if 'reviews-showcase-google-places' in serving:
+    if {'appsunder-reviews-for-google-places', 'reviews-showcase-google-places'} & set(serving):
         report(not vendor, 'nothing loaded from the original vendor' if not vendor else 'still loading from: %s' % ', '.join(vendor))
     other = sorted(h for h in hosts if h and h.replace('www.', '', 1) != (site or '').replace('www.', '', 1) and not ('.' + h).endswith(GOOGLE) and h not in vendor)
     if site and other:

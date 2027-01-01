@@ -100,7 +100,7 @@ abstract class Plugin_Step_Page {
     }
 
     protected static function block($feed_id) {
-        return '<!-- wp:reviews-showcase-google-places/reviews {"id":"' . (int) $feed_id . '"} /-->';
+        return '<!-- wp:appsunder-reviews-for-google-places/reviews {"id":"' . (int) $feed_id . '"} /-->';
     }
 
     // The page holding the widget (its block or shortcode), a live one first: title, links and whether it is live; null when there is none.
@@ -126,14 +126,16 @@ abstract class Plugin_Step_Page {
         // narrows to pages with the block or a tag, and the exact id is checked below.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- finds the page holding a widget's block or shortcode, admin only and rare
         $rows = $wpdb->get_results($wpdb->prepare(
-            "SELECT ID, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC",
-            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews') . '%',
-            // Pages saved before the rename hold the old block name and the old tag.
+            "SELECT ID, post_status, post_title, post_content FROM {$wpdb->posts} WHERE post_type = 'page' AND post_status NOT IN ('trash', 'auto-draft') AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY post_status IN ('publish', 'private') DESC, ID DESC",
+            '%' . $wpdb->esc_like('wp:appsunder-reviews-for-google-places/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[rsgp_reviews') . '%',
+            // Older pages hold the block name and the tag of their time.
+            '%' . $wpdb->esc_like('wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') . '%',
             '%' . $wpdb->esc_like('wp:widget-google-reviews/reviews {"id":"' . $id . '"') . '%', '%' . $wpdb->esc_like('[grw ') . '%'
         ));
         $page = null;
         foreach ((array) $rows as $row) {
-            $has_block = strpos($row->post_content, 'wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') !== false
+            $has_block = strpos($row->post_content, 'wp:appsunder-reviews-for-google-places/reviews {"id":"' . $id . '"') !== false
+                || strpos($row->post_content, 'wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"') !== false
                 || strpos($row->post_content, 'wp:widget-google-reviews/reviews {"id":"' . $id . '"') !== false;
             if ($has_block || self::shortcode_has_id($row->post_content, $id)) {
                 $page = $row;
