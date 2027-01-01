@@ -210,6 +210,20 @@ function phase_this_deleted() {
     compare_with_before();
 }
 
+// The earlier plugin in a folder with another name is switched off all the same.
+function phase_renamed_switched() {
+    check(get_option('active_plugins') === array(THIS_ONE), 'active plugins after the switch: ' . wp_json_encode(get_option('active_plugins')));
+    check(plugin_basename(RSGP_PLUGIN_FILE) === THIS_ONE, 'this plugin is not the one running');
+}
+
+// On a network, deleted from a site that does not run this plugin: only the missing clean-up file protects the first site's data.
+function phase_network_deleted() {
+    check(is_multisite() && get_option('rsgp_remove_data') === '1', 'not the state to test');
+    check(!glob(WP_PLUGIN_DIR . '/reviews-showcase-google-places*'), 'the earlier plugin is still there');
+    check(settings() == get_option('upg_test_settings'), 'deleting the earlier plugin on a network changed a setting or a widget');
+    check(count(rows('rsgp_review')) === count(get_option('upg_test_data')[old_tables()[1]]), 'deleting the earlier plugin on a network removed reviews');
+}
+
 // The previous release put back.
 function phase_rolledback() {
     check(RSGP_VERSION === get_option('upg_test_version'), 'the previous release is not the one running');

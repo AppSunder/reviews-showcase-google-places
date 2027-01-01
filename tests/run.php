@@ -562,6 +562,9 @@ test('an old Google address in the widget gives way to the photo of the place', 
     check($photo('', $old) === $old, 'the only photo there is was dropped');
     check($photo($saved, 'https://maps.googleapis.com/photo?key=K') === $saved, 'an address with a key was used');
     check($photo($saved, null) === $saved && $photo('', null) === RSGP_GOOGLE_BIZ, 'a place without a widget lost its photo');
+    $gone = 'https://example.com/wp-content/plugins/reviews-showcase-google-places/assets/img/gmblogo.svg';
+    check($photo($gone, $gone) === RSGP_GOOGLE_BIZ && $photo($gone, null) === RSGP_GOOGLE_BIZ, 'the standard picture is still loaded from the folder before the rename');
+    check($photo($saved, $gone) === $saved, 'the standard picture in the widget hides the photo of the place');
 });
 
 // The remaining report.

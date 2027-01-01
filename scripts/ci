@@ -327,6 +327,23 @@ step_upgrade() {
         phase rolledback
         # Deleting this one while the earlier one runs must not take its data either.
         phase this_deleted
+        # The earlier one in a folder with another name, as after unpacking a download by hand.
+        wp plugin deactivate "$EARLIER"
+        compose exec -T wordpress mv "wp-content/plugins/$EARLIER" "wp-content/plugins/$EARLIER-copy"
+        wp plugin activate "$EARLIER-copy"
+        wp plugin activate "$SLUG"
+        answers "after the switch from a renamed folder"
+        phase renamed_switched
+        # A network where only the first site runs this plugin, and the earlier one is deleted from where it is not loaded.
+        wp plugin deactivate "$SLUG"
+        wp plugin activate "$EARLIER-copy"
+        wp option update home http://localhost
+        wp option update siteurl http://localhost
+        wp core multisite-convert --title=Network
+        wp site create --slug=second
+        wp --url=http://localhost/ plugin activate "$SLUG"
+        wp --url=http://localhost/second/ plugin uninstall "$EARLIER-copy"
+        wp --url=http://localhost/ eval-file /var/www/rsgp-tests/upgrade/run.php network_deleted || failed=1
     fi
     [ "$failed" = 0 ] || { echo "Upgrade tests failed, see above." >&2; exit 1; }
     check_notices
