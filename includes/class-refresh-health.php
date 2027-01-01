@@ -270,7 +270,7 @@ class Refresh_Health {
         $own    = $screen && \RSGP\Includes\Admin\Admin_Menu::is_plugin_screen($screen->id);
         $print  = self::fingerprint($problems);
         if (!$own && get_user_meta(get_current_user_id(), self::DISMISSED, true) === $print) return;
-        echo '<div class="notice notice-error"><p><b>Reviews Showcase: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a>';
+        echo '<div class="notice notice-error"><p><b>AppSunder Reviews: ' . esc_html($problems[0][0]) . '</b><br>' . esc_html($problems[0][1]) . ' <a href="' . esc_url(admin_url('admin.php?page=grw-settings&grw_tab=google')) . '">Details</a>';
         if (!$own) {
             echo ' <a href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=rsgp_dismiss_health&print=' . $print), 'rsgp_dismiss_health')) . '">Dismiss</a>';
         }

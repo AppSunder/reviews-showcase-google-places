@@ -59,8 +59,8 @@ class Admin_Menu {
 
         $widget_page = new Admin_Page(
             'grw',
-            __('Create Widget', 'reviews-showcase-google-places'),
-            __('Create Widget', 'reviews-showcase-google-places'),
+            __('Create Widget', 'appsunder-reviews-for-google-places'),
+            __('Create Widget', 'appsunder-reviews-for-google-places'),
             'manage_options',
             'grw-widget'
         );

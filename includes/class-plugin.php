@@ -25,7 +25,7 @@ final class Plugin {
     protected $deactivator;
 
     public function __construct() {
-        $this->name = 'reviews-showcase-google-places';
+        $this->name = 'appsunder-reviews-for-google-places';
         $this->version = RSGP_VERSION;
     }
 
@@ -43,7 +43,7 @@ final class Plugin {
     // kept here. This plugin leaves those names to it, and asks for one of the two to be switched off.
     public function original_plugin_notice() {
         if (!defined('GRW_VERSION') || !current_user_can('activate_plugins')) return;
-        echo '<div class="notice notice-warning"><p>' . esc_html__('Reviews Showcase for Google Places and the plugin it was built from (widget-google-reviews) are both active. Please deactivate one of them: they would show the same widgets twice.', 'reviews-showcase-google-places') . '</p></div>';
+        echo '<div class="notice notice-warning"><p>' . esc_html__('AppSunder Reviews for Google Places and the plugin it was built from (widget-google-reviews) are both active. Please deactivate one of them: they would show the same widgets twice.', 'appsunder-reviews-for-google-places') . '</p></div>';
     }
 
     public function init() {

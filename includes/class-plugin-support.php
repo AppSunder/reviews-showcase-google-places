@@ -38,16 +38,16 @@ class Plugin_Support {
 
                 <div class="nav-tab-wrapper">
                     <a href="#welcome" class="nav-tab<?php if ($tab == 'welcome') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Start here', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Start here', 'appsunder-reviews-for-google-places'); ?>
                     </a>
                     <a href="#fig" class="nav-tab<?php if ($tab == 'fig') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Setup guide', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Setup guide', 'appsunder-reviews-for-google-places'); ?>
                     </a>
                     <a href="#support" class="nav-tab<?php if ($tab == 'support') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Common questions', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Common questions', 'appsunder-reviews-for-google-places'); ?>
                     </a>
                     <a href="#advance" class="nav-tab<?php if ($tab == 'advance') { ?> nav-tab-active<?php } ?>">
-                        <?php echo esc_html__('Maintenance', 'reviews-showcase-google-places'); ?>
+                        <?php echo esc_html__('Maintenance', 'appsunder-reviews-for-google-places'); ?>
                     </a>
                 </div>
 

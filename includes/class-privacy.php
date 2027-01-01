@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
 // email, and a site can add more with the rsgp_privacy_identifiers filter. The Advance tab has an exact removal by name or profile link.
 class Privacy {
 
-    const GROUP = 'reviews-showcase-google-places';
+    const GROUP = 'appsunder-reviews-for-google-places';
 
     const PAGE = 50;
 
@@ -35,12 +35,12 @@ class Privacy {
     }
 
     public function add_exporter($exporters) {
-        $exporters[self::GROUP] = array('exporter_friendly_name' => 'Google reviews shown by Reviews Showcase', 'callback' => array($this, 'export'));
+        $exporters[self::GROUP] = array('exporter_friendly_name' => 'Google reviews shown by AppSunder Reviews', 'callback' => array($this, 'export'));
         return $exporters;
     }
 
     public function add_eraser($erasers) {
-        $erasers[self::GROUP] = array('eraser_friendly_name' => 'Google reviews shown by Reviews Showcase', 'callback' => array($this, 'erase'));
+        $erasers[self::GROUP] = array('eraser_friendly_name' => 'Google reviews shown by AppSunder Reviews', 'callback' => array($this, 'erase'));
         return $erasers;
     }
 
@@ -48,7 +48,7 @@ class Privacy {
         if (!function_exists('wp_add_privacy_policy_content')) {
             return;
         }
-        wp_add_privacy_policy_content('Reviews Showcase for Google Places', wp_kses_post(
+        wp_add_privacy_policy_content('AppSunder Reviews for Google Places', wp_kses_post(
             '<h2>Google reviews</h2>' .
             '<p>This site shows reviews of the business from Google. For each review the site keeps the reviewer\'s public Google name, profile link and photo, and what they wrote, in the site\'s own database and, when the option is on, uploads folder. They are collected from Google using the site owner\'s own key and kept until the site owner removes them. Reviewers can ask the site owner to export or remove them.</p>'
         ));

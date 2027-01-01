@@ -28,7 +28,7 @@ function snapshot() {
     // badge shuffles its phrases on every load.
     return array_map(function ($html) {
         $html = str_replace(
-            array('widget-google-reviews/assets', 'reviews-showcase-google-places/assets', 'rplg_leave_review_window', 'rsgp_leave_review_window'),
+            array('widget-google-reviews/assets', 'appsunder-reviews-for-google-places/assets', 'rplg_leave_review_window', 'rsgp_leave_review_window'),
             array('PLUGIN/assets', 'PLUGIN/assets', 'leave_review_window', 'leave_review_window'),
             $html
         );

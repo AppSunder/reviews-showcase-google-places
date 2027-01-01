@@ -102,8 +102,8 @@ test('Shipped assets are loaded from this plugin, not a vendor CDN', function ()
 
 test('Plugin header names this plugin, not the upstream', function () {
     $head = file_get_contents(RSGP_PLUGIN_PATH . 'grw.php');
-    check(strpos($head, 'Plugin Name: Reviews Showcase for Google Places') !== false, 'plugin name header is wrong');
-    check(strpos($head, 'Text Domain: reviews-showcase-google-places') !== false, 'text domain is wrong');
+    check(strpos($head, 'Plugin Name: AppSunder Reviews for Google Places') !== false, 'plugin name header is wrong');
+    check(strpos($head, 'Text Domain: appsunder-reviews-for-google-places') !== false, 'text domain is wrong');
 });
 
 test('Every translated string uses the new text domain', function () {
@@ -435,11 +435,11 @@ test('Names: the new prefix is used, and the old tags and block stay registered'
     check(strpos($shortcode, "const TAG        = 'rsgp_reviews'") !== false, 'the new shortcode tag is missing');
     check(strpos($shortcode, "const LEGACY_TAG = 'grw'") !== false && strpos($shortcode, 'add_shortcode(self::LEGACY_TAG') !== false, 'the old [grw] tag must keep working');
     $block = file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-feed-block.php');
-    check(strpos($block, "register_block_type('widget-google-reviews/reviews'") !== false, 'the old block name is no longer registered in PHP');
+    check(strpos($block, "'widget-google-reviews/reviews'") !== false && strpos($block, "'reviews-showcase-google-places/reviews'") !== false, 'an old block name is no longer registered in PHP');
     $js = file_get_contents(RSGP_PLUGIN_PATH . 'build/index.js');
-    check(strpos($js, "'reviews-showcase-google-places/reviews'") !== false && strpos($js, "'widget-google-reviews/reviews'") !== false, 'the editor script must register the new and the old block name');
+    check(strpos($js, "'appsunder-reviews-for-google-places/reviews'") !== false && strpos($js, "'widget-google-reviews/reviews'") !== false && strpos($js, "'reviews-showcase-google-places/reviews'") !== false, 'the editor script must register the new and the old block names');
     $meta = json_decode(file_get_contents(RSGP_PLUGIN_PATH . 'block.json'), true);
-    check($meta['name'] === 'reviews-showcase-google-places/reviews', 'block.json should carry the new name');
+    check($meta['name'] === 'appsunder-reviews-for-google-places/reviews', 'block.json should carry the new name');
     check(strpos(file_get_contents(RSGP_PLUGIN_PATH . 'includes/class-plugin-step-page.php'), "wp:widget-google-reviews/reviews") !== false, 'pages with the old block must still be found');
     // The old names are only kept where they are meant to be: the nonce and query names, ajax actions, the old widget, and method names.
     $kept = array('wpnonce', 'nonce', 'block', 'tab', 'feed_id', 'place_id', 'view', 'notice', 'settings_save', 'widget', 'enabled', 'posts', 'post',
@@ -562,6 +562,9 @@ test('an old Google address in the widget gives way to the photo of the place', 
     check($photo('', $old) === $old, 'the only photo there is was dropped');
     check($photo($saved, 'https://maps.googleapis.com/photo?key=K') === $saved, 'an address with a key was used');
     check($photo($saved, null) === $saved && $photo('', null) === RSGP_GOOGLE_BIZ, 'a place without a widget lost its photo');
+    $gone = 'https://example.com/wp-content/plugins/reviews-showcase-google-places/assets/img/gmblogo.svg';
+    check($photo($gone, $gone) === RSGP_GOOGLE_BIZ && $photo($gone, null) === RSGP_GOOGLE_BIZ, 'the standard picture is still loaded from the folder before the rename');
+    check($photo($saved, $gone) === $saved, 'the standard picture in the widget hides the photo of the place');
 });
 
 // The remaining report.

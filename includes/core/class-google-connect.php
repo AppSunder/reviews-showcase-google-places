@@ -23,7 +23,7 @@ class Google_Connect {
 
         if (current_user_can('manage_options')) {
             if (isset($_POST['grw_wpnonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'appsunder-reviews-for-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_wpnonce');
@@ -39,7 +39,7 @@ class Google_Connect {
 
                 if (!$review) {
                     header('Content-type: text/javascript');
-                    echo wp_json_encode(array('error' => __('Review not found.', 'reviews-showcase-google-places')));
+                    echo wp_json_encode(array('error' => __('Review not found.', 'appsunder-reviews-for-google-places')));
                     die();
                 }
 
@@ -48,7 +48,7 @@ class Google_Connect {
                 $want = isset($_POST['hide']) ? sanitize_key(wp_unslash($_POST['hide'])) : '';
                 $hide = $want === 'y' ? 'y' : ($want === 'n' ? '' : ($review->hide == '' ? 'y' : ''));
                 if ($wpdb->update($wpdb->prefix . Database::REVIEW_TABLE, array('hide' => $hide), array('id' => $review_id)) === false) {
-                    $response = array('error' => __('Unable to update review.', 'reviews-showcase-google-places'));
+                    $response = array('error' => __('Unable to update review.', 'appsunder-reviews-for-google-places'));
                 } else {
                     Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
                     \RSGP\Includes\Page_Cache::purge();
@@ -68,7 +68,7 @@ class Google_Connect {
             $response = null;
 
             if (isset($_POST['grw_wpnonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'appsunder-reviews-for-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_wpnonce');
@@ -91,7 +91,7 @@ class Google_Connect {
 
                 } else {
 
-                    $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'appsunder-reviews-for-google-places'));
                 }
 
                 Core::clear_feed_cache(isset($_POST['feed_id']) ? absint(wp_unslash($_POST['feed_id'])) : null);
@@ -109,7 +109,7 @@ class Google_Connect {
         if (current_user_can('manage_options')) {
             $result = null;
             if (isset($_POST['grw_nonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'appsunder-reviews-for-google-places');
                 $result = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
@@ -172,7 +172,7 @@ class Google_Connect {
             $response = null;
 
             if (isset($_POST['grw_nonce']) === false) {
-                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'reviews-showcase-google-places');
+                $error = __('Unable to call request. Make sure you are accessing this page from the Wordpress dashboard.', 'appsunder-reviews-for-google-places');
                 $response = compact('error');
             } else {
                 check_admin_referer('grw_wpnonce', 'grw_nonce');
@@ -187,7 +187,7 @@ class Google_Connect {
 
                 } else {
 
-                    $response = array('error_message' => __('Enter your Google Places API key first.', 'reviews-showcase-google-places'));
+                    $response = array('error_message' => __('Enter your Google Places API key first.', 'appsunder-reviews-for-google-places'));
                 }
             }
 

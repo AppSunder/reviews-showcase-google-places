@@ -58,7 +58,7 @@ class Admin_Feed_Columns {
         }
         unset($states['protected']);
         if (!in_array($post->post_status, array('publish', 'trash'), true)) {
-            $states['grw_unseen'] = __('Not shown to visitors', 'reviews-showcase-google-places');
+            $states['grw_unseen'] = __('Not shown to visitors', 'appsunder-reviews-for-google-places');
         }
         return $states;
     }
@@ -74,11 +74,11 @@ class Admin_Feed_Columns {
     public function get_columns($columns) {
         $columns = array(
             'cb'            => '<input type="checkbox">',
-            'title'         => __('Title', 'reviews-showcase-google-places'),
-            'ID'            => __('ID',    'reviews-showcase-google-places'),
-            'grw_theme'     => __('Theme', 'reviews-showcase-google-places'),
-            'grw_shortcode' => __('Shortcode', 'reviews-showcase-google-places'),
-            'date'          => __('Date',  'reviews-showcase-google-places'),
+            'title'         => __('Title', 'appsunder-reviews-for-google-places'),
+            'ID'            => __('ID',    'appsunder-reviews-for-google-places'),
+            'grw_theme'     => __('Theme', 'appsunder-reviews-for-google-places'),
+            'grw_shortcode' => __('Shortcode', 'appsunder-reviews-for-google-places'),
+            'date'          => __('Date',  'appsunder-reviews-for-google-places'),
         );
         // Without a bulk action (an Editor) the header's Select All would tick nothing.
         if (!current_user_can(get_post_type_object(Post_Types::FEED_POST_TYPE)->cap->delete_posts)) {
@@ -114,7 +114,7 @@ class Admin_Feed_Columns {
                 echo esc_html(isset(self::$plugin_themes[$view_mode]) ? self::$plugin_themes[$view_mode] : 'List');
                 break;
             case 'grw_shortcode':
-                echo '<input type="text" value="[rsgp_reviews id=' . (int) $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'reviews-showcase-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
+                echo '<input type="text" value="[rsgp_reviews id=' . (int) $feed->ID . ']" aria-label="' . esc_attr__('Shortcode', 'appsunder-reviews-for-google-places') . '" onclick="this.select(); document.execCommand(\'copy\');var sm=this.nextSibling;sm.className=\'\';setTimeout(function() {sm.className=\'grw_hide\';},10);" readonly=""><small>shortcode copied</small>';
                 break;
         }
     }

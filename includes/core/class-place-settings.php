@@ -37,7 +37,7 @@ final class Place_Settings {
     public static function photo($place, $conn = null) {
         if (!empty($place->custom_photo)) return $place->custom_photo;
         $own = self::clean($place->photo);
-        if (empty($conn->photo) || strpos($conn->photo, 'key=') !== false) return $own;
+        if (empty($conn->photo) || strpos($conn->photo, 'key=') !== false || self::is_default($conn->photo)) return $own;
         // A photo address on Google's servers stops working after a while, and the one in the widget is from the day it was connected. The place's own is renewed with every refresh.
         $temporary = preg_match('#^https?://([a-z0-9-]+\.)*(googleusercontent|ggpht)\.com/#i', $conn->photo);
         return $temporary && $own !== RSGP_GOOGLE_BIZ ? $own : $conn->photo;
@@ -50,6 +50,11 @@ final class Place_Settings {
 
     private static function clean($photo) {
         // Photo URLs stored by 7.1 and older may carry the Google API key
-        return empty($photo) || strpos($photo, 'key=') !== false ? RSGP_GOOGLE_BIZ : $photo;
+        return empty($photo) || strpos($photo, 'key=') !== false || self::is_default($photo) ? RSGP_GOOGLE_BIZ : $photo;
+    }
+
+    // The standard picture, saved with the address of the folder the plugin had then: that folder may be gone.
+    private static function is_default($photo) {
+        return (bool) preg_match('#/assets/img/gmblogo\.svg$#', $photo);
     }
 }

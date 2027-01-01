@@ -70,7 +70,7 @@ await test('a visitor gets no cookie, nothing in local storage, and only Google 
 await test('a page loads what its widget needs, and nothing without one', async () => {
     const page = await open(1280);
     let ours = [];
-    page.on('response', r => { if (r.url().includes('/plugins/reviews-showcase-google-places/')) ours.push(r); });
+    page.on('response', r => { if (r.url().includes('/plugins/appsunder-reviews-for-google-places/')) ours.push(r); });
     await page.goto(BASE + seed.plain, { waitUntil: 'load' });
     if (ours.length) failures.push('a page without a widget loads ' + ours.map(r => new URL(r.url()).pathname.split('/').pop()).join(', '));
     // A layout shift is counted from the first paint on.

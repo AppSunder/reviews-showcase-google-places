@@ -169,7 +169,8 @@ test('the block, the block of the original and the classic widget show what the 
     connect();
     $id = widget('list');
     $shown = array(
-        'block'          => do_blocks('<!-- wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"} /-->'),
+        'block'          => do_blocks('<!-- wp:appsunder-reviews-for-google-places/reviews {"id":"' . $id . '"} /-->'),
+        'earlier block'  => do_blocks('<!-- wp:reviews-showcase-google-places/reviews {"id":"' . $id . '"} /-->'),
         'original block' => do_blocks('<!-- wp:widget-google-reviews/reviews {"id":"' . $id . '"} /-->'),
     );
     ob_start();
@@ -399,7 +400,7 @@ test('the page holding a widget is found whatever attributes its shortcode carri
     check($found && $found['title'] === get_the_title($quoted), 'a quoted id was not found');
     $make('[rsgp_reviews data-id=9000024 keyword="x id=9000024" id=90000225]');
     check($page_of->invoke(null, 9000024) === null, 'an id inside another attribute was taken for the id');
-    $block = $make('<!-- wp:reviews-showcase-google-places/reviews {"id":"9000025"} /-->');
+    $block = $make('<!-- wp:appsunder-reviews-for-google-places/reviews {"id":"9000025"} /-->');
     $found = $page_of->invoke(null, 9000025);
     check($found && $found['title'] === get_the_title($block), 'the current block was not found');
     // The pages are the integration run's own; the security run shares this database and must not find them.
@@ -450,7 +451,7 @@ test('the failing refresh shows on every admin screen until dismissed, and in Si
     check($health['status'] === 'critical', 'a failing refresh is not critical in Site Health: ' . $health['status']);
     check(isset(Refresh_Health::site_health_tests(array())['direct']['rsgp_refresh']), 'the Site Health test is not registered');
     ob_start(); Refresh_Health::admin_notice(); $html = ob_get_clean();
-    check(strpos($html, 'Reviews Showcase:') !== false && strpos($html, 'rsgp_dismiss_health') !== false, 'the notice or its dismiss link is missing outside the plugin screens');
+    check(strpos($html, 'AppSunder Reviews:') !== false && strpos($html, 'rsgp_dismiss_health') !== false, 'the notice or its dismiss link is missing outside the plugin screens');
     update_user_meta(1, Refresh_Health::DISMISSED, Refresh_Health::fingerprint(Refresh_Health::problems()));
     ob_start(); Refresh_Health::admin_notice(); check(ob_get_clean() === '', 'a dismissed notice came back');
     wp_set_current_user(0);

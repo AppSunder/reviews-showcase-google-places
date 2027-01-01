@@ -1,5 +1,5 @@
 {
-  "name": "reviews-showcase-google-places",
+  "name": "appsunder-reviews-for-google-places",
   "private": true,
   "description": "Build step for the admin and public scripts. Source lives in assets/src, vendored rpi library in assets/src/vendor.",
   "scripts": {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the release zip and refuse to if the release is not consistent. See RELEASING.md.
 
-  scripts/build-zip              build out/reviews-showcase-google-places-X.Y.Z.zip and its .sha256
+  scripts/build-zip              build out/appsunder-reviews-for-google-places-X.Y.Z.zip and its .sha256
   scripts/build-zip --tag v1.0.0 also require the tag to name that version
 
 The same commit always gives the same bytes: files in a fixed order, with fixed dates and permissions.
@@ -9,7 +9,7 @@ The same commit always gives the same bytes: files in a fixed order, with fixed 
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, urllib.request, zipfile
 
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-SLUG = 'reviews-showcase-google-places'
+SLUG = 'appsunder-reviews-for-google-places'
 DIST = os.path.join('out', 'dist', SLUG)
 
 # Everything a release may hold. Something new has to be added here on purpose.
