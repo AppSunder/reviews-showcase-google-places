@@ -302,7 +302,7 @@ step_upgrade() {
         # The earlier release is a real folder in the site, not a mount, so it can be deleted the way the Plugins screen does it.
         install_earlier() {
             compose cp "out/upgrade/old/$EARLIER" wordpress:/var/www/html/wp-content/plugins/
-            compose exec -T wordpress chown -R www-data:www-data "wp-content/plugins/$EARLIER" wp-content/plugins
+            compose exec -T wordpress sh -c "chown www-data:www-data wp-content/plugins && chown -R www-data:www-data wp-content/plugins/$EARLIER"
         }
         answers() { compose exec -T wordpress curl -fsS -o /dev/null http://localhost/ || { echo "FAIL the site does not answer: $1"; failed=1; }; }
         env_up "$EARLIER"
